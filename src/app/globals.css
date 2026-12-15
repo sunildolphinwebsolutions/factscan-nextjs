@@ -3,12 +3,86 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+
+  /* FactsScan Global Design Tokens */
+  --fs-green-primary: #007a37;
+  --fs-green-hover: #00662e;
+  --fs-green-bright: #00a859;
+  --fs-green-store: #00a651;
+  --fs-green-store-dark: #009446;
+  --fs-green-heading: #0d5e33;
+  --fs-green-eyebrow: #0d6e3d;
+  --fs-green-accent: #22c55e;
+
+  --fs-mint-pill: #e8f5ec;
+  --fs-mint-surface: #ecf8ef;
+  --fs-mint-card-top: #edfbf2;
+  --fs-mint-card-bottom: #e5f7ec;
+  --fs-mint-track: #d5e2da;
+
+  --fs-bg-page: #fafbf9;
+  --fs-text-primary: #111827;
+  --fs-text-secondary: #4b5563;
+  --fs-text-muted: #6b7280;
+  --fs-border-subtle: #e5e7eb;
+
+  --fs-cream-quote: #fef5c8;
+  --fs-yellow-game: #fef0a6;
+  --fs-yellow-badge: #ffc800;
+  --fs-brown-brand-from: #9d440d;
+  --fs-brown-brand-to: #7d3106;
+  --fs-red-grade: #dc2626;
+  --fs-lime-grade: #84cc16;
+
+  /* Responsive Typography Scale */
+  --fs-h1-hero: 28px;
+  --fs-h2-display: 36px;
+  --fs-h2-section: 30px;
+  --fs-h2-marquee: 22px;
+  --fs-h2-sub: 22px;
+  --fs-h3-card: 20px;
+  --fs-p-lead: 15px;
+  --fs-p-body: 14px;
+  --fs-p-compact: 13.5px;
+}
+
+@media (min-width: 640px) {
+  :root {
+    --fs-h1-hero: 44px;
+    --fs-h2-display: 52px;
+    --fs-h2-section: 42px;
+    --fs-h2-marquee: 30px;
+    --fs-h2-sub: 26px;
+    --fs-h3-card: 22px;
+    --fs-p-lead: 16.5px;
+    --fs-p-body: 15px;
+    --fs-p-compact: 14.5px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --fs-h1-hero: 54px;
+    --fs-h2-display: 68px;
+    --fs-h2-section: 50px;
+    --fs-h2-marquee: 36px;
+    --fs-h2-sub: 28px;
+    --fs-h3-card: 24px;
+    --fs-p-lead: 17.5px;
+    --fs-p-body: 15.5px;
+  }
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --color-fs-green: var(--fs-green-primary);
+  --color-fs-green-bright: var(--fs-green-bright);
+  --color-fs-green-heading: var(--fs-green-heading);
+  --color-fs-mint-pill: var(--fs-mint-pill);
+  --color-fs-mint-surface: var(--fs-mint-surface);
+  --font-sans: var(--font-jakarta-sans);
+  --font-serif: var(--font-playfair-display);
   --font-mono: var(--font-geist-mono);
 }
 
@@ -23,4 +97,99 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+@keyframes fs-marquee {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.fs-marquee-track {
+  display: flex;
+  width: max-content;
+  gap: 16px;
+  animation: fs-marquee 36s linear infinite;
+}
+
+.fs-marquee-wrapper:hover .fs-marquee-track,
+.fs-marquee-wrapper:focus-within .fs-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes fs-scale-rock {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+.fs-scale-beam {
+  transform-origin: 180px 72px;
+  animation: fs-scale-rock 4.5s ease-in-out infinite;
+}
+
+@layer components {
+  .fs-h1-hero {
+    font-size: var(--fs-h1-hero);
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .fs-h2-display {
+    font-size: var(--fs-h2-display);
+    line-height: 1.08;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .fs-h2-section {
+    font-size: var(--fs-h2-section);
+    line-height: 1.12;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .fs-h2-marquee {
+    font-size: var(--fs-h2-marquee);
+    line-height: 1.2;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .fs-h2-sub {
+    font-size: var(--fs-h2-sub);
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .fs-h3-card {
+    font-size: var(--fs-h3-card);
+    line-height: 1.25;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+  }
+
+  .fs-p-lead {
+    font-size: var(--fs-p-lead);
+    line-height: 1.6;
+  }
+
+  .fs-p-body {
+    font-size: var(--fs-p-body);
+    line-height: 1.6;
+  }
+
+  .fs-p-compact {
+    font-size: var(--fs-p-compact);
+    line-height: 1.55;
+  }
 }
