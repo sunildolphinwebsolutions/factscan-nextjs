@@ -55,7 +55,7 @@ export interface HeaderConfig {
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
-const DEFAULT_SHELL_CONFIG: Omit<HeaderConfig, "navItems"> = {
+const DEFAULT_HEADER_CONFIG: HeaderConfig = {
   announcement: {
     text: "Get FactsScan Pro free for 1 month, with Personalisation features.",
     linkText: "See plans",
@@ -69,6 +69,64 @@ const DEFAULT_SHELL_CONFIG: Omit<HeaderConfig, "navItems"> = {
     tagline: "See Beyond the Label",
     href: "/",
   },
+  navItems: [
+    {
+      id: "home",
+      label: "Home",
+      href: "/",
+      badge: null,
+      isDefaultActive: true,
+      order: 1,
+    },
+    {
+      id: "explore-store",
+      label: "Explore Store",
+      href: "/store",
+      badge: "New",
+      isDefaultActive: false,
+      order: 2,
+    },
+    {
+      id: "community",
+      label: "Community",
+      href: "/community",
+      badge: "New",
+      isDefaultActive: false,
+      order: 3,
+    },
+    {
+      id: "brands",
+      label: "Brands",
+      href: "/brands",
+      badge: null,
+      isDefaultActive: false,
+      order: 4,
+    },
+    {
+      id: "games",
+      label: "Games",
+      href: "/games",
+      badge: null,
+      isDefaultActive: false,
+      order: 5,
+    },
+    {
+      id: "learn",
+      label: "Learn",
+      href: "/learn",
+      badge: null,
+      isDefaultActive: false,
+      order: 6,
+    },
+    {
+      id: "for-brands",
+      label: "For Brands",
+      href: "/for-brands",
+      badge: null,
+      isDefaultActive: false,
+      order: 7,
+    },
+  ],
   actions: {
     language: { label: "हिं", ariaLabel: "Switch language" },
     cart: { count: 0, href: "/cart", ariaLabel: "Basket" },
@@ -84,12 +142,8 @@ const DEFAULT_SHELL_CONFIG: Omit<HeaderConfig, "navItems"> = {
 
 export default function Header() {
   const pathname = usePathname();
-  const [config, setConfig] = useState<HeaderConfig>({
-    ...DEFAULT_SHELL_CONFIG,
-    navItems: [],
-  });
-  const [loadingNav, setLoadingNav] = useState(true);
-  const [navError, setNavError] = useState(false);
+  const [config, setConfig] = useState<HeaderConfig>(DEFAULT_HEADER_CONFIG);
+  const [navSource, setNavSource] = useState<"mock" | "backend">("mock");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lang, setLang] = useState<"en" | "hi">("en");
 
@@ -101,19 +155,14 @@ export default function Header() {
         const res = await fetch(`${API_URL}/api/header`, {
           cache: "no-store",
         });
-        if (!res.ok) {
-          if (!cancelled) setNavError(true);
-          return;
-        }
+        if (!res.ok) return;
         const data = (await res.json()) as HeaderConfig;
-        if (!cancelled && Array.isArray(data?.navItems)) {
+        if (!cancelled && Array.isArray(data?.navItems) && data.navItems.length > 0) {
           setConfig(data);
-          setNavError(false);
+          setNavSource("backend");
         }
       } catch {
-        if (!cancelled) setNavError(true);
-      } finally {
-        if (!cancelled) setLoadingNav(false);
+        // Fallback silently to static mock header config when backend/DB is unavailable
       }
     }
 
@@ -147,7 +196,7 @@ export default function Header() {
   return (
     <header
       className="sticky top-0 z-50 w-full bg-white"
-      data-nav-source={navError ? "error" : loadingNav ? "loading" : "backend"}
+      data-nav-source={navSource}
     >
       {/* Top Announcement Bar */}
       <div
@@ -179,26 +228,12 @@ export default function Header() {
             href={config.brand.href}
           />
 
-          {/* Center: Dynamic Navigation Links (Backend Only) */}
+          {/* Center: Dynamic Navigation Links (Static mock fallback when backend unavailable) */}
           <nav
             aria-label="Primary Navigation"
             className="hidden h-full min-w-0 items-center gap-5 xl:flex 2xl:gap-7"
           >
-            {loadingNav ? (
-              <div className="flex items-center gap-5" aria-hidden="true">
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <span
-                    key={idx}
-                    className="h-4 w-16 animate-pulse rounded bg-gray-200"
-                  />
-                ))}
-              </div>
-            ) : navError ? (
-              <span className="truncate text-xs text-red-600">
-                Navigation unavailable (backend/DB disconnected)
-              </span>
-            ) : (
-              sortedNavItems.map((item) => {
+            {sortedNavItems.map((item) => {
                 const active = isNavItemActive(item);
                 return (
                   <Link
@@ -223,8 +258,7 @@ export default function Header() {
                     )}
                   </Link>
                 );
-              })
-            )}
+              })}
           </nav>
 
           {/* Right: Action Buttons & CTA */}
@@ -360,21 +394,7 @@ export default function Header() {
             className="max-h-[calc(100dvh-106px)] overflow-y-auto border-t border-[#E5E7EB] bg-white px-4 py-3 shadow-lg sm:px-6 xl:hidden"
           >
             <div className="mx-auto flex max-w-[1280px] flex-col gap-1">
-              {loadingNav ? (
-                <div className="flex flex-col gap-2 py-2" aria-hidden="true">
-                  {Array.from({ length: 5 }).map((_, idx) => (
-                    <span
-                      key={idx}
-                      className="h-9 w-full animate-pulse rounded-lg bg-gray-100"
-                    />
-                  ))}
-                </div>
-              ) : navError ? (
-                <span className="px-3 py-2 text-xs text-red-600">
-                  Navigation unavailable (backend/DB disconnected)
-                </span>
-              ) : (
-                sortedNavItems.map((item) => {
+              {sortedNavItems.map((item) => {
                   const active = isNavItemActive(item);
                   return (
                     <Link
@@ -394,8 +414,7 @@ export default function Header() {
                       )}
                     </Link>
                   );
-                })
-              )}
+                })}
               <Link
                 href={config.actions.cta.href}
                 onClick={() => setMobileMenuOpen(false)}
