@@ -7,6 +7,8 @@ import {
 } from "next/font/google";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import QueryProvider from "@/components/providers/QueryProvider";
+import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -33,8 +35,43 @@ const notoSerifDevanagari = Noto_Serif_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "FactsScan — See Beyond the Label",
-  description: "FactsScan platform",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: "FactsScan — See Beyond the Label",
+    template: "%s | FactsScan",
+  },
+  description:
+    "FactsScan helps Indian families inspect packaged foods with independent nutrition scores, ingredient warnings, and healthier verified alternatives.",
+  keywords: [
+    "FactsScan",
+    "packaged food scanner",
+    "nutrition label checker",
+    "food health score India",
+    "ingredient warnings",
+    "healthy grocery swaps",
+  ],
+  authors: [{ name: SITE_NAME }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  openGraph: {
+    type: "website",
+    locale: "en_IN",
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: "FactsScan — See Beyond the Label",
+    description:
+      "Inspect packaged foods with independent health scores, ingredient warnings, and verified Grade A & B alternatives.",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "FactsScan — See Beyond the Label",
+    description:
+      "Inspect packaged foods with independent health scores, ingredient warnings, and verified Grade A & B alternatives.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -45,9 +82,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${plusJakartaSans.variable} ${playfairDisplay.variable} ${geistMono.variable} ${notoSerifDevanagari.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col font-sans">
-        <Header />
-        {children}
-        <Footer />
+        <QueryProvider>
+          <Header />
+          {children}
+          <Footer />
+        </QueryProvider>
       </body>
     </html>
   );

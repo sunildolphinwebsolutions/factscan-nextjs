@@ -1,11 +1,28 @@
-const EXPLORE_LINKS = [
-  { label: "Explore Store", href: "#store" },
-  { label: "Brands", href: "#brands" },
-  { label: "Games", href: "#games" },
-  { label: "Community", href: "#community" },
-  { label: "Learn", href: "#learn" },
-  { label: "Trust centre", href: "#trust" },
-  { label: "For Brands", href: "#for-brands" },
+import Link from "next/link";
+import { ROUTES } from "@/lib/routes";
+
+interface FooterLink {
+  label: string;
+  href: string;
+  external?: boolean;
+}
+
+const EXPLORE_LINKS: FooterLink[] = [
+  { label: "Explore Store", href: ROUTES.store.root },
+  { label: "My Basket", href: ROUTES.store.basket },
+  { label: "Brands", href: `${ROUTES.home}#trusted` },
+  { label: "Learn", href: `${ROUTES.home}#daily-nutrition-guide` },
+  { label: "Trust centre", href: `${ROUTES.home}#independent` },
+  {
+    label: "Community",
+    href: "https://factsscan.com/factsscan-community/",
+    external: true,
+  },
+  {
+    label: "For Brands",
+    href: "https://factsscan.com/collaborations/",
+    external: true,
+  },
 ];
 
 const COMPANY_LINKS = [
@@ -38,8 +55,8 @@ export default function Footer() {
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.8fr_1fr_1fr_1fr_1fr]">
           {/* Brand Column */}
           <div>
-            <a
-              href="#home"
+            <Link
+              href={ROUTES.home}
               className="inline-block focus:outline-none"
               aria-label="FactsScan, See Beyond the Label"
             >
@@ -50,7 +67,7 @@ export default function Footer() {
                 height={56}
                 className="h-14 w-auto object-contain"
               />
-            </a>
+            </Link>
 
             <p className="fs-p-body mt-[14px] max-w-[306px] text-[#4A5E52]">
               FactsScan is India&apos;s 1st AI-powered food intelligence
@@ -174,12 +191,23 @@ export default function Footer() {
             <ul className="space-y-3 text-[17px] leading-[1.3] text-[#4A5E52]">
               {EXPLORE_LINKS.map((link) => (
                 <li key={link.label}>
-                  <a
-                    href={link.href}
-                    className="transition-colors hover:text-[#0A5C2B]"
-                  >
-                    {link.label}
-                  </a>
+                  {link.external ? (
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="transition-colors hover:text-[#0A5C2B]"
+                    >
+                      {link.label}
+                    </a>
+                  ) : (
+                    <Link
+                      href={link.href}
+                      className="transition-colors hover:text-[#0A5C2B]"
+                    >
+                      {link.label}
+                    </Link>
+                  )}
                 </li>
               ))}
             </ul>

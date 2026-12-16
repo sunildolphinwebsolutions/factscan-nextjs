@@ -4,9 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 
 interface HealthResponse {
   status: string;
+  mode?: string;
   database: string;
-  dbName?: string;
-  dbUser?: string;
   error?: string;
 }
 
@@ -92,15 +91,14 @@ export default function BackendPanel() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-zinc-100">
-            Backend &amp; PostgreSQL Connection
+            Backend (Mock Data Mode)
           </h2>
           <p className="text-sm text-zinc-400">
             API: <code className="text-zinc-300">{API_URL}</code>
-            {health?.dbName && (
+            {health?.mode && (
               <>
                 {" "}
-                · DB: <code className="text-zinc-300">{health.dbName}</code> (
-                <code className="text-zinc-300">{health.dbUser}</code>)
+                · Mode: <code className="text-zinc-300">{health.mode}</code>
               </>
             )}
           </p>
@@ -109,16 +107,16 @@ export default function BackendPanel() {
         <div className="flex items-center gap-3">
           <span
             className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-medium ${
-              health?.database === "connected"
+              health?.status === "ok"
                 ? "bg-emerald-500/15 text-emerald-400"
                 : "bg-amber-500/15 text-amber-400"
             }`}
           >
             {loading
               ? "Checking..."
-              : health?.database === "connected"
-                ? "PostgreSQL Connected"
-                : "PostgreSQL Disconnected"}
+              : health?.status === "ok"
+                ? "Mock Backend Connected"
+                : "Backend Disconnected"}
           </span>
           <button
             type="button"
@@ -141,7 +139,7 @@ export default function BackendPanel() {
           type="text"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Add an item to PostgreSQL..."
+          placeholder="Add a mock item..."
           className="flex-1 rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-sky-500 focus:outline-none"
         />
         <button
