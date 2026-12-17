@@ -53,8 +53,6 @@ export interface HeaderConfig {
   };
 }
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
-
 const DEFAULT_HEADER_CONFIG: HeaderConfig = {
   announcement: {
     text: "Get FactsScan Pro free for 1 month, with Personalisation features.",
@@ -87,44 +85,12 @@ const DEFAULT_HEADER_CONFIG: HeaderConfig = {
       order: 2,
     },
     {
-      id: "community",
-      label: "Community",
-      href: "/community",
-      badge: "New",
+      id: "pro",
+      label: "Pro",
+      href: "/plans",
+      badge: null,
       isDefaultActive: false,
       order: 3,
-    },
-    {
-      id: "brands",
-      label: "Brands",
-      href: "/brands",
-      badge: null,
-      isDefaultActive: false,
-      order: 4,
-    },
-    {
-      id: "games",
-      label: "Games",
-      href: "/games",
-      badge: null,
-      isDefaultActive: false,
-      order: 5,
-    },
-    {
-      id: "learn",
-      label: "Learn",
-      href: "/learn",
-      badge: null,
-      isDefaultActive: false,
-      order: 6,
-    },
-    {
-      id: "for-brands",
-      label: "For Brands",
-      href: "/for-brands",
-      badge: null,
-      isDefaultActive: false,
-      order: 7,
     },
   ],
   actions: {
@@ -142,35 +108,9 @@ const DEFAULT_HEADER_CONFIG: HeaderConfig = {
 
 export default function Header() {
   const pathname = usePathname();
-  const [config, setConfig] = useState<HeaderConfig>(DEFAULT_HEADER_CONFIG);
-  const [navSource, setNavSource] = useState<"mock" | "backend">("mock");
+  const config = DEFAULT_HEADER_CONFIG;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [lang, setLang] = useState<"en" | "hi">("en");
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function fetchHeaderConfig() {
-      try {
-        const res = await fetch(`${API_URL}/api/header`, {
-          cache: "no-store",
-        });
-        if (!res.ok) return;
-        const data = (await res.json()) as HeaderConfig;
-        if (!cancelled && Array.isArray(data?.navItems) && data.navItems.length > 0) {
-          setConfig(data);
-          setNavSource("backend");
-        }
-      } catch {
-        // Fallback silently to static mock header config when backend/DB is unavailable
-      }
-    }
-
-    void fetchHeaderConfig();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     setMobileMenuOpen(false);
@@ -196,7 +136,6 @@ export default function Header() {
   return (
     <header
       className="sticky top-0 z-50 w-full bg-white"
-      data-nav-source={navSource}
     >
       {/* Top Announcement Bar */}
       <div
@@ -261,42 +200,13 @@ export default function Header() {
               })}
           </nav>
 
-          {/* Right: Action Buttons & CTA */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            {/* Language Toggle Button */}
-            <button
-              type="button"
-              onClick={() => setLang((prev) => (prev === "en" ? "hi" : "en"))}
-              aria-label={config.actions.language.ariaLabel}
-              title={lang === "en" ? "Switch to Hindi" : "Switch to English"}
-              className="inline-flex h-8 items-center gap-1 rounded-full border border-[#E5E7EB] bg-white px-2.5 text-[11px] font-semibold text-[#374151] shadow-2xs transition hover:border-[#007A37]/40 hover:bg-[#F0FDF4] hover:text-[#007A37] sm:h-9 sm:gap-1.5 sm:px-3 sm:text-xs"
-            >
-              <svg
-                width="15"
-                height="15"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="m5 8 6 6" />
-                <path d="m4 14 6-6 2-3" />
-                <path d="M2 5h12" />
-                <path d="M7 2h1" />
-                <path d="m22 22-5-10-5 10" />
-                <path d="M14 18h6" />
-              </svg>
-              <span>{lang === "en" ? config.actions.language.label : "EN"}</span>
-            </button>
-
-            {/* Basket / Cart Button */}
+          {/* Right: Search, Log in & Sign up */}
+          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
+            {/* Search Icon Button */}
             <Link
-              href={config.actions.cart.href}
-              aria-label={config.actions.cart.ariaLabel}
-              className="relative flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#374151] shadow-2xs transition hover:border-[#007A37]/40 hover:bg-[#F0FDF4] hover:text-[#007A37] sm:h-9 sm:w-9"
+              href="/store"
+              aria-label="Search"
+              className="flex h-9 w-9 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#111827] transition hover:border-[#007A37]/40 hover:bg-[#F0FDF4] hover:text-[#007A37] sm:h-10 sm:w-10"
             >
               <svg
                 width="17"
@@ -304,60 +214,30 @@ export default function Header() {
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.9"
+                strokeWidth="2"
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
               >
-                <circle cx="8" cy="21" r="1" />
-                <circle cx="19" cy="21" r="1" />
-                <path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12" />
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
               </svg>
-              {config.actions.cart.count > 0 && (
-                <span className="absolute -right-1 -top-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#007A37] px-1 text-[10px] font-bold text-white ring-2 ring-white">
-                  {config.actions.cart.count}
-                </span>
-              )}
             </Link>
 
-            {/* Notification Bell Button */}
-            <button
-              type="button"
-              aria-label={config.actions.notifications.ariaLabel}
-              className="relative flex h-8 w-8 items-center justify-center rounded-full border border-[#E5E7EB] bg-white text-[#374151] shadow-2xs transition hover:border-[#007A37]/40 hover:bg-[#F0FDF4] hover:text-[#007A37] sm:h-9 sm:w-9"
-            >
-              <svg
-                width="17"
-                height="17"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.9"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
-                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
-              </svg>
-              {config.actions.notifications.hasUnread && (
-                <span
-                  className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#EF4444] ring-2 ring-white"
-                  aria-hidden="true"
-                />
-              )}
-            </button>
-
-            {/* Primary CTA Button */}
+            {/* Log in Button */}
             <Link
-              href={config.actions.cta.href}
-              className="hidden items-center justify-center rounded-full px-4 py-2 text-[13.5px] font-semibold whitespace-nowrap transition hover:opacity-90 sm:inline-flex xl:px-6 xl:py-2.5 xl:text-[14px]"
-              style={{
-                backgroundColor: config.actions.cta.backgroundColor,
-                color: config.actions.cta.textColor,
-              }}
+              href="/login"
+              className="hidden items-center justify-center rounded-full border-[1.5px] border-[#007A37] bg-white px-5 py-2 text-[13.5px] font-semibold text-[#007A37] whitespace-nowrap transition hover:bg-[#F0FDF4] sm:inline-flex xl:px-6 xl:text-[14px]"
             >
-              {config.actions.cta.label}
+              Log in
+            </Link>
+
+            {/* Sign up Button */}
+            <Link
+              href="/signup"
+              className="hidden items-center justify-center rounded-full bg-[#007A37] px-5 py-2 text-[13.5px] font-semibold text-white whitespace-nowrap transition hover:opacity-90 sm:inline-flex xl:px-6 xl:text-[14px]"
+            >
+              Sign up
             </Link>
 
             {/* Mobile / Tablet Hamburger Button */}
