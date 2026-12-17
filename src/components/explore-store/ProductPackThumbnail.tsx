@@ -1,3 +1,4 @@
+import { getProductImage } from "./storeService";
 import { StoreProduct } from "./types";
 
 interface ProductPackThumbnailProps {
@@ -5,46 +6,37 @@ interface ProductPackThumbnailProps {
   size?: "sm" | "md" | "lg" | "xl";
 }
 
-const SIZE_CLASSES: Record<NonNullable<ProductPackThumbnailProps["size"]>, string> = {
-  sm: "h-14 w-14 rounded-xl text-[9px]",
-  md: "h-16 w-16 rounded-xl text-[10px]",
-  lg: "h-24 w-24 rounded-2xl text-[11px]",
-  xl: "h-56 w-44 rounded-3xl p-4 text-[15px]",
+const SIZE_CLASSES: Record<
+  NonNullable<ProductPackThumbnailProps["size"]>,
+  string
+> = {
+  sm: "h-12 w-12 rounded-xl p-1",
+  md: "h-16 w-16 rounded-xl p-1.5",
+  lg: "h-[120px] w-[120px] sm:h-[163px] sm:w-[163px]",
+  xl: "h-56 w-48 rounded-3xl p-3",
 };
 
 export default function ProductPackThumbnail({
   product,
   size = "sm",
 }: ProductPackThumbnailProps) {
+  const imageSrc = getProductImage(product);
+
   return (
     <div
-      className={`relative flex shrink-0 flex-col items-center justify-center overflow-hidden p-1.5 text-center shadow-sm ring-1 ring-black/5 ${SIZE_CLASSES[size]}`}
-      style={{
-        backgroundColor: product.packBg,
-        color: product.packTextColor,
-      }}
-      aria-hidden="true"
+      className={`relative flex shrink-0 items-center justify-center bg-transparent ${SIZE_CLASSES[size]}`}
     >
-      <div
-        className="absolute inset-x-0 top-0 h-1.5 opacity-85"
-        style={{ backgroundColor: product.packAccent }}
-      />
-      <span className="line-clamp-1 text-[0.75em] font-semibold uppercase tracking-wider opacity-85">
-        {product.brand}
-      </span>
-      <span className="mt-0.5 line-clamp-2 font-extrabold leading-tight">
-        {product.name.split(" ").slice(0, 2).join(" ")}
-      </span>
-      <span
-        className="mt-1 rounded-full px-1.5 py-0.5 text-[0.7em] font-bold"
+      <img
+        src={imageSrc}
+        alt={product.name}
         style={{
-          backgroundColor: product.packAccent,
-          color: product.packBg === "#EAB308" ? "#FFFFFF" : product.packTextColor,
+          transitionProperty: "transform, scale, rotate",
+          transitionDuration: "0.4s",
+          transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)",
         }}
-      >
-        {product.weight}
-      </span>
+        className="h-full w-full object-contain mix-blend-multiply group-hover:-rotate-2 group-hover:scale-[1.07]"
+        loading="lazy"
+      />
     </div>
   );
 }
-

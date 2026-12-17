@@ -27,21 +27,44 @@ export type StoreCategory =
   | "Dairy & Curd"
   | "Noodles & Meals"
   | "Spreads & Butters"
-  | "Chocolates & Sweets";
+  | "Chocolates & Sweets"
+  | "Herbs & Spices"
+  | "Frozen & Quick Bites";
 
 export type StoreSortOption =
   | "score-desc"
   | "score-asc"
   | "most-scanned"
-  | "price-asc";
+  | "price-asc"
+  | "name-asc"
+  | "name-desc";
 
 export type PriceFilter = "any" | "under-100" | "under-200";
+
+export type DietFilter = "" | "veg" | "nonveg";
+
+export type NutritionKey = "hp" | "hf" | "ls" | "lf" | "lna";
+
+export type AllergenKey =
+  | "milk"
+  | "egg"
+  | "fish"
+  | "gluten"
+  | "peanut"
+  | "treenut"
+  | "soy"
+  | "sesame";
 
 export interface ProductFilterState {
   query: string;
   tag: StoreFilterTag;
   category: StoreCategory;
   grades: HealthGrade[];
+  diet: DietFilter;
+  scoreMin: number;
+  scoreMax: number;
+  nutrition: NutritionKey[];
+  allergens: AllergenKey[];
   swadeshiOnly: boolean;
   noWarningsOnly: boolean;
   noPalmOilOnly: boolean;

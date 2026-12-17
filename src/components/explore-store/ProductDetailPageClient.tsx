@@ -1,18 +1,18 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ROUTES } from "@/lib/routes";
+import { useExploreStore } from "@/store/useExploreStore";
 import ProductCard from "./ProductCard";
+import ProductDetailStage from "./ProductDetailStage";
 import ProductPackThumbnail from "./ProductPackThumbnail";
-import {
-  canShowBuyLinks,
-  getGradeMeta,
-} from "./storeService";
+import ProductWarningOctagons from "./ProductWarningOctagons";
+import { ProductHighlightsTabs } from "./ProductHighlightsTabs";
+import { InfoIcon } from "./StoreIcons";
+import { canShowBuyLinks, getGradeMeta } from "./storeService";
 import { StoreProduct } from "./types";
-import { recordRecentProduct, useSavedProducts } from "./useSavedProducts";
 import {
   useProductDetailQuery,
   useRelatedProductsQuery,
@@ -26,8 +26,12 @@ export default function ProductDetailPageClient({
   product: initialProduct,
 }: ProductDetailPageClientProps) {
   const router = useRouter();
-  const { savedIds, toggleSave } = useSavedProducts();
-  const [copied, setCopied] = useState(false);
+  const savedIds = useExploreStore((state) => state.savedIds);
+  const toggleSave = useExploreStore((state) => state.toggleSave);
+  const recordRecent = useExploreStore((state) => state.recordRecent);
+
+  const [copiedShare, setCopiedShare] = useState(false);
+  const [showScoreInfo, setShowScoreInfo] = useState(false);
 
   const { data: queriedProduct } = useProductDetailQuery(
     initialProduct.id,
@@ -37,19 +41,39 @@ export default function ProductDetailPageClient({
   const { data: betterAlternative } = useProductDetailQuery(
     product.betterAlternativeId ?? ""
   );
-  const { data: relatedProducts = [] } = useRelatedProductsQuery(product, 4);
+  const { data: relatedProducts = [] } = useRelatedProductsQuery(product, 9);
+  const similarRef = useRef<HTMLDivElement>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+
+  const updateSimilarArrows = () => {
+    const el = similarRef.current;
+    if (!el) return;
+    setCanScrollLeft(el.scrollLeft > 4);
+    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
+  };
+
+  useEffect(() => {
+    updateSimilarArrows();
+    window.addEventListener("resize", updateSimilarArrows);
+    return () => window.removeEventListener("resize", updateSimilarArrows);
+  }, [relatedProducts.length]);
+
+  const scrollSimilar = (dir: -1 | 1) => {
+    similarRef.current?.scrollBy({ left: dir * 320, behavior: "smooth" });
+  };
 
   const isSaved = savedIds.includes(product.id);
   const gradeMeta = getGradeMeta(product.grade);
   const showBuyLinks = canShowBuyLinks(product.grade);
 
   useEffect(() => {
-    recordRecentProduct(product.id);
-  }, [product.id]);
+    void useExploreStore.persist.rehydrate();
+  }, []);
 
-  const handleToggleSave = () => {
-    toggleSave(product.id);
-  };
+  useEffect(() => {
+    recordRecent(product.id);
+  }, [product.id, recordRecent]);
 
   const handleShare = async () => {
     const shareUrl = window.location.href;
@@ -68,467 +92,285 @@ export default function ProductDetailPageClient({
 
     try {
       await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setCopiedShare(true);
+      window.setTimeout(() => setCopiedShare(false), 2000);
     } catch {
       // Ignore clipboard errors
     }
   };
 
-  const handleScrollToCompare = () => {
-    const el = document.getElementById("compare-and-related");
-    el?.scrollIntoView({ behavior: "smooth", block: "start" });
-  };
-
-  // Circular ring math for score indicator
-  const ringRadius = 36;
-  const ringCircumference = 2 * Math.PI * ringRadius;
-  const ringOffset =
-    ringCircumference - (product.score / 100) * ringCircumference;
-
   const nutritionCards = [
     {
       label: "Energy",
       value: `${product.nutritionPer100g.energyKcal} kcal`,
-      highlight: false,
-    },
-    {
-      label: "Sugar",
-      value: `${product.nutritionPer100g.sugarG} g`,
-      highlight: product.nutritionPer100g.sugarG <= 5,
-    },
-    {
-      label: "Sat. fat",
-      value: `${product.nutritionPer100g.satFatG} g`,
-      highlight: false,
-    },
-    {
-      label: "Sodium",
-      value: `${product.nutritionPer100g.sodiumMg} mg`,
-      highlight: false,
+      good: false,
     },
     {
       label: "Protein",
       value: `${product.nutritionPer100g.proteinG} g`,
-      highlight: product.nutritionPer100g.proteinG >= 10,
+      good: product.nutritionPer100g.proteinG >= 10,
+    },
+    {
+      label: "Sugar",
+      value: `${product.nutritionPer100g.sugarG} g`,
+      good: product.nutritionPer100g.sugarG <= 5,
     },
     {
       label: "Fibre",
       value: `${product.nutritionPer100g.fibreG} g`,
-      highlight: product.nutritionPer100g.fibreG >= 5,
+      good: product.nutritionPer100g.fibreG >= 5,
+    },
+    {
+      label: "Sat. fat",
+      value: `${product.nutritionPer100g.satFatG} g`,
+      good: product.nutritionPer100g.satFatG <= 3,
+    },
+    {
+      label: "Sodium",
+      value: `${product.nutritionPer100g.sodiumMg} mg`,
+      good: product.nutritionPer100g.sodiumMg <= 140,
     },
   ];
 
   return (
-    <main className="min-h-screen w-full flex-1 bg-white">
-      {/* Top Breadcrumb Bar */}
-      <div className="border-b border-[#EEF2EF] bg-white">
-        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-3 sm:px-6 md:px-8 lg:px-12 2xl:max-w-[1400px]">
-          <nav
-            aria-label="Breadcrumb"
-            className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 text-xs sm:text-sm"
-          >
+    <main className="w-full flex-1 bg-white pb-16">
+      {/* Hero Product Overview */}
+      <section className="mx-auto max-w-[1248px] px-4 pt-5 sm:px-6 sm:pt-8 lg:pt-10">
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-8 xl:grid-cols-[501px_minmax(0,1fr)] xl:gap-10">
+          {/* Left: Breadcrumb + Square Product Stage */}
+          <ProductDetailStage
+            product={product}
+            isSaved={isSaved}
+            copiedShare={copiedShare}
+            onToggleSave={() => toggleSave(product.id)}
+            onShare={handleShare}
+          />
+
+          {/* Right: Score, Warnings, Barcode & App Bar */}
+          <div className="min-w-0 lg:pt-8">
             <Link
               href={ROUTES.store.root}
-              className="shrink-0 font-semibold text-[#4A5E52] transition hover:text-[#007A37]"
+              className="inline-flex items-center gap-1 text-sm font-extrabold text-[#00843A] hover:underline"
             >
-              Explore Store
+              <span>{product.brand}</span>
+              <span aria-hidden="true">›</span>
             </Link>
-            <span className="text-[#9CA3AF]" aria-hidden="true">
-              ›
-            </span>
-            <span className="shrink-0 font-medium text-[#4A5E52]">
-              {product.category}
-            </span>
-            <span className="text-[#9CA3AF]" aria-hidden="true">
-              ›
-            </span>
-            <span className="truncate font-bold text-[#14261B]">
-              {product.name}
-            </span>
-          </nav>
 
-          <Link
-            href={ROUTES.store.basket}
-            className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-[#E8F5EC] px-3 py-1.5 text-xs font-bold text-[#0D5E33] transition hover:bg-[#D8EFE0] sm:gap-2 sm:px-4"
-          >
-            <span aria-hidden="true">🧺</span>
-            <span>My basket</span>
-          </Link>
-        </div>
-      </div>
-
-      {/* Main Open 2-Column Layout (responsive across mobile, tablet, desktop) */}
-      <section className="mx-auto max-w-[1280px] px-4 py-5 sm:px-6 sm:py-8 md:px-8 lg:px-12 lg:py-10 2xl:max-w-[1400px]">
-        <div className="grid grid-cols-1 items-start gap-6 sm:gap-8 lg:grid-cols-12 lg:gap-10 xl:gap-12">
-          {/* Left Column: Compact, Sticky Product Image Box */}
-          <div className="lg:sticky lg:top-28 lg:col-span-5">
-            <div
-              className={`relative flex h-[250px] w-full items-center justify-center overflow-hidden rounded-2xl border border-[#E5ECE7] p-5 sm:h-[320px] md:h-[360px] lg:h-[400px] ${
-                product.isSponsored ? "bg-[#FEF5C8]/60" : "bg-[#EAF7EE]"
-              }`}
-            >
-              {/* Top-Left: Veg + Swadeshi + Sponsored */}
-              <div className="absolute left-4 top-4 flex items-center gap-2">
-                <span
-                  className="flex h-5 w-5 items-center justify-center rounded-[4px] border border-[#007A37] bg-white"
-                  title="Vegetarian"
-                >
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#007A37]" />
-                </span>
-                {product.isSwadeshi && (
-                  <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 text-[11px] font-bold text-[#92400E]">
-                    स्वदेशी
-                  </span>
-                )}
-                {product.isSponsored && (
-                  <span className="rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold text-[#92400E] shadow-2xs">
-                    📢 Sponsored
-                  </span>
-                )}
-              </div>
-
-              {/* Top-Right: Grade Shield */}
-              <Image
-                src={`/images/grades/grade-${product.grade.toLowerCase()}.png`}
-                alt={`Grade ${product.grade}`}
-                width={48}
-                height={50}
-                className="absolute right-4 top-4 h-[50px] w-[48px] object-contain drop-shadow-xs"
-              />
-
-              {/* Centered Product Pack */}
-              <div className="transition-transform duration-300 hover:scale-105">
-                <ProductPackThumbnail product={product} size="xl" />
-              </div>
-            </div>
-
-            {/* Subtle Metadata Pills Under Image */}
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs font-semibold text-[#4A5E52]">
-              <span className="rounded-full border border-[#E5ECE7] bg-[#FAFBF9] px-3 py-1.5">
-                🔍 {product.scanCount.toLocaleString()} scans
-              </span>
-              <span className="rounded-full border border-[#E5ECE7] bg-[#FAFBF9] px-3 py-1.5">
-                📦 {product.weight}
-              </span>
-              {product.noPalmOil && (
-                <span className="rounded-full border border-[#D8EFE0] bg-[#EAF7EE] px-3 py-1.5 text-[#0D5E33]">
-                  ✓ No palm oil
-                </span>
-              )}
-            </div>
-          </div>
-
-          {/* Right Column: Image 1 Header Hierarchy + Image 2 Card Details */}
-          <div className="lg:col-span-7">
-            {/* Brand Pill (like CocoFresh® in Image 1) */}
-            <span className="inline-block rounded-full bg-[#E8F5EC] px-3.5 py-1 text-xs font-bold text-[#0D5E33]">
-              {product.brand}
-            </span>
-
-            {/* Product Title */}
-            <h1 className="mt-2.5 text-2xl font-extrabold tracking-tight text-[#14261B] sm:text-3xl lg:text-[36px]">
+            <h1 className="mt-[6px] text-[24px] font-black leading-[1.1] tracking-[-0.02em] text-[#14261B] sm:text-[32px] lg:text-[36px] xl:text-[40px]">
               {product.name}
             </h1>
 
-            {/* Price & Weight Row */}
-            <div className="mt-3 flex flex-wrap items-baseline gap-3">
-              <span className="text-2xl font-extrabold text-[#14261B] sm:text-3xl">
-                ₹{product.price}
-              </span>
-              <span className="rounded-full bg-[#F3F4F6] px-3 py-1 text-xs font-semibold text-[#4A5E52]">
-                {product.weight} · {product.category}
-              </span>
-            </div>
-
-            {/* Save / Compare / Share Buttons */}
-            <div className="mt-5 grid grid-cols-3 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
-              <button
-                type="button"
-                onClick={handleToggleSave}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-full border px-3 py-2 text-xs font-bold transition sm:px-4 sm:text-sm ${
-                  isSaved
-                    ? "border-[#F2DF8D] bg-[#FEF5C8] text-[#14261B]"
-                    : "border-[#007A37] bg-white text-[#007A37] hover:bg-[#EAF7EE]"
-                }`}
-              >
-                <span aria-hidden="true">{isSaved ? "♥" : "♡"}</span>
-                <span>{isSaved ? "Saved" : "Save"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleScrollToCompare}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#007A37] bg-white px-3 py-2 text-xs font-bold text-[#007A37] transition hover:bg-[#EAF7EE] sm:px-4 sm:text-sm"
-              >
-                <span aria-hidden="true">⇄</span>
-                <span>Compare</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleShare}
-                className="inline-flex items-center justify-center gap-1.5 rounded-full border border-[#007A37] bg-white px-3 py-2 text-xs font-bold text-[#007A37] transition hover:bg-[#EAF7EE] sm:px-4 sm:text-sm"
-              >
-                <span aria-hidden="true">↗</span>
-                <span>{copied ? "Copied!" : "Share"}</span>
-              </button>
-            </div>
-
-            {/* Score Ring + Verdict + Grade Shield */}
-            <div className="mt-6 flex items-center justify-between gap-3 border-y border-[#EEF2EF] py-4 sm:gap-4 sm:py-5">
-              <div className="flex min-w-0 items-center gap-3 sm:gap-4">
-                <div className="relative flex h-20 w-20 shrink-0 items-center justify-center sm:h-22 sm:w-22">
-                  <svg
-                    className="h-20 w-20 -rotate-90 sm:h-22 sm:w-22"
-                    viewBox="0 0 92 92"
-                    aria-hidden="true"
-                  >
-                    <circle
-                      cx="46"
-                      cy="46"
-                      r={ringRadius}
-                      fill="none"
-                      stroke="#E5E7EB"
-                      strokeWidth="7.5"
-                    />
-                    <circle
-                      cx="46"
-                      cy="46"
-                      r={ringRadius}
-                      fill="none"
-                      stroke={gradeMeta.dotColor}
-                      strokeWidth="7.5"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      strokeDashoffset={ringOffset}
-                    />
-                  </svg>
-                  <span className="absolute text-xl font-extrabold text-[#14261B] sm:text-2xl">
-                    {product.score}
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-[13.5px] font-bold text-[#4A5E52]">
+              <span>{product.weight} pack</span>
+              <span>·</span>
+              <span>{product.category}</span>
+              {product.isSwadeshi && (
+                <>
+                  <span>·</span>
+                  <span className="inline-flex items-center gap-1 rounded-full border border-[#F59E0B]/30 bg-[#FEF3C7]/70 px-2.5 py-0.5 text-[11px] font-extrabold text-[#92400E]">
+                    <span aria-hidden="true">🇮🇳</span> स्वदेशी
                   </span>
-                </div>
-
-                <div className="min-w-0">
-                  <div className="text-lg font-extrabold text-[#14261B] sm:text-xl">
-                    {product.verdict}
-                  </div>
-                  <div className="text-xs font-medium text-[#4A5E52] sm:text-sm">
-                    {product.score} out of 100
-                  </div>
-                </div>
-              </div>
-
-              <Image
-                src={`/images/grades/grade-${product.grade.toLowerCase()}.png`}
-                alt={`Grade ${product.grade}`}
-                width={50}
-                height={52}
-                className="h-[46px] w-[44px] shrink-0 object-contain sm:h-[52px] sm:w-[50px]"
-              />
-            </div>
-
-            {/* Warnings & Why This Score (from Image 2) */}
-            <div className="mt-5">
-              <div className="flex flex-wrap gap-2">
-                {product.warnings.length === 0 ? (
-                  <span className="inline-flex items-center rounded-md bg-[#E8F8EE] px-3 py-1 text-xs font-bold text-[#0A6B30]">
-                    No red warnings
-                  </span>
-                ) : (
-                  product.warnings.map((warning) => (
-                    <span
-                      key={warning}
-                      className="inline-flex items-center gap-1 rounded-md bg-[#E3262B] px-3 py-1 text-xs font-bold text-white"
-                    >
-                      <span aria-hidden="true">⚠</span>
-                      <span>{warning}</span>
-                    </span>
-                  ))
-                )}
-              </div>
-
-              {product.positives.length > 0 && (
-                <div className="mt-4">
-                  <h2 className="text-sm font-bold text-[#14261B]">
-                    Why this score
-                  </h2>
-                  <ul className="mt-2.5 space-y-2">
-                    {product.positives.map((item) => (
-                      <li
-                        key={item}
-                        className="flex items-center gap-2.5 text-sm font-medium text-[#1F2937]"
-                      >
-                        <span
-                          className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#00A859] text-[11px] font-bold text-white"
-                          aria-hidden="true"
-                        >
-                          ✓
-                        </span>
-                        <span>{item}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
+                </>
               )}
             </div>
 
-            {/* Nutrition per 100 g (from Image 2) */}
-            <div className="mt-6">
-              <h2 className="text-sm font-bold text-[#14261B]">
-                Nutrition per 100 g
-              </h2>
-              <dl className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {nutritionCards.map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-xl border border-[#EDF2EE] bg-[#F9FBFA] p-3.5"
-                  >
-                    <dt className="text-xs font-medium text-[#6B7280]">
-                      {item.label}
-                    </dt>
-                    <dd
-                      className={`mt-1 text-base font-extrabold ${
-                        item.highlight ? "text-[#007A37]" : "text-[#14261B]"
-                      }`}
-                    >
-                      {item.value}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            </div>
-
-            {/* FactsScan App Callout (from Image 2) */}
-            <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-2xl bg-[#FEF5C8] p-4 sm:flex-row sm:items-center sm:p-5">
-              <div className="flex items-start gap-3">
-                <span className="text-2xl leading-none" aria-hidden="true">
-                  📱
-                </span>
-                <p className="text-xs leading-relaxed text-[#423815] sm:text-sm">
-                  Full ingredient list, additive risk levels and{" "}
-                  <strong className="font-bold text-[#14261B]">
-                    your personal portion size
-                  </strong>{" "}
-                  are in the FactsScan app.
-                </p>
-              </div>
-              <Link
-                href="/#download"
-                className="w-full shrink-0 rounded-full bg-[#007A37] px-5 py-2.5 text-center text-xs font-bold text-white transition hover:bg-[#00662E] sm:w-auto sm:text-sm"
-              >
-                Get the app
-              </Link>
-            </div>
-
-            {/* Where to Buy (from Image 2) */}
-            <div className="mt-6">
-              <h2 className="text-sm font-bold text-[#14261B]">
-                Where to buy
-              </h2>
-
-              {showBuyLinks &&
-              product.buyLinks &&
-              product.buyLinks.length > 0 ? (
-                <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                  {product.buyLinks.map((link) => (
-                    <a
-                      key={link.platform}
-                      href={link.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex flex-col items-center justify-center rounded-xl border border-[#DCE5DF] bg-white px-3 py-3 text-center transition hover:border-[#007A37] hover:bg-[#F3FAF5]"
-                    >
-                      <span className="text-sm font-bold text-[#14261B]">
-                        {link.platform}
-                      </span>
-                      <span className="mt-0.5 text-xs font-semibold text-[#007A37]">
-                        ₹{link.price}
-                      </span>
-                    </a>
-                  ))}
-                </div>
-              ) : (
-                <div className="mt-3 rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-4">
-                  <p className="text-xs font-semibold text-[#991B1B] sm:text-sm">
-                    Buy links are hidden for Grade C, D &amp; E products.
-                  </p>
-                  {betterAlternative && (
-                    <div className="mt-3 flex flex-col justify-between gap-3 rounded-xl bg-white p-3.5 sm:flex-row sm:items-center">
-                      <div>
-                        <p className="text-[11px] font-bold uppercase tracking-wide text-[#007A37]">
-                          Healthier swap (Grade {betterAlternative.grade})
-                        </p>
-                        <p className="text-sm font-bold text-[#14261B]">
-                          {betterAlternative.name} · {betterAlternative.score}
-                          /100
-                        </p>
-                      </div>
-                      <Link
-                        href={ROUTES.store.product(betterAlternative.id)}
-                        className="inline-flex shrink-0 items-center justify-center rounded-lg bg-[#007A37] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#00662E]"
-                      >
-                        Inspect swap
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Disclaimer (from Image 2) */}
-            <div className="mt-6 border-t border-[#EEF2EF] pt-4 text-xs leading-relaxed text-[#6B7280]">
-              <p>
-                Prices may vary by store. Some links may earn FactsScan a small
-                commission. It never changes the score.
-              </p>
-              <p className="mt-1">
-                Score from the nutrition label ·{" "}
-                <Link
-                  href="/#contact"
-                  className="font-semibold text-[#007A37] underline underline-offset-2"
+            {/* Score & Grade Ribbon Row */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#EEF3F0] py-4">
+              <div className="flex items-center gap-3">
+                <span
+                  className="flex h-5 w-5 items-center justify-center rounded-[4px] border-[1.5px] border-[#00843A] bg-white"
+                  title="Vegetarian"
                 >
-                  Report a problem
-                </Link>
-              </p>
+                  <span className="h-2.5 w-2.5 rounded-full bg-[#00843A]" />
+                </span>
+
+                <span
+                  className="h-3 w-3 shrink-0 rounded-full"
+                  style={{ backgroundColor: gradeMeta.dotColor }}
+                  aria-hidden="true"
+                />
+
+                <div>
+                  <div className="flex items-baseline gap-0.5 leading-none">
+                    <span className="text-[22px] font-black text-[#14261B]">
+                      {product.score}
+                    </span>
+                    <span className="text-sm font-bold text-[#4A5E52]">
+                      /100
+                    </span>
+                  </div>
+                  <span className="mt-0.5 block text-[12.5px] font-bold text-[#4A5E52]">
+                    {product.verdict}
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => setShowScoreInfo((v) => !v)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-bold text-[#4A5E52] transition hover:text-[#00843A]"
+                >
+                  <InfoIcon className="h-4 w-4" />
+                  <span>How we score</span>
+                </button>
+
+                {/* Grade Ribbon Flag */}
+                <div
+                  className="flex min-h-[54px] w-[44px] flex-col items-center pb-3 pt-1.5 text-white shadow-xs"
+                  style={{
+                    backgroundColor: gradeMeta.bgColor,
+                    clipPath:
+                      "polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)",
+                  }}
+                  aria-label={`Grade ${product.grade}`}
+                >
+                  <span className="rounded-[2px] bg-white px-1 py-[0.5px] text-[7.5px] font-black uppercase tracking-[0.04em] text-[#14261B]">
+                    GRADE
+                  </span>
+                  <span className="mt-0.5 text-[20px] font-black leading-none">
+                    {product.grade}
+                  </span>
+                </div>
+              </div>
             </div>
+
+            {showScoreInfo && (
+              <div className="mb-4 rounded-xl border border-[#DCE5DF] bg-[#F7FBF8] px-4 py-3 text-xs font-semibold leading-relaxed text-[#4A5E52]">
+                FactsScan scores packaged foods from 0–100 using independent
+                nutrient thresholds (protein, fibre, added sugar, saturated fat,
+                sodium) and ingredient processing level. Brands cannot pay to
+                change a score or grade.
+              </div>
+            )}
+
+            {/* Warnings + Barcode + App CTA */}
+            <ProductWarningOctagons product={product} />
           </div>
         </div>
       </section>
 
-      {/* Related Products / Compare Section */}
+      {/* Highlights & FAQ Tabs */}
+      <ProductHighlightsTabs product={product} />
+
+      {/* Healthier Swap (C/D/E) */}
+      {!showBuyLinks && betterAlternative && (
+        <section className="mx-auto mt-8 max-w-[1248px] px-4 sm:px-6">
+          <div className="rounded-2xl border border-[#CFE5D7] bg-[#F4FBF6] p-4 sm:rounded-[24px] sm:p-7">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white p-1.5 shadow-2xs">
+                  <ProductPackThumbnail
+                    product={betterAlternative}
+                    size="sm"
+                      />
+                    </div>
+                    <div>
+                      <span className="inline-block rounded-full bg-[#00843A] px-2.5 py-0.5 text-[10.5px] font-black uppercase tracking-wider text-white">
+                        Healthier swap
+                      </span>
+                      <h2 className="mt-1 text-base font-black text-[#14261B] sm:text-lg">
+                        {betterAlternative.name}
+                      </h2>
+                      <p className="text-xs font-bold text-[#4A5E52]">
+                        {betterAlternative.brand} · Score{" "}
+                        <span className="text-[#00843A]">
+                          {betterAlternative.score}/100
+                        </span>{" "}
+                        (Grade {betterAlternative.grade}) vs {product.score}/100
+                      </p>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      router.push(ROUTES.store.product(betterAlternative.id))
+                    }
+                    className="w-full cursor-pointer rounded-xl bg-[#00843A] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#0A5C2B] sm:w-auto"
+                  >
+                    View better swap →
+                  </button>
+                </div>
+              </div>
+        </section>
+      )}
+
+      {/* Similar Products */}
       {relatedProducts.length > 0 && (
-        <section
-          id="compare-and-related"
-          className="border-t border-[#E5ECE7] bg-[#F8FBF9] py-12"
-        >
-          <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-8 lg:px-12 2xl:max-w-[1400px]">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-xl font-extrabold text-[#14261B] sm:text-2xl">
-                  Compare in {product.category}
-                </h2>
-                <p className="mt-1 text-sm text-[#4A5E52]">
-                  Other products in the same category ranked by FactsScan score.
-                </p>
+        <section className="mx-auto mt-10 max-w-[1248px] px-4 sm:px-6">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-[18px] font-black text-[#14261B] sm:text-[20px]">
+              Similar in {product.category}
+            </h2>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollSimilar(-1)}
+                  disabled={!canScrollLeft}
+                  aria-label="Scroll similar products left"
+                  className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white text-[#14261B] transition hover:bg-[#EAF7EF] disabled:cursor-default disabled:opacity-35 disabled:hover:bg-white"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  >
+                    <path d="m15 18-6-6 6-6" />
+                  </svg>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollSimilar(1)}
+                  disabled={!canScrollRight}
+                  aria-label="Scroll similar products right"
+                  className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white text-[#14261B] transition hover:bg-[#EAF7EF] disabled:cursor-default disabled:opacity-35 disabled:hover:bg-white"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 18 6-6-6-6" />
+                  </svg>
+                </button>
               </div>
               <Link
                 href={ROUTES.store.root}
-                className="text-sm font-bold text-[#007A37] hover:underline"
+                className="text-sm font-extrabold text-[#00843A] hover:underline"
               >
-                View all products →
+                View all →
               </Link>
             </div>
+          </div>
 
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-              {relatedProducts.map((related) => (
+          <div
+            ref={similarRef}
+            onScroll={updateSimilarArrows}
+            className="flex gap-4 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {relatedProducts.map((rel) => (
+              <div
+                key={rel.id}
+                className="w-[220px] shrink-0 sm:w-[270px] lg:w-[290px]"
+              >
                 <ProductCard
-                  key={related.id}
-                  product={related}
-                  onSelect={(item) => router.push(ROUTES.store.product(item.id))}
+                  product={rel}
+                  onSelect={(p) => router.push(ROUTES.store.product(p.id))}
                 />
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </section>
       )}
