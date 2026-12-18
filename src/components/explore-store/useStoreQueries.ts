@@ -71,8 +71,9 @@ export function useProductDetailQuery(
 ) {
   return useQuery({
     queryKey: storeQueryKeys.product(id),
-    queryFn: () => getProductById(id),
-    initialData: initialProduct ?? (() => getProductById(id)),
+    queryFn: () => getProductById(id) ?? null,
+    initialData: initialProduct ?? (() => getProductById(id) ?? null),
+    enabled: Boolean(id),
   });
 }
 

@@ -98,6 +98,7 @@ export interface StoreProduct {
   packTextColor: string;
   isTopPick?: boolean;
   isMostScannedWarning?: boolean;
+  images?: string[];
   isSponsored?: boolean;
   isSwadeshi?: boolean;
   noPalmOil?: boolean;

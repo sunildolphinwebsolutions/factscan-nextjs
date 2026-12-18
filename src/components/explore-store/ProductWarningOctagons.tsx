@@ -197,7 +197,7 @@ export default function ProductWarningOctagons({
       )}
 
       {/* Barcode Row (190 x 67.25 authentic EAN-13 SVG) */}
-      <div className="flex flex-wrap items-center gap-4 py-1">
+      <div className="flex flex-col items-center gap-3 py-1 text-center min-[375px]:flex-row min-[375px]:items-center min-[375px]:gap-4 min-[375px]:text-left">
         <div className="shrink-0">
           <svg
             viewBox="0 0 218 76"
@@ -256,7 +256,7 @@ export default function ProductWarningOctagons({
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 text-[14px] font-extrabold text-[#14261B]">
+          <div className="flex flex-wrap items-center justify-center gap-2 text-[14px] font-extrabold text-[#14261B] min-[375px]:justify-start">
             <span>Barcode : {barcode}</span>
             <button
               type="button"
@@ -293,7 +293,7 @@ export default function ProductWarningOctagons({
       {/* Dark-Green App CTA Bar (642.7 x 84.77, padding 18px 20px) */}
       <div
         id="getapp"
-        className="flex min-h-[84.77px] flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#0A5C2B] px-5 py-[18px] text-white shadow-sm"
+        className="flex min-h-[84.77px] flex-col items-start justify-between gap-4 rounded-2xl bg-[#0A5C2B] px-4 py-4 text-white shadow-sm sm:flex-row sm:items-center sm:px-5 sm:py-[18px]"
       >
         <div>
           <b className="block text-[16px] font-black leading-tight">

@@ -9,6 +9,7 @@ import ProductCard from "./ProductCard";
 import ProductDetailStage from "./ProductDetailStage";
 import ProductPackThumbnail from "./ProductPackThumbnail";
 import ProductWarningOctagons from "./ProductWarningOctagons";
+import HealthScoreBreakdown from "./HealthScoreBreakdown";
 import { ProductHighlightsTabs } from "./ProductHighlightsTabs";
 import { InfoIcon } from "./StoreIcons";
 import { canShowBuyLinks, getGradeMeta } from "./storeService";
@@ -32,6 +33,10 @@ export default function ProductDetailPageClient({
 
   const [copiedShare, setCopiedShare] = useState(false);
   const [showScoreInfo, setShowScoreInfo] = useState(false);
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [initialProduct.id]);
 
   const { data: queriedProduct } = useProductDetailQuery(
     initialProduct.id,
@@ -250,6 +255,9 @@ export default function ProductDetailPageClient({
         </div>
       </section>
 
+      {/* Health Score & Traffic-Light Breakdown */}
+      <HealthScoreBreakdown product={product} />
+
       {/* Highlights & FAQ Tabs */}
       <ProductHighlightsTabs product={product} />
 
@@ -263,36 +271,36 @@ export default function ProductDetailPageClient({
                   <ProductPackThumbnail
                     product={betterAlternative}
                     size="sm"
-                      />
-                    </div>
-                    <div>
-                      <span className="inline-block rounded-full bg-[#00843A] px-2.5 py-0.5 text-[10.5px] font-black uppercase tracking-wider text-white">
-                        Healthier swap
-                      </span>
-                      <h2 className="mt-1 text-base font-black text-[#14261B] sm:text-lg">
-                        {betterAlternative.name}
-                      </h2>
-                      <p className="text-xs font-bold text-[#4A5E52]">
-                        {betterAlternative.brand} · Score{" "}
-                        <span className="text-[#00843A]">
-                          {betterAlternative.score}/100
-                        </span>{" "}
-                        (Grade {betterAlternative.grade}) vs {product.score}/100
-                      </p>
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      router.push(ROUTES.store.product(betterAlternative.id))
-                    }
-                    className="w-full cursor-pointer rounded-xl bg-[#00843A] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#0A5C2B] sm:w-auto"
-                  >
-                    View better swap →
-                  </button>
+                  />
+                </div>
+                <div>
+                  <span className="inline-block rounded-full bg-[#00843A] px-2.5 py-0.5 text-[10.5px] font-black uppercase tracking-wider text-white">
+                    Healthier swap
+                  </span>
+                  <h2 className="mt-1 text-base font-black text-[#14261B] sm:text-lg">
+                    {betterAlternative.name}
+                  </h2>
+                  <p className="text-xs font-bold text-[#4A5E52]">
+                    {betterAlternative.brand} · Score{" "}
+                    <span className="text-[#00843A]">
+                      {betterAlternative.score}/100
+                    </span>{" "}
+                    (Grade {betterAlternative.grade}) vs {product.score}/100
+                  </p>
                 </div>
               </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  router.push(ROUTES.store.product(betterAlternative.id))
+                }
+                className="w-full cursor-pointer rounded-xl bg-[#00843A] px-5 py-2.5 text-xs font-extrabold text-white transition hover:bg-[#0A5C2B] sm:w-auto"
+              >
+                View better swap →
+              </button>
+            </div>
+          </div>
         </section>
       )}
 
@@ -301,7 +309,7 @@ export default function ProductDetailPageClient({
         <section className="mx-auto mt-10 max-w-[1248px] px-4 sm:px-6">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-[18px] font-black text-[#14261B] sm:text-[20px]">
-              Similar in {product.category}
+              Recommended Products
             </h2>
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2">

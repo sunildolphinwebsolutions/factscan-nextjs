@@ -139,7 +139,7 @@ export default function MostScannedSection({
           </span>
           <h2
             id="trendTitle"
-            className="text-[1.3rem] font-black tracking-[-0.02em] text-[#14261B] sm:text-[25.6px]"
+            className="text-[1.3rem] font-extrabold tracking-[-0.02em] text-[#14261B] sm:text-[25.6px]"
           >
             Most scanned last month
           </h2>
