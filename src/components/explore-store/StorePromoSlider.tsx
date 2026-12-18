@@ -486,7 +486,7 @@ export default function StorePromoSlider({
         {/* Level-1 Category Strip */}
         <div className="mt-7">
           <div className="mb-3 flex items-center justify-between gap-3">
-            <h2 className="text-[1.08rem] font-black tracking-[-0.01em] text-[#14261B] sm:text-[20px]">
+            <h2 className="text-[1.08rem] font-extrabold tracking-[-0.01em] text-[#14261B] sm:text-[20px]">
               Browse by category
             </h2>
             <div className="hidden gap-2 md:flex">

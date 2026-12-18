@@ -488,10 +488,18 @@ const CATEGORY_DEFAULT_IMAGES: Record<Exclude<StoreCategory, "All">, string> = {
 
 export function getProductImage(product: StoreProduct): string {
   return (
+    product.images?.[0] ??
     PRODUCT_IMAGE_OVERRIDES[product.id] ??
     CATEGORY_DEFAULT_IMAGES[product.category] ??
     "/images/51xH3fQ6DqL._SL1000_.jpg"
   );
+}
+
+export function getProductImages(product: StoreProduct): string[] {
+  if (product.images && product.images.length > 0) {
+    return product.images;
+  }
+  return [getProductImage(product)];
 }
 
 

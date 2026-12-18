@@ -62,7 +62,7 @@ export default function TopCategoriesSection({
           </span>
           <h2
             id="tcatTitle"
-            className="text-[1.3rem] font-black tracking-[-0.02em] text-[#14261B] sm:text-[1.6rem]"
+            className="text-[1.3rem] font-extrabold tracking-[-0.02em] text-[#14261B] sm:text-[1.6rem]"
           >
             Most scanned categories
           </h2>

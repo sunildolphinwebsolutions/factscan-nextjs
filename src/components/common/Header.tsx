@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import FactsScanLogo from "./FactsScanLogo";
+import LoginModal from "../LoginModal";
 
 export interface HeaderNavItem {
   id: string;
@@ -110,6 +111,7 @@ export default function Header() {
   const pathname = usePathname();
   const config = DEFAULT_HEADER_CONFIG;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [lang, setLang] = useState<"en" | "hi">("en");
 
   useEffect(() => {
@@ -134,6 +136,7 @@ export default function Header() {
   };
 
   return (
+    <>
     <header
       className="sticky top-0 z-50 w-full bg-white"
     >
@@ -200,7 +203,7 @@ export default function Header() {
               })}
           </nav>
 
-          {/* Right: Search, Log in & Sign up */}
+          {/* Right: Search & Log in */}
           <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
             {/* Search Icon Button */}
             <Link
@@ -225,20 +228,13 @@ export default function Header() {
             </Link>
 
             {/* Log in Button */}
-            <Link
-              href="/login"
-              className="hidden items-center justify-center rounded-full border-[1.5px] border-[#007A37] bg-white px-5 py-2 text-[13.5px] font-semibold text-[#007A37] whitespace-nowrap transition hover:bg-[#F0FDF4] sm:inline-flex xl:px-6 xl:text-[14px]"
+            <button
+              type="button"
+              onClick={() => setLoginModalOpen(true)}
+              className="hidden cursor-pointer items-center justify-center rounded-full border-[1.5px] border-[#007A37] bg-white px-5 py-2 text-[13.5px] font-semibold text-[#007A37] whitespace-nowrap transition hover:bg-[#F0FDF4] sm:inline-flex xl:px-6 xl:text-[14px]"
             >
               Log in
-            </Link>
-
-            {/* Sign up Button */}
-            <Link
-              href="/signup"
-              className="hidden items-center justify-center rounded-full bg-[#007A37] px-5 py-2 text-[13.5px] font-semibold text-white whitespace-nowrap transition hover:opacity-90 sm:inline-flex xl:px-6 xl:text-[14px]"
-            >
-              Sign up
-            </Link>
+            </button>
 
             {/* Mobile / Tablet Hamburger Button */}
             <button
@@ -311,6 +307,11 @@ export default function Header() {
         )}
       </div>
     </header>
+    <LoginModal
+      isOpen={loginModalOpen}
+      onClose={() => setLoginModalOpen(false)}
+    />
+    </>
   );
 }
 
