@@ -3,9 +3,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
+export type AuthModalMode = "login" | "signup";
+
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
+  mode?: AuthModalMode;
+  onSuccess?: (phoneDigits: string) => void;
 }
 
 function formatIndianPhone(digits: string): string {
@@ -14,7 +18,13 @@ function formatIndianPhone(digits: string): string {
   return `${clean.slice(0, 5)} ${clean.slice(5)}`;
 }
 
-export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
+export default function LoginModal({
+  isOpen,
+  onClose,
+  mode = "login",
+  onSuccess,
+}: LoginModalProps) {
+  const isSignup = mode === "signup";
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [step, setStep] = useState<"phone" | "otp">("phone");
@@ -142,6 +152,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
   const handleVerify = (e: React.FormEvent) => {
     e.preventDefault();
     if (!isOtpValid) return;
+    onSuccess?.(phoneDigits);
     onClose();
   };
 
@@ -153,7 +164,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
         }`}
       role="dialog"
       aria-modal="true"
-      aria-label="Log in to FactsScan"
+      aria-label={isSignup ? "Create your FactsScan account" : "Log in to FactsScan"}
     >
       {/* Backdrop */}
       <div
@@ -172,7 +183,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
             {/* Top Bar: Welcome text + Close */}
             <div className="flex items-center justify-between">
               <p className="text-[14px] font-medium text-[#4B5563]">
-                Welcome to{" "}
+                {isSignup ? "Join " : "Welcome back to "}
                 <span className="font-bold text-[#111827]">FactsScan</span>
               </p>
               <button
@@ -201,12 +212,23 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
             <div className="mt-4 flex items-center justify-between gap-3 sm:mt-5">
               <div>
                 <h2 className="text-[22px] leading-[1.15] font-extrabold tracking-tight text-[#111827] sm:text-[30px]">
-                  Log in to{" "}
-                  <span className="text-[#006B2E]">FactsScan</span>
+                  {isSignup ? "Create your " : "Log in to "}
+                  <span className="text-[#006B2E]">
+                    {isSignup ? "account" : "FactsScan"}
+                  </span>
                 </h2>
                 <p className="mt-1.5 text-[14px] leading-snug text-[#4B5563] sm:text-[14px]">
-                  Enter your mobile number to continue
-                  <br className="hidden sm:inline" /> with FactsScan.
+                  {isSignup ? (
+                    <>
+                      Enter your mobile number to get started
+                      <br className="hidden sm:inline" /> with FactsScan for free.
+                    </>
+                  ) : (
+                    <>
+                      Enter your mobile number to continue
+                      <br className="hidden sm:inline" /> with FactsScan.
+                    </>
+                  )}
                 </p>
               </div>
 
@@ -493,7 +515,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
               )}
             </div>
 
-            {/* Verify and Log in button */}
+            {/* Verify and Log in / Create account button */}
             <button
               type="submit"
               disabled={!isOtpValid}
@@ -502,7 +524,7 @@ export default function LoginModal({ isOpen, onClose }: LoginModalProps) {
                 : "cursor-not-allowed bg-[#006B2E]/65 text-white/90"
                 }`}
             >
-              <span>Verify and Log in</span>
+              <span>{isSignup ? "Verify and Create account" : "Verify and Log in"}</span>
               <svg
                 width="16"
                 height="16"
