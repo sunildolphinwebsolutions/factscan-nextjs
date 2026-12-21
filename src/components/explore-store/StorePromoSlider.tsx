@@ -103,6 +103,12 @@ export default function StorePromoSlider({
     scrollLeft0: 0,
   });
 
+  const activeSlideRef = useRef(0);
+
+  useEffect(() => {
+    activeSlideRef.current = activeSlide;
+  }, [activeSlide]);
+
   const slideCount = 4;
 
   const categoryCounts = useMemo(
@@ -112,14 +118,15 @@ export default function StorePromoSlider({
 
   const oatsProduct = useMemo(() => getProductById("rolled-oats-1kg"), []);
 
-  const goToSlide = useCallback((index: number) => {
+  const goToSlide = useCallback((index: number, behavior: ScrollBehavior = "smooth") => {
     const next = ((index % slideCount) + slideCount) % slideCount;
     setActiveSlide(next);
+    activeSlideRef.current = next;
     const track = trackRef.current;
     if (track) {
       track.scrollTo({
         left: next * track.clientWidth,
-        behavior: "smooth",
+        behavior,
       });
     }
   }, []);
@@ -127,20 +134,36 @@ export default function StorePromoSlider({
   useEffect(() => {
     if (isPaused) return;
     const timer = window.setInterval(() => {
-      setActiveSlide((prev) => {
-        const next = (prev + 1) % slideCount;
-        const track = trackRef.current;
-        if (track) {
-          track.scrollTo({
-            left: next * track.clientWidth,
-            behavior: "smooth",
-          });
-        }
-        return next;
-      });
+      goToSlide(activeSlideRef.current + 1);
     }, 5000);
     return () => window.clearInterval(timer);
-  }, [isPaused]);
+  }, [isPaused, activeSlide, goToSlide]);
+
+  useEffect(() => {
+    const syncTrackPosition = () => {
+      const track = trackRef.current;
+      if (!track || track.clientWidth === 0 || dragStateRef.current.down) return;
+      track.scrollTo({
+        left: activeSlideRef.current * track.clientWidth,
+        behavior: "auto",
+      });
+    };
+
+    const track = trackRef.current;
+    if (!track) return;
+
+    window.addEventListener("resize", syncTrackPosition);
+    let observer: ResizeObserver | undefined;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(syncTrackPosition);
+      observer.observe(track);
+    }
+
+    return () => {
+      window.removeEventListener("resize", syncTrackPosition);
+      observer?.disconnect();
+    };
+  }, []);
 
   const updateStripArrows = useCallback(() => {
     const el = stripRef.current;
@@ -195,6 +218,8 @@ export default function StorePromoSlider({
       setIsDragging(false);
       setIsPaused(false);
 
+      if (!state.moved || track.clientWidth === 0) return;
+
       const dx = e.pageX - state.startX;
       const baseIndex = Math.round(state.scrollLeft0 / track.clientWidth);
       let nextIndex = baseIndex;
@@ -202,6 +227,11 @@ export default function StorePromoSlider({
       else if (dx > 60) nextIndex = baseIndex - 1;
       const clamped = Math.max(0, Math.min(slideCount - 1, nextIndex));
       goToSlide(clamped);
+
+      // Clear moved flag on the next tick in case no click event fires
+      window.setTimeout(() => {
+        dragStateRef.current.moved = false;
+      }, 0);
     };
 
     window.addEventListener("mousemove", handleMouseMove);
@@ -269,14 +299,14 @@ export default function StorePromoSlider({
                 dragStateRef.current.moved = false;
               }
             }}
-            className={`flex overflow-x-auto rounded-[24px] select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${isDragging
+            className={`flex overflow-x-auto rounded-2xl select-none [scrollbar-width:none] sm:rounded-[24px] [&::-webkit-scrollbar]:hidden ${isDragging
                 ? "cursor-grabbing scroll-auto"
                 : "cursor-grab snap-x snap-mandatory scroll-smooth"
               }`}
           >
             {/* Slide 1: FactsScan Pro */}
             <div
-              className="group relative flex min-h-[180px] w-full flex-none snap-start items-center overflow-hidden rounded-[24px] px-5 py-[22px] sm:min-h-[210px] sm:px-[44px] sm:py-[30px]"
+              className="group relative grid min-h-[188px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-5 min-[500px]:min-h-[200px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-11 lg:py-8"
               style={{
                 background: "linear-gradient(110deg, #C9F0E0 0%, #A6E3CF 100%)",
                 color: "#0A5C2B",
@@ -285,47 +315,49 @@ export default function StorePromoSlider({
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-[70px] right-[120px] h-[260px] w-[260px] rounded-full bg-white/25"
+                className="pointer-events-none absolute -bottom-10 -right-8 h-[140px] w-[140px] rounded-full bg-white/25 min-[500px]:bottom-auto min-[500px]:right-4 min-[500px]:-top-14 min-[500px]:h-[190px] min-[500px]:w-[190px] sm:-top-16 sm:right-6 sm:h-[210px] sm:w-[210px] md:right-14 md:h-[240px] md:w-[240px] lg:-top-[70px] lg:right-[110px] lg:h-[270px] lg:w-[270px]"
               />
-              <div className="relative z-10 max-w-[65%] sm:max-w-[560px]">
-                <span className="mb-2.5 inline-flex h-[26px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[11px] font-black uppercase tracking-[0.06em]">
-                  <CrownIcon className="h-3.5 w-3.5" />
+              <div className="relative z-10 col-[1/span_2] row-start-1 min-w-0 max-w-[680px] min-[500px]:col-[1/2] min-[500px]:self-end">
+                <span className="mb-2 inline-flex h-[24px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[10px] font-black uppercase tracking-[0.06em] sm:mb-2.5 sm:h-[26px] sm:text-[11px]">
+                  <CrownIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   FactsScan Pro
                 </span>
-                <h1 className="text-[clamp(1.5rem,3vw,2.3rem)] font-black uppercase leading-[1.05] tracking-[-0.01em]">
+                <h1 className="text-balance text-[clamp(1.125rem,3.3vw,2.3rem)] font-black uppercase leading-[1.06] tracking-[-0.015em]">
                   Eat smarter with Pro
                 </h1>
-                <p className="mt-2 text-[0.86rem] font-bold opacity-90 sm:text-[1.02rem]">
+                <p className="mt-1.5 max-w-[60ch] text-[12.5px] font-bold leading-[1.4] opacity-90 min-[380px]:text-[13px] sm:mt-2 sm:text-[14.5px] sm:leading-[1.45] lg:text-[16px]">
                   Unlock better alternatives, full ingredient insights and scores made for you.
                 </p>
-                <Link
-                  href="/#pro"
-                  className="mt-4 inline-flex h-[40px] items-center gap-2 rounded-xl bg-[#14261B] px-4 text-[13.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] sm:mt-[18px] sm:h-[46px] sm:px-5 sm:text-[15px]"
-                >
-                  <span>Get Pro at ₹30</span>
-                  <ChevronRightIcon className="h-4 w-4" />
-                </Link>
               </div>
+              <Link
+                href="/#pro"
+                className="relative z-10 col-start-1 row-start-2 mb-1 inline-flex h-[38px] shrink-0 items-center gap-1.5 self-end justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:mb-0 min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
+              >
+                <span>Get Pro at ₹30</span>
+                <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              </Link>
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 right-2 top-0 flex items-end sm:right-11"
+                className="pointer-events-none relative col-start-2 row-start-2 h-[96px] w-[104px] shrink-0 self-end justify-self-end min-[380px]:h-[108px] min-[380px]:w-[126px] min-[440px]:h-[118px] min-[440px]:w-[146px] min-[500px]:row-[1/span_2] min-[500px]:h-[144px] min-[500px]:w-[152px] min-[500px]:self-center sm:h-[156px] sm:w-[170px] md:h-[172px] md:w-[216px] lg:h-[192px] lg:w-[260px]"
               >
                 <img
                   src="/images/51jz+l8ve3L._SL1080_.jpg"
                   alt=""
-                  className="mb-3 h-[96px] w-auto -rotate-6 object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 group-hover:-rotate-2 sm:mb-[18px] sm:h-[170px]"
+                  draggable={false}
+                  className="absolute bottom-0 left-[34%] h-[104%] w-auto max-w-none -translate-x-1/2 -rotate-6 object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 group-hover:-rotate-2 sm:h-[108%]"
                 />
                 <img
                   src="/images/61rrIhK0vNL._SL1500_.jpg"
                   alt=""
-                  className="-ml-[34px] mb-[18px] hidden h-[140px] w-auto rotate-8 object-contain mix-blend-multiply transition-transform duration-500 sm:block"
+                  draggable={false}
+                  className="absolute bottom-0 left-[68%] h-[88%] w-auto max-w-none -translate-x-1/2 rotate-[8deg] object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:rotate-[4deg] sm:h-[90%]"
                 />
               </div>
             </div>
 
             {/* Slide 2: High Protein Picks */}
             <div
-              className="group relative flex min-h-[180px] w-full flex-none snap-start items-center overflow-hidden rounded-[24px] px-5 py-[22px] sm:min-h-[210px] sm:px-[44px] sm:py-[30px]"
+              className="group relative grid min-h-[188px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-5 min-[500px]:min-h-[200px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-11 lg:py-8"
               style={{
                 background: "linear-gradient(110deg, #FFE9B8 0%, #FFD48A 100%)",
                 color: "#7A4A00",
@@ -334,48 +366,50 @@ export default function StorePromoSlider({
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-[70px] right-[120px] h-[260px] w-[260px] rounded-full bg-white/25"
+                className="pointer-events-none absolute -bottom-10 -right-8 h-[140px] w-[140px] rounded-full bg-white/25 min-[500px]:bottom-auto min-[500px]:right-4 min-[500px]:-top-14 min-[500px]:h-[190px] min-[500px]:w-[190px] sm:-top-16 sm:right-6 sm:h-[210px] sm:w-[210px] md:right-14 md:h-[240px] md:w-[240px] lg:-top-[70px] lg:right-[110px] lg:h-[270px] lg:w-[270px]"
               />
-              <div className="relative z-10 max-w-[65%] sm:max-w-[560px]">
-                <span className="mb-2.5 inline-flex h-[26px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[11px] font-black uppercase tracking-[0.06em]">
-                  <DumbbellIcon className="h-3.5 w-3.5" />
+              <div className="relative z-10 col-[1/span_2] row-start-1 min-w-0 max-w-[680px] min-[500px]:col-[1/2] min-[500px]:self-end">
+                <span className="mb-2 inline-flex h-[24px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[10px] font-black uppercase tracking-[0.06em] sm:mb-2.5 sm:h-[26px] sm:text-[11px]">
+                  <DumbbellIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   Collection
                 </span>
-                <h2 className="text-[clamp(1.5rem,3vw,2.3rem)] font-black uppercase leading-[1.05] tracking-[-0.01em]">
+                <h2 className="text-balance text-[clamp(1.125rem,3.3vw,2.3rem)] font-black uppercase leading-[1.06] tracking-[-0.015em]">
                   High protein picks
                 </h2>
-                <p className="mt-2 text-[0.86rem] font-bold opacity-90 sm:text-[1.02rem]">
+                <p className="mt-1.5 max-w-[60ch] text-[12.5px] font-bold leading-[1.4] opacity-90 min-[380px]:text-[13px] sm:mt-2 sm:text-[14.5px] sm:leading-[1.45] lg:text-[16px]">
                   Bars, spreads and snacks graded A or B. No paid rankings, ever.
                 </p>
-                <button
-                  type="button"
-                  onClick={onExploreHighProtein}
-                  className="mt-4 inline-flex h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-[#14261B] px-4 text-[13.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] sm:mt-[18px] sm:h-[46px] sm:px-5 sm:text-[15px]"
-                >
-                  <span>Explore picks</span>
-                  <ChevronRightIcon className="h-4 w-4" />
-                </button>
               </div>
+              <button
+                type="button"
+                onClick={onExploreHighProtein}
+                className="relative z-10 col-start-1 row-start-2 mb-1 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-end justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:mb-0 min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
+              >
+                <span>Explore picks</span>
+                <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              </button>
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 right-2 top-0 flex items-end sm:right-11"
+                className="pointer-events-none relative col-start-2 row-start-2 h-[96px] w-[104px] shrink-0 self-end justify-self-end min-[380px]:h-[108px] min-[380px]:w-[126px] min-[440px]:h-[118px] min-[440px]:w-[146px] min-[500px]:row-[1/span_2] min-[500px]:h-[144px] min-[500px]:w-[152px] min-[500px]:self-center sm:h-[156px] sm:w-[170px] md:h-[172px] md:w-[216px] lg:h-[192px] lg:w-[260px]"
               >
                 <img
                   src="/images/61b+Op2zquL._SL1080_.jpg"
                   alt=""
-                  className="mb-3 h-[96px] w-auto -rotate-6 object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 group-hover:-rotate-2 sm:mb-[18px] sm:h-[170px]"
+                  draggable={false}
+                  className="absolute bottom-0.5 left-[32%] h-[86%] w-auto max-w-none -translate-x-1/2 -rotate-6 object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 group-hover:-rotate-2 min-[500px]:bottom-1 min-[500px]:left-[34%] sm:h-[92%]"
                 />
                 <img
                   src="/images/51jz+l8ve3L._SL1080_.jpg"
                   alt=""
-                  className="-ml-[34px] mb-[18px] hidden h-[140px] w-auto rotate-8 object-contain mix-blend-multiply transition-transform duration-500 sm:block"
+                  draggable={false}
+                  className="absolute bottom-0 left-[76%] h-[88%] w-auto max-w-none -translate-x-1/2 rotate-[8deg] object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:rotate-[4deg] min-[500px]:left-[74%] sm:h-[92%]"
                 />
               </div>
             </div>
 
             {/* Slide 3: Sponsored Saffola Oats */}
             <div
-              className="group relative flex min-h-[180px] w-full flex-none snap-start items-center overflow-hidden rounded-[24px] px-5 py-[22px] sm:min-h-[210px] sm:px-[44px] sm:py-[30px]"
+              className="group relative grid min-h-[188px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-5 min-[500px]:min-h-[200px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-11 lg:py-8"
               style={{
                 background: "linear-gradient(110deg, #CDEFF3 0%, #9FDCE6 100%)",
                 color: "#0E5A66",
@@ -384,45 +418,46 @@ export default function StorePromoSlider({
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-[70px] right-[120px] h-[260px] w-[260px] rounded-full bg-white/25"
+                className="pointer-events-none absolute -bottom-10 -right-8 h-[140px] w-[140px] rounded-full bg-white/25 min-[500px]:bottom-auto min-[500px]:right-4 min-[500px]:-top-14 min-[500px]:h-[190px] min-[500px]:w-[190px] sm:-top-16 sm:right-6 sm:h-[210px] sm:w-[210px] md:right-14 md:h-[240px] md:w-[240px] lg:-top-[70px] lg:right-[110px] lg:h-[270px] lg:w-[270px]"
               />
-              <div className="relative z-10 max-w-[65%] sm:max-w-[560px]">
-                <span className="mb-2.5 inline-flex h-[26px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[11px] font-black uppercase tracking-[0.06em]">
-                  <MegaphoneIcon className="h-3.5 w-3.5" />
+              <div className="relative z-10 col-[1/span_2] row-start-1 min-w-0 max-w-[680px] min-[500px]:col-[1/2] min-[500px]:self-end">
+                <span className="mb-2 inline-flex h-[24px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[10px] font-black uppercase tracking-[0.06em] sm:mb-2.5 sm:h-[26px] sm:text-[11px]">
+                  <MegaphoneIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   Sponsored
                 </span>
-                <h2 className="text-[clamp(1.5rem,3vw,2.3rem)] font-black uppercase leading-[1.05] tracking-[-0.01em]">
+                <h2 className="text-balance text-[clamp(1.125rem,3.3vw,2.3rem)] font-black uppercase leading-[1.06] tracking-[-0.015em]">
                   {oatsProduct?.name ?? "Rolled Oats 1kg"}
                 </h2>
-                <p className="mt-2 text-[0.86rem] font-bold opacity-90 sm:text-[1.02rem]">
+                <p className="mt-1.5 max-w-[60ch] text-[12.5px] font-bold leading-[1.4] opacity-90 min-[380px]:text-[13px] sm:mt-2 sm:text-[14.5px] sm:leading-[1.45] lg:text-[16px]">
                   Grade A breakfast, {oatsProduct?.score ?? 88}/100. Sponsored slots are open to A and B grade products only.
                 </p>
-                {oatsProduct && (
-                  <button
-                    type="button"
-                    onClick={() => onSelectProduct(oatsProduct)}
-                    className="mt-4 inline-flex h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-[#14261B] px-4 text-[13.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] sm:mt-[18px] sm:h-[46px] sm:px-5 sm:text-[15px]"
-                  >
-                    <span>View product</span>
-                    <ChevronRightIcon className="h-4 w-4" />
-                  </button>
-                )}
               </div>
+              {oatsProduct && (
+                <button
+                  type="button"
+                  onClick={() => onSelectProduct(oatsProduct)}
+                  className="relative z-10 col-start-1 row-start-2 mb-1 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-end justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:mb-0 min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
+                >
+                  <span>View product</span>
+                  <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                </button>
+              )}
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 right-2 top-0 flex items-end sm:right-11"
+                className="pointer-events-none relative col-start-2 row-start-2 flex h-[92px] w-[92px] shrink-0 items-center justify-center self-end justify-self-end min-[380px]:h-[104px] min-[380px]:w-[104px] min-[440px]:h-[114px] min-[440px]:w-[114px] min-[500px]:row-[1/span_2] min-[500px]:h-[144px] min-[500px]:w-[144px] min-[500px]:self-center sm:h-[156px] sm:w-[156px] md:h-[172px] md:w-[180px] lg:h-[192px] lg:w-[210px]"
               >
                 <img
                   src="/images/categories/ab241d87-da5b-4830-b38f-1a6cd30d0d41.webp"
                   alt=""
-                  className="mb-3 h-[96px] w-auto rounded-[24px] object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 sm:mb-[15px] sm:h-[180px]"
+                  draggable={false}
+                  className="h-full w-full rounded-2xl object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 sm:rounded-[24px]"
                 />
               </div>
             </div>
 
             {/* Slide 4: Scan any pack */}
             <div
-              className="group relative flex min-h-[180px] w-full flex-none snap-start items-center overflow-hidden rounded-[24px] px-5 py-[22px] sm:min-h-[210px] sm:px-[44px] sm:py-[30px]"
+              className="group relative grid min-h-[188px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-5 min-[500px]:min-h-[200px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-11 lg:py-8"
               style={{
                 background: "linear-gradient(110deg, #E6DCFF 0%, #CDBDFB 100%)",
                 color: "#43237A",
@@ -431,36 +466,37 @@ export default function StorePromoSlider({
             >
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -top-[70px] right-[120px] h-[260px] w-[260px] rounded-full bg-white/25"
+                className="pointer-events-none absolute -bottom-10 -right-8 h-[140px] w-[140px] rounded-full bg-white/25 min-[500px]:bottom-auto min-[500px]:right-4 min-[500px]:-top-14 min-[500px]:h-[190px] min-[500px]:w-[190px] sm:-top-16 sm:right-6 sm:h-[210px] sm:w-[210px] md:right-14 md:h-[240px] md:w-[240px] lg:-top-[70px] lg:right-[110px] lg:h-[270px] lg:w-[270px]"
               />
-              <div className="relative z-10 max-w-[65%] sm:max-w-[560px]">
-                <span className="mb-2.5 inline-flex h-[26px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[11px] font-black uppercase tracking-[0.06em]">
-                  <ScanLineIcon className="h-3.5 w-3.5" />
+              <div className="relative z-10 col-[1/span_2] row-start-1 min-w-0 max-w-[680px] min-[500px]:col-[1/2] min-[500px]:self-end">
+                <span className="mb-2 inline-flex h-[24px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[10px] font-black uppercase tracking-[0.06em] sm:mb-2.5 sm:h-[26px] sm:text-[11px]">
+                  <ScanLineIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   New on FactsScan
                 </span>
-                <h2 className="text-[clamp(1.5rem,3vw,2.3rem)] font-black uppercase leading-[1.05] tracking-[-0.01em]">
+                <h2 className="text-balance text-[clamp(1.125rem,3.3vw,2.3rem)] font-black uppercase leading-[1.06] tracking-[-0.015em]">
                   Scan any pack
                 </h2>
-                <p className="mt-2 text-[0.86rem] font-bold opacity-90 sm:text-[1.02rem]">
+                <p className="mt-1.5 max-w-[60ch] text-[12.5px] font-bold leading-[1.4] opacity-90 min-[380px]:text-[13px] sm:mt-2 sm:text-[14.5px] sm:leading-[1.45] lg:text-[16px]">
                   Point your camera at a label and get its grade in seconds. Free on Android and iOS.
                 </p>
-                <button
-                  type="button"
-                  onClick={onScrollToApp}
-                  className="mt-4 inline-flex h-[40px] cursor-pointer items-center gap-2 rounded-xl bg-[#14261B] px-4 text-[13.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] sm:mt-[18px] sm:h-[46px] sm:px-5 sm:text-[15px]"
-                >
-                  <span>Get the app</span>
-                  <ChevronRightIcon className="h-4 w-4" />
-                </button>
               </div>
+              <button
+                type="button"
+                onClick={onScrollToApp}
+                className="relative z-10 col-start-1 row-start-2 mb-1 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-end justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:mb-0 min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
+              >
+                <span>Get the app</span>
+                <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              </button>
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 right-2 top-0 flex items-end sm:right-11"
+                className="pointer-events-none relative col-start-2 row-start-2 flex h-[92px] w-[92px] shrink-0 items-center justify-center self-end justify-self-end min-[380px]:h-[104px] min-[380px]:w-[104px] min-[440px]:h-[114px] min-[440px]:w-[114px] min-[500px]:row-[1/span_2] min-[500px]:h-[144px] min-[500px]:w-[144px] min-[500px]:self-center sm:h-[156px] sm:w-[156px] md:h-[172px] md:w-[180px] lg:h-[192px] lg:w-[210px]"
               >
                 <img
                   src="/images/categories/image.png"
                   alt=""
-                  className="mb-3 h-[96px] w-auto rounded-[24px] object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 sm:mb-[15px] sm:h-[180px]"
+                  draggable={false}
+                  className="h-full w-full rounded-2xl object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 sm:rounded-[24px]"
                 />
               </div>
             </div>
@@ -473,6 +509,7 @@ export default function StorePromoSlider({
                 key={idx}
                 type="button"
                 aria-label={`Go to promotion ${idx + 1}`}
+                aria-current={activeSlide === idx ? "true" : undefined}
                 onClick={() => goToSlide(idx)}
                 className={`h-2 cursor-pointer rounded-full border-0 p-0 transition-all duration-300 ${activeSlide === idx
                     ? "w-[26px] bg-[#007A37]"

@@ -418,9 +418,8 @@ export default function Header() {
                     strokeLinecap="round"
                     strokeLinejoin="round"
                     aria-hidden="true"
-                    className={`hidden text-[#6B7D72] transition-transform sm:block ${
-                      profileMenuOpen ? "rotate-180" : ""
-                    }`}
+                    className={`hidden text-[#6B7D72] transition-transform sm:block ${profileMenuOpen ? "rotate-180" : ""
+                      }`}
                   >
                     <path d="m6 9 6 6 6-6" />
                   </svg>
