@@ -146,7 +146,7 @@ export default function ExploreStorePageClient() {
           <div
             id="list"
             ref={listingRef}
-            className="scroll-mt-24 pt-2"
+            className="scroll-mt-24"
           >
             <ProductCatalogSection
               products={filteredProducts}

@@ -74,7 +74,7 @@ export default function MyListDrawer({
         }`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#EEF2F0] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#EEF2F0] px-4 py-3 sm:px-5 sm:py-4">
           <h2
             id="my-factscan-drawer-title"
             className="text-xl font-extrabold text-[#0A5C2B]"
@@ -95,32 +95,32 @@ export default function MyListDrawer({
         </div>
 
         {/* Scrollable Content */}
-        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+        <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4 sm:space-y-6 sm:px-5 sm:py-5">
           {/* 3 Summary Stat Cards */}
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="rounded-2xl border border-[#F2DF8D] bg-[#FFFDF4] p-3">
+          <div className="grid grid-cols-3 gap-2 sm:gap-2.5">
+            <div className="rounded-2xl border border-[#F2DF8D] bg-[#FFFDF4] p-2.5 sm:p-3">
               <p className="text-[11px] font-medium leading-tight text-[#4A5E52]">
                 Your picks&apos; average score
               </p>
-              <p className="mt-2 text-lg font-extrabold text-[#00843A]">
+              <p className="mt-1.5 text-lg font-extrabold text-[#00843A] sm:mt-2">
                 {avgScore}/100
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#F2DF8D] bg-[#FFFDF4] p-3">
+            <div className="rounded-2xl border border-[#F2DF8D] bg-[#FFFDF4] p-2.5 sm:p-3">
               <p className="text-[11px] font-medium leading-tight text-[#4A5E52]">
                 Good choices (A–B)
               </p>
-              <p className="mt-2 text-lg font-extrabold text-[#14261B]">
+              <p className="mt-1.5 text-lg font-extrabold text-[#14261B] sm:mt-2">
                 {goodPercent}%
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#F2DF8D] bg-[#FFFDF4] p-3">
+            <div className="rounded-2xl border border-[#F2DF8D] bg-[#FFFDF4] p-2.5 sm:p-3">
               <p className="text-[11px] font-medium leading-tight text-[#4A5E52]">
                 Saved
               </p>
-              <p className="mt-2 text-lg font-extrabold text-[#14261B]">
+              <p className="mt-1.5 text-lg font-extrabold text-[#14261B] sm:mt-2">
                 {savedProducts.length}
               </p>
             </div>
@@ -131,7 +131,7 @@ export default function MyListDrawer({
             <h3 className="text-sm font-extrabold text-[#14261B]">
               Recently viewed
             </h3>
-            <div className="mt-3 grid grid-cols-5 gap-2.5">
+            <div className="mt-2.5 grid grid-cols-4 gap-2 sm:mt-3 sm:gap-2.5">
               {recentlyViewed.slice(0, 8).map((product) => {
                 const meta = getGradeMeta(product.grade);
                 return (
@@ -143,7 +143,7 @@ export default function MyListDrawer({
                       onClose();
                     }}
                     title={product.name}
-                    className="group relative flex items-center justify-center rounded-xl border border-[#EEF2F0] bg-[#FAFBF9] p-1.5 transition hover:border-[#00A859]"
+                    className="group relative flex items-center justify-center rounded-xl border border-[#EEF2F0] bg-[#FAFBF9] p-0.5 transition hover:border-[#00A859] sm:p-1"
                   >
                     <ProductPackThumbnail product={product} size="sm" />
                     <span
@@ -224,7 +224,7 @@ export default function MyListDrawer({
         </div>
 
         {/* Sticky Bottom CTA */}
-        <div className="border-t border-[#EEF2F0] bg-white p-5">
+        <div className="border-t border-[#EEF2F0] bg-white p-3.5 sm:p-5">
           <Link
             href="/get-app"
             onClick={onClose}

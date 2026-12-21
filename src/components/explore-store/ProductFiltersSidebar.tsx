@@ -134,7 +134,7 @@ export default function ProductFiltersSidebar({
       )}
 
       {/* Categories */}
-      <div className="border-b border-[#E5E7EB] py-4">
+      <div className={`border-b border-[#E5E7EB] ${embedded ? "pb-3 pt-2" : "py-3.5"}`}>
         <h4 className="mb-2.5 flex items-center justify-between text-[0.92rem] font-extrabold text-[#14261B]">
           <span>Categories</span>
           <span className="min-w-[26px] rounded-full bg-[#E8F5EC] px-2.5 py-0.5 text-center text-[0.74rem] font-extrabold text-[#007A37]">
@@ -226,7 +226,7 @@ export default function ProductFiltersSidebar({
       </div>
 
       {/* Health Grade */}
-      <div className="border-b border-[#E5E7EB] py-4">
+      <div className="border-b border-[#E5E7EB] py-3 lg:py-3.5">
         <h4 className="mb-2.5 flex items-center justify-between text-[0.92rem] font-extrabold text-[#14261B]">
           <span>Health grade</span>
           <span className="text-[0.78rem] font-bold text-[#4A5E52]">
@@ -259,7 +259,7 @@ export default function ProductFiltersSidebar({
       </div>
 
       {/* Diet */}
-      <div className="border-b border-[#E5E7EB] py-4">
+      <div className="border-b border-[#E5E7EB] py-3 lg:py-3.5">
         <h4 className="mb-2.5 text-[0.92rem] font-extrabold text-[#14261B]">
           Diet
         </h4>
@@ -301,7 +301,7 @@ export default function ProductFiltersSidebar({
       </div>
 
       {/* Score Dual Range */}
-      <div className="border-b border-[#E5E7EB] py-4">
+      <div className="border-b border-[#E5E7EB] py-3 lg:py-3.5">
         <h4 className="mb-2.5 flex items-center justify-between text-[0.92rem] font-extrabold text-[#14261B]">
           <span>Score</span>
           <span className="text-[0.78rem] font-bold text-[#4A5E52]">
@@ -406,7 +406,7 @@ export default function ProductFiltersSidebar({
       </div>
 
       {/* Nutrition (Collapsible) */}
-      <div className="border-b border-[#E5E7EB] py-4">
+      <div className="border-b border-[#E5E7EB] py-3 lg:py-3.5">
         <button
           type="button"
           aria-expanded={nutritionOpen}
@@ -456,7 +456,7 @@ export default function ProductFiltersSidebar({
       </div>
 
       {/* Allergens (Collapsible) */}
-      <div className="py-4">
+      <div className="py-3 lg:py-3.5">
         <button
           type="button"
           aria-expanded={allergensOpen}
@@ -514,7 +514,7 @@ export default function ProductFiltersSidebar({
         <button
           type="button"
           onClick={onCloseMobile}
-          className="mt-3 w-full rounded-xl bg-[#007A37] py-3 text-sm font-extrabold text-white"
+          className="mt-1 mb-2 w-full rounded-xl bg-[#007A37] py-3 text-sm font-extrabold text-white"
         >
           Show {filteredCount} {filteredCount === 1 ? "product" : "products"}
         </button>

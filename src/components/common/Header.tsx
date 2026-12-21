@@ -111,6 +111,61 @@ const DEFAULT_HEADER_CONFIG: HeaderConfig = {
   },
 };
 
+function renderMobileNavIcon(id: string) {
+  if (id === "home") {
+    return (
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V19a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+      </svg>
+    );
+  }
+  if (id === "explore-store") {
+    return (
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M3 9 4.5 4h15L21 9" />
+        <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+        <path d="M5 12v8h14v-8" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 3 9.5 9.5 3 12l6.5 2.5L12 21l2.5-6.5L21 12l-6.5-2.5L12 3Z" />
+    </svg>
+  );
+}
+
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   const tag = target.tagName;
@@ -247,9 +302,22 @@ export default function Header() {
 
   return (
     <>
+      {/* Mobile / Search Overlay Backdrop (kept outside <header> so header stays pure white) */}
+      {(mobileMenuOpen || searchOpen) && (
+        <button
+          type="button"
+          aria-label="Close overlay"
+          onClick={() => {
+            setMobileMenuOpen(false);
+            setSearchOpen(false);
+          }}
+          className="fixed inset-0 z-40 cursor-default bg-[#0A2616]/35 backdrop-blur-[2px] xl:hidden"
+        />
+      )}
+
       <header
-        className={`sticky top-0 z-50 w-full border-b bg-white transition-shadow duration-200 ${scrolled
-          ? "border-[#DCE8E0] shadow-[0_4px_20px_rgba(10,92,43,0.08)]"
+        className={`sticky top-0 z-50 w-full border-b bg-white transition-shadow duration-200 ${scrolled || mobileMenuOpen || searchOpen
+          ? "border-[#DCE8E0] shadow-[0_6px_24px_rgba(10,92,43,0.10)]"
           : "border-[#E9F0EB]"
           }`}
       >
@@ -273,7 +341,7 @@ export default function Header() {
         </div>
 
         {/* Single Compact Navigation Row */}
-        <div className="relative mx-auto flex h-[54px] max-w-[1280px] items-center justify-between gap-3 px-3 sm:h-[60px] sm:px-6 lg:px-8">
+        <div className="relative mx-auto flex h-[54px] max-w-[1280px] items-center justify-between gap-3 bg-white px-3 sm:h-[60px] sm:px-6 lg:px-8">
           {/* Left: Logo + Inline Links */}
           <div className="flex min-w-0 items-center gap-5 lg:gap-7">
             <FactsScanLogo
@@ -381,7 +449,7 @@ export default function Header() {
                   <path d="M8.8 8V6.2a3.2 3.2 0 0 1 6.4 0V8" />
                 </svg>
                 {basketCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#007A37] px-1 text-[10px] font-extrabold leading-none text-white ring-2 ring-white">
+                  <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#007A37] px-1 text-[10px] font-extrabold leading-none text-white shadow-xs ring-2 ring-white">
                     {basketCount}
                   </span>
                 )}
@@ -511,7 +579,10 @@ export default function Header() {
               aria-label="Toggle navigation menu"
               aria-expanded={mobileMenuOpen}
               aria-controls="mobile-nav-drawer"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#E0EAE3] bg-[#F5FAF7] text-[#14261B] transition-colors hover:border-[#007A37]/40 hover:bg-[#EDF8F1] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none md:hidden"
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none md:hidden ${mobileMenuOpen
+                ? "border-[#007A37] bg-[#EDF8F1] text-[#007A37]"
+                : "border-[#E0EAE3] bg-[#F5FAF7] text-[#14261B] hover:border-[#007A37]/40 hover:bg-[#EDF8F1]"
+                }`}
             >
               <svg
                 width="18"
@@ -535,7 +606,7 @@ export default function Header() {
 
         {/* Overlay Live Search Bar (< xl) */}
         {searchOpen && (
-          <div className="absolute top-full right-0 left-0 z-20 border-b border-[#DCE8E0] bg-white px-3 py-2.5 shadow-[0_10px_28px_rgba(10,92,43,0.10)] sm:px-6 xl:hidden">
+          <div className="absolute top-full right-0 left-0 z-20 rounded-b-2xl border-b border-[#DCE8E0] bg-white px-3 py-3 shadow-[0_18px_40px_rgba(10,92,43,0.16)] sm:px-6 xl:hidden">
             <HeaderSearch
               variant="overlay"
               autoFocus
@@ -544,33 +615,20 @@ export default function Header() {
           </div>
         )}
 
-        {/* Mobile / Search Overlay Backdrop */}
-        {(mobileMenuOpen || searchOpen) && (
-          <button
-            type="button"
-            aria-label="Close overlay"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              setSearchOpen(false);
-            }}
-            className="fixed inset-0 top-0 -z-10 bg-[#0A2616]/15 xl:hidden"
-          />
-        )}
-
         {/* Mobile Slide-Down Drawer (< md) */}
         <div
           id="mobile-nav-drawer"
           aria-hidden={!mobileMenuOpen}
-          className={`absolute top-full right-0 left-0 z-20 border-b border-[#DCE8E0] bg-white shadow-[0_14px_34px_rgba(10,92,43,0.12)] transition-all duration-200 ease-out md:hidden ${mobileMenuOpen
-            ? "pointer-events-auto translate-y-0 opacity-100"
-            : "pointer-events-none -translate-y-2 opacity-0"
+          className={`absolute top-full right-0 left-0 z-20 rounded-b-[20px] border-b border-[#DCE8E0] bg-white shadow-[0_22px_50px_rgba(10,92,43,0.18)] transition-[opacity,transform,visibility] duration-200 ease-out md:hidden ${mobileMenuOpen
+            ? "visible pointer-events-auto translate-y-0 opacity-100"
+            : "invisible pointer-events-none -translate-y-2 opacity-0"
             }`}
         >
           <nav
             aria-label="Mobile Navigation"
-            className="max-h-[calc(100dvh-90px)] overflow-y-auto px-4 pt-3 pb-4"
+            className="max-h-[calc(100dvh-90px)] overflow-y-auto px-3 pt-3 pb-3.5 sm:px-5 sm:pb-4"
           >
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-1.5">
               {sortedNavItems.map((item) => {
                 const active = isNavItemActive(item);
                 return (
@@ -580,37 +638,109 @@ export default function Header() {
                     tabIndex={mobileMenuOpen ? 0 : -1}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[14.5px] transition-colors ${active
-                      ? "bg-[#EDF8F1] font-bold text-[#007A37]"
-                      : "font-medium text-[#1F2937] hover:bg-[#F5F9F6]"
+                    className={`flex items-center justify-between gap-3 rounded-2xl border px-2.5 py-2 text-[14.5px] transition-all ${active
+                      ? "border-[#CBE7D4] bg-[#EDF8F1] font-bold text-[#007A37] shadow-[0_1px_2px_rgba(0,122,55,0.06)]"
+                      : "border-transparent font-semibold text-[#1F2937] hover:bg-[#F5FAF7] hover:text-[#007A37]"
                       }`}
                   >
-                    <span>{item.label}</span>
-                    {item.badge && (
-                      <span className="rounded-full bg-[#FFC800] px-2 py-0.5 text-[10px] font-extrabold text-[#14261B] uppercase">
-                        {item.badge}
+                    <span className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl transition-colors ${active
+                          ? "bg-[#007A37] text-white shadow-[0_2px_8px_rgba(0,122,55,0.28)]"
+                          : "bg-[#F3F8F5] text-[#4A5E52]"
+                          }`}
+                      >
+                        {renderMobileNavIcon(item.id)}
                       </span>
-                    )}
+                      <span className="truncate">{item.label}</span>
+                    </span>
+
+                    <span className="flex shrink-0 items-center gap-2">
+                      {item.badge && (
+                        <span className="rounded-full bg-[#FFC800] px-2 py-0.5 text-[10px] font-extrabold text-[#14261B] uppercase shadow-2xs">
+                          {item.badge}
+                        </span>
+                      )}
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className={active ? "text-[#007A37]" : "text-[#9EB0A5]"}
+                      >
+                        <path d="m9 18 6-6-6-6" />
+                      </svg>
+                    </span>
                   </Link>
                 );
               })}
+            </div>
 
-              {showBasketBadge && (
+            {showBasketBadge && (
+              <div className="mt-2.5 border-t border-[#ECF2EE] pt-2.5">
                 <Link
                   href={ROUTES.store.basket}
                   tabIndex={mobileMenuOpen ? 0 : -1}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium text-[#1F2937] transition-colors hover:bg-[#F5F9F6]"
+                  className={`flex items-center justify-between gap-3 rounded-2xl border px-2.5 py-2 text-[14.5px] transition-all ${pathname.startsWith(ROUTES.store.basket)
+                    ? "border-[#CBE7D4] bg-[#EDF8F1] font-bold text-[#007A37] shadow-[0_1px_2px_rgba(0,122,55,0.06)]"
+                    : "border-[#E6EFE9] bg-[#FAFDFB] font-semibold text-[#1F2937] hover:border-[#CBE7D4] hover:bg-[#F2F9F4]"
+                    }`}
                 >
-                  <span>My Basket</span>
-                  {basketCount > 0 && (
-                    <span className="rounded-full bg-[#007A37] px-2 py-0.5 text-[11px] font-bold text-white">
-                      {basketCount}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span
+                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${pathname.startsWith(ROUTES.store.basket)
+                        ? "bg-[#007A37] text-white shadow-[0_2px_8px_rgba(0,122,55,0.28)]"
+                        : "bg-[#E8F5EC] text-[#007A37]"
+                        }`}
+                    >
+                      <svg
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M5.5 8h13l1 11.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5L5.5 8Z" />
+                        <path d="M8.8 8V6.2a3.2 3.2 0 0 1 6.4 0V8" />
+                      </svg>
                     </span>
-                  )}
+                    <span className="truncate">My Basket</span>
+                  </span>
+
+                  <span className="flex shrink-0 items-center gap-2">
+                    {basketCount > 0 && (
+                      <span className="rounded-full bg-[#007A37] px-2.5 py-0.5 text-[11.5px] font-bold text-white shadow-2xs">
+                        {basketCount} {basketCount === 1 ? "item" : "items"}
+                      </span>
+                    )}
+                    <svg
+                      width="15"
+                      height="15"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                      className="text-[#9EB0A5]"
+                    >
+                      <path d="m9 18 6-6-6-6" />
+                    </svg>
+                  </span>
                 </Link>
-              )}
-            </div>
+              </div>
+            )}
 
             {!isLoggedIn && (
               <div className="mt-3 flex items-center gap-2.5 border-t border-[#ECF2EE] pt-3 sm:hidden">
@@ -618,7 +748,7 @@ export default function Header() {
                   type="button"
                   tabIndex={mobileMenuOpen ? 0 : -1}
                   onClick={() => openAuthModal("login")}
-                  className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full border border-[#DCE8E0] bg-white text-[13.5px] font-semibold text-[#0A5C2B] transition hover:border-[#007A37]"
+                  className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full border border-[#DCE8E0] bg-white text-[13.5px] font-semibold text-[#0A5C2B] transition hover:border-[#007A37] hover:bg-[#F5FAF7]"
                 >
                   Log in
                 </button>
@@ -626,7 +756,7 @@ export default function Header() {
                   type="button"
                   tabIndex={mobileMenuOpen ? 0 : -1}
                   onClick={() => openAuthModal("signup")}
-                  className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full bg-[#007A37] text-[13.5px] font-semibold text-white transition hover:bg-[#00662E]"
+                  className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full bg-[#007A37] text-[13.5px] font-semibold text-white shadow-[0_2px_10px_rgba(0,122,55,0.22)] transition hover:bg-[#00662E]"
                 >
                   Sign up
                 </button>

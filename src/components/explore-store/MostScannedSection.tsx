@@ -128,12 +128,12 @@ export default function MostScannedSection({
 
   return (
     <section
-      className="mx-auto mt-10 max-w-[1248px] px-4 sm:mt-14 sm:px-6"
+      className="mx-auto mt-6 max-w-[1248px] px-4 sm:mt-10 sm:px-6"
       aria-labelledby="trendTitle"
     >
-      <div className="mb-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="mb-3 flex flex-col items-start justify-between gap-2.5 sm:mb-4 sm:flex-row sm:items-end sm:gap-4">
         <div>
-          <span className="mb-[10px] inline-flex items-center gap-1.5 rounded-full bg-[#FFF1E6] px-[11px] py-[5px] text-[11.84px] font-black tracking-[0.08em] text-[#C2410C]">
+          <span className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-[#FFF1E6] px-[11px] py-[5px] text-[11.84px] font-black tracking-[0.08em] text-[#C2410C] sm:mb-[10px]">
             <FlameIcon className="h-3.5 w-3.5" />
             TRENDING
           </span>
@@ -162,7 +162,7 @@ export default function MostScannedSection({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-x-7 rounded-[24px] border border-[#DCE5DF] bg-white px-3 py-1.5 sm:px-6 sm:py-2.5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-7 rounded-[24px] border border-[#DCE5DF] bg-white px-3 py-1.5 sm:px-4 sm:py-2 lg:grid-cols-2 lg:px-6 lg:py-2.5">
         <div className="grid">{leftCol.map(renderRow)}</div>
         <div className="grid border-t border-[#EEF3F0] lg:border-t-0">
           {rightCol.map(renderRow)}
