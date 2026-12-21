@@ -25,6 +25,7 @@
   --fs-text-secondary: #4b5563;
   --fs-text-muted: #6b7280;
   --fs-border-subtle: #e5e7eb;
+  --line: #e5e7eb;
 
   --fs-cream-quote: #fef5c8;
   --fs-yellow-game: #fef0a6;
@@ -96,7 +97,7 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-jakarta-sans), Arial, Helvetica, sans-serif;
 }
 
 @keyframes fs-marquee {

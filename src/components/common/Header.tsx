@@ -1,0 +1,647 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import FactsScanLogo from "./FactsScanLogo";
+import HeaderSearch from "./HeaderSearch";
+import LoginModal, { AuthModalMode } from "../LoginModal";
+import { ROUTES } from "@/lib/routes";
+import { useAuthStore } from "@/store/useAuthStore";
+import { useBasketStore } from "@/store/useBasketStore";
+
+export interface HeaderNavItem {
+  id: string;
+  label: string;
+  href: string;
+  badge?: string | null;
+  isDefaultActive?: boolean;
+  order: number;
+}
+
+export interface HeaderConfig {
+  announcement: {
+    text: string;
+    linkText: string;
+    linkHref: string;
+    backgroundColor: string;
+    textColor: string;
+  };
+  brand: {
+    namePrefix: string;
+    nameHighlight: string;
+    tagline: string;
+    href: string;
+  };
+  navItems: HeaderNavItem[];
+  actions: {
+    language: {
+      label: string;
+      ariaLabel: string;
+    };
+    cart: {
+      count: number;
+      href: string;
+      ariaLabel: string;
+    };
+    notifications: {
+      hasUnread: boolean;
+      count: number;
+      ariaLabel: string;
+    };
+    cta: {
+      label: string;
+      href: string;
+      backgroundColor: string;
+      textColor: string;
+    };
+  };
+}
+
+const DEFAULT_HEADER_CONFIG: HeaderConfig = {
+  announcement: {
+    text: "Get FactsScan Pro free for 1 month, with Personalisation features.",
+    linkText: "See plans",
+    linkHref: "/plans",
+    backgroundColor: "#007A37",
+    textColor: "#FFFFFF",
+  },
+  brand: {
+    namePrefix: "Facts",
+    nameHighlight: "Scan",
+    tagline: "See Beyond the Label",
+    href: "/",
+  },
+  navItems: [
+    {
+      id: "home",
+      label: "Home",
+      href: "/",
+      badge: null,
+      isDefaultActive: true,
+      order: 1,
+    },
+    {
+      id: "explore-store",
+      label: "Explore Store",
+      href: "/store",
+      badge: "New",
+      isDefaultActive: false,
+      order: 2,
+    },
+    {
+      id: "pro",
+      label: "Pro",
+      href: "/plans",
+      badge: null,
+      isDefaultActive: false,
+      order: 3,
+    },
+  ],
+  actions: {
+    language: { label: "हिं", ariaLabel: "Switch language" },
+    cart: { count: 0, href: "/store/basket", ariaLabel: "My Basket" },
+    notifications: { hasUnread: true, count: 1, ariaLabel: "Notifications" },
+    cta: {
+      label: "Get the app",
+      href: "/get-app",
+      backgroundColor: "#007A37",
+      textColor: "#FFFFFF",
+    },
+  },
+};
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return (
+    tag === "INPUT" ||
+    tag === "TEXTAREA" ||
+    tag === "SELECT" ||
+    target.isContentEditable
+  );
+}
+
+export default function Header() {
+  const pathname = usePathname();
+  const config = DEFAULT_HEADER_CONFIG;
+
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authMode, setAuthMode] = useState<AuthModalMode>("login");
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  const inlineSearchRef = useRef<HTMLInputElement>(null);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  const user = useAuthStore((s) => s.user);
+  const login = useAuthStore((s) => s.login);
+  const logout = useAuthStore((s) => s.logout);
+  const basketItems = useBasketStore((s) => s.items);
+  const basketCount = basketItems.reduce((sum, item) => sum + item.quantity, 0);
+
+  const showBasketBadge =
+    mounted && (basketCount > 0 || pathname.startsWith("/store"));
+
+  useEffect(() => {
+    const rafId = window.requestAnimationFrame(() => setMounted(true));
+    void useAuthStore.persist.rehydrate();
+    void useBasketStore.persist.rehydrate();
+    return () => window.cancelAnimationFrame(rafId);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    const rafId = window.requestAnimationFrame(onScroll);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, []);
+
+  // Global keyboard shortcut: `/` or `Ctrl+K` / `Cmd+K` focuses search
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const isCmdK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k";
+      const isSlash = e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey;
+
+      if (isCmdK || (isSlash && !isEditableTarget(e.target))) {
+        e.preventDefault();
+        setMobileMenuOpen(false);
+        setProfileMenuOpen(false);
+        if (window.matchMedia("(min-width: 1280px)").matches) {
+          inlineSearchRef.current?.focus();
+        } else {
+          setSearchOpen(true);
+        }
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileMenuOpen && !searchOpen && !profileMenuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setMobileMenuOpen(false);
+        setSearchOpen(false);
+        setProfileMenuOpen(false);
+      }
+    };
+    const mqMd = window.matchMedia("(min-width: 768px)");
+    const onMdChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setMobileMenuOpen(false);
+    };
+    const mqXl = window.matchMedia("(min-width: 1280px)");
+    const onXlChange = (e: MediaQueryListEvent) => {
+      if (e.matches) setSearchOpen(false);
+    };
+    const handlePointerDown = (e: MouseEvent) => {
+      if (
+        profileMenuOpen &&
+        profileRef.current &&
+        !profileRef.current.contains(e.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    document.addEventListener("mousedown", handlePointerDown);
+    mqMd.addEventListener("change", onMdChange);
+    mqXl.addEventListener("change", onXlChange);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("mousedown", handlePointerDown);
+      mqMd.removeEventListener("change", onMdChange);
+      mqXl.removeEventListener("change", onXlChange);
+    };
+  }, [mobileMenuOpen, searchOpen, profileMenuOpen]);
+
+  const sortedNavItems = [...config.navItems].sort((a, b) => a.order - b.order);
+
+  const isNavItemActive = (item: HeaderNavItem) => {
+    if (item.href === "/") return pathname === "/";
+    return pathname === item.href || pathname.startsWith(`${item.href}/`);
+  };
+
+  const openAuthModal = (mode: AuthModalMode) => {
+    setAuthMode(mode);
+    setMobileMenuOpen(false);
+    setSearchOpen(false);
+    setProfileMenuOpen(false);
+    setAuthModalOpen(true);
+  };
+
+  const handleLogout = () => {
+    logout();
+    setProfileMenuOpen(false);
+    setMobileMenuOpen(false);
+  };
+
+  const isLoggedIn = mounted && Boolean(user);
+
+  return (
+    <>
+      <header
+        className={`sticky top-0 z-50 w-full border-b bg-white transition-shadow duration-200 ${scrolled
+          ? "border-[#DCE8E0] shadow-[0_4px_20px_rgba(10,92,43,0.08)]"
+          : "border-[#E9F0EB]"
+          }`}
+      >
+        {/* Slim Announcement Bar */}
+        <div
+          className="w-full px-3 py-1 text-center text-[11px] leading-tight sm:px-4 sm:py-1.5 sm:text-[12px]"
+          style={{
+            backgroundColor: config.announcement.backgroundColor,
+            color: config.announcement.textColor,
+          }}
+        >
+          <p className="mx-auto max-w-7xl font-medium">
+            {config.announcement.text}{" "}
+            <Link
+              href={config.announcement.linkHref}
+              className="font-bold underline decoration-white/60 underline-offset-2 transition hover:decoration-white"
+            >
+              {config.announcement.linkText} &rarr;
+            </Link>
+          </p>
+        </div>
+
+        {/* Single Compact Navigation Row */}
+        <div className="relative mx-auto flex h-[54px] max-w-[1280px] items-center justify-between gap-3 px-3 sm:h-[60px] sm:px-6 lg:px-8">
+          {/* Left: Logo + Inline Links */}
+          <div className="flex min-w-0 items-center gap-5 lg:gap-7">
+            <FactsScanLogo
+              namePrefix={config.brand.namePrefix}
+              nameHighlight={config.brand.nameHighlight}
+              tagline={config.brand.tagline}
+              href={config.brand.href}
+              imgClassName="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] sm:h-8 lg:h-9"
+            />
+
+            <span
+              className="hidden h-5 w-px bg-[#E1EAE4] md:block"
+              aria-hidden="true"
+            />
+
+            <nav
+              aria-label="Primary Navigation"
+              className="hidden h-[60px] items-center gap-5 md:flex lg:gap-7"
+            >
+              {sortedNavItems.map((item) => {
+                const active = isNavItemActive(item);
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={`relative flex h-full items-center gap-1.5 text-[13.5px] whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none lg:text-[14px] ${active
+                      ? "font-bold text-[#007A37]"
+                      : "font-medium text-[#374151] hover:text-[#007A37]"
+                      }`}
+                  >
+                    <span>{item.label}</span>
+                    {item.badge && (
+                      <span className="inline-flex items-center rounded-full bg-[#FFC800] px-1.5 py-[2px] text-[9.5px] font-extrabold leading-none text-[#14261B] uppercase">
+                        {item.badge}
+                      </span>
+                    )}
+                    {active && (
+                      <span
+                        className="absolute right-0 bottom-0 left-0 h-[2.5px] rounded-t-full bg-[#007A37]"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          {/* Right: Search + Contextual Basket + Auth / Profile + Mobile Toggle */}
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+            {/* Inline Live Autocomplete Search Pill on Wide Screens (xl+) */}
+            <HeaderSearch variant="inline" inputRef={inlineSearchRef} />
+
+            {/* Search Icon Button (< xl) */}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileMenuOpen(false);
+                setProfileMenuOpen(false);
+                setSearchOpen((prev) => !prev);
+              }}
+              aria-label="Search packaged foods"
+              aria-expanded={searchOpen}
+              className={`flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border transition-colors focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none xl:hidden ${searchOpen
+                ? "border-[#007A37] bg-[#EDF8F1] text-[#007A37]"
+                : "border-[#E0EAE3] bg-[#F5FAF7] text-[#0A5C2B] hover:border-[#007A37]/40 hover:bg-[#EDF8F1]"
+                }`}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7.5" />
+                <path d="m20 20-3.8-3.8" />
+              </svg>
+            </button>
+
+            {/* Contextual Basket Icon + Count Badge */}
+            {showBasketBadge && (
+              <Link
+                href={ROUTES.store.basket}
+                aria-label={`My basket${basketCount > 0 ? `, ${basketCount} items` : ""}`}
+                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#E0EAE3] bg-[#F5FAF7] text-[#0A5C2B] transition-colors hover:border-[#007A37]/40 hover:bg-[#EDF8F1] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M5.5 8h13l1 11.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5L5.5 8Z" />
+                  <path d="M8.8 8V6.2a3.2 3.2 0 0 1 6.4 0V8" />
+                </svg>
+                {basketCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-[#007A37] px-1 text-[10px] font-extrabold leading-none text-white ring-2 ring-white">
+                    {basketCount}
+                  </span>
+                )}
+              </Link>
+            )}
+
+            {/* Authenticated Profile Dropdown OR Log in / Sign up Buttons */}
+            {isLoggedIn && user ? (
+              <div ref={profileRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchOpen(false);
+                    setMobileMenuOpen(false);
+                    setProfileMenuOpen((prev) => !prev);
+                  }}
+                  aria-label="Account menu"
+                  aria-expanded={profileMenuOpen}
+                  className="flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[#DCE8E0] bg-[#F5FAF7] pr-1 pl-1 text-[13px] font-semibold text-[#14261B] transition-colors hover:border-[#007A37]/40 hover:bg-[#EDF8F1] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none sm:pr-3"
+                >
+                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#007A37] text-[12px] font-bold text-white">
+                    F
+                  </span>
+                  <span className="hidden max-w-[116px] truncate sm:inline">
+                    {user.phone.slice(-4).padStart(10, "•")}
+                  </span>
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.4"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                    className={`hidden text-[#6B7D72] transition-transform sm:block ${
+                      profileMenuOpen ? "rotate-180" : ""
+                    }`}
+                  >
+                    <path d="m6 9 6 6 6-6" />
+                  </svg>
+                </button>
+
+                {profileMenuOpen && (
+                  <div className="absolute top-full right-0 z-30 mt-2 w-[228px] overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white p-1.5 shadow-[0_14px_36px_rgba(10,92,43,0.14)]">
+                    <div className="border-b border-[#F0F5F2] px-3 py-2.5">
+                      <div className="flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+                        <span className="text-[11px] font-semibold text-[#007A37]">
+                          Signed in
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[13.5px] font-bold text-[#14261B]">
+                        {user.label}
+                      </p>
+                    </div>
+                    <div className="py-1">
+                      <Link
+                        href={ROUTES.store.basket}
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center justify-between rounded-xl px-3 py-2 text-[13.5px] font-medium text-[#1F2937] transition hover:bg-[#F5FAF7] hover:text-[#007A37]"
+                      >
+                        <span>My Basket</span>
+                        {basketCount > 0 && (
+                          <span className="rounded-full bg-[#EDF8F1] px-2 py-0.5 text-[11px] font-bold text-[#007A37]">
+                            {basketCount}
+                          </span>
+                        )}
+                      </Link>
+                      <Link
+                        href={ROUTES.store.root}
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center rounded-xl px-3 py-2 text-[13.5px] font-medium text-[#1F2937] transition hover:bg-[#F5FAF7] hover:text-[#007A37]"
+                      >
+                        Explore Store
+                      </Link>
+                      <Link
+                        href="/plans"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center rounded-xl px-3 py-2 text-[13.5px] font-medium text-[#1F2937] transition hover:bg-[#F5FAF7] hover:text-[#007A37]"
+                      >
+                        Pro Plans
+                      </Link>
+                    </div>
+                    <div className="border-t border-[#F0F5F2] pt-1">
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-[13.5px] font-semibold text-[#DC2626] transition hover:bg-[#FEF2F2]"
+                      >
+                        Log out
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                {/* Log in Button (sm+) */}
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("login")}
+                  className="hidden h-9 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13.5px] font-semibold whitespace-nowrap text-[#1F2937] transition-colors hover:bg-[#F2F8F4] hover:text-[#007A37] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none sm:inline-flex"
+                >
+                  Log in
+                </button>
+
+                {/* Sign up Button (sm+) */}
+                <button
+                  type="button"
+                  onClick={() => openAuthModal("signup")}
+                  className="hidden h-9 cursor-pointer items-center justify-center rounded-full bg-[#007A37] px-4 text-[13.5px] font-semibold whitespace-nowrap text-white shadow-[0_2px_10px_rgba(0,122,55,0.22)] transition-all hover:bg-[#00662E] focus-visible:ring-2 focus-visible:ring-[#007A37]/50 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] sm:inline-flex lg:px-5"
+                >
+                  Sign up
+                </button>
+              </>
+            )}
+
+            {/* Mobile Hamburger Toggle */}
+            <button
+              type="button"
+              onClick={() => {
+                setSearchOpen(false);
+                setProfileMenuOpen(false);
+                setMobileMenuOpen((prev) => !prev);
+              }}
+              aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-nav-drawer"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#E0EAE3] bg-[#F5FAF7] text-[#14261B] transition-colors hover:border-[#007A37]/40 hover:bg-[#EDF8F1] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none md:hidden"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                {mobileMenuOpen ? (
+                  <path d="M6 6L18 18M6 18L18 6" />
+                ) : (
+                  <path d="M4 7H20M4 12H20M4 17H20" />
+                )}
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        {/* Overlay Live Search Bar (< xl) */}
+        {searchOpen && (
+          <div className="absolute top-full right-0 left-0 z-20 border-b border-[#DCE8E0] bg-white px-3 py-2.5 shadow-[0_10px_28px_rgba(10,92,43,0.10)] sm:px-6 xl:hidden">
+            <HeaderSearch
+              variant="overlay"
+              autoFocus
+              onNavigate={() => setSearchOpen(false)}
+            />
+          </div>
+        )}
+
+        {/* Mobile / Search Overlay Backdrop */}
+        {(mobileMenuOpen || searchOpen) && (
+          <button
+            type="button"
+            aria-label="Close overlay"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setSearchOpen(false);
+            }}
+            className="fixed inset-0 top-0 -z-10 bg-[#0A2616]/15 xl:hidden"
+          />
+        )}
+
+        {/* Mobile Slide-Down Drawer (< md) */}
+        <div
+          id="mobile-nav-drawer"
+          aria-hidden={!mobileMenuOpen}
+          className={`absolute top-full right-0 left-0 z-20 border-b border-[#DCE8E0] bg-white shadow-[0_14px_34px_rgba(10,92,43,0.12)] transition-all duration-200 ease-out md:hidden ${mobileMenuOpen
+            ? "pointer-events-auto translate-y-0 opacity-100"
+            : "pointer-events-none -translate-y-2 opacity-0"
+            }`}
+        >
+          <nav
+            aria-label="Mobile Navigation"
+            className="max-h-[calc(100dvh-90px)] overflow-y-auto px-4 pt-3 pb-4"
+          >
+            <div className="flex flex-col gap-1">
+              {sortedNavItems.map((item) => {
+                const active = isNavItemActive(item);
+                return (
+                  <Link
+                    key={item.id}
+                    href={item.href}
+                    tabIndex={mobileMenuOpen ? 0 : -1}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[14.5px] transition-colors ${active
+                      ? "bg-[#EDF8F1] font-bold text-[#007A37]"
+                      : "font-medium text-[#1F2937] hover:bg-[#F5F9F6]"
+                      }`}
+                  >
+                    <span>{item.label}</span>
+                    {item.badge && (
+                      <span className="rounded-full bg-[#FFC800] px-2 py-0.5 text-[10px] font-extrabold text-[#14261B] uppercase">
+                        {item.badge}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+
+              {showBasketBadge && (
+                <Link
+                  href={ROUTES.store.basket}
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[14.5px] font-medium text-[#1F2937] transition-colors hover:bg-[#F5F9F6]"
+                >
+                  <span>My Basket</span>
+                  {basketCount > 0 && (
+                    <span className="rounded-full bg-[#007A37] px-2 py-0.5 text-[11px] font-bold text-white">
+                      {basketCount}
+                    </span>
+                  )}
+                </Link>
+              )}
+            </div>
+
+            {!isLoggedIn && (
+              <div className="mt-3 flex items-center gap-2.5 border-t border-[#ECF2EE] pt-3 sm:hidden">
+                <button
+                  type="button"
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  onClick={() => openAuthModal("login")}
+                  className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full border border-[#DCE8E0] bg-white text-[13.5px] font-semibold text-[#0A5C2B] transition hover:border-[#007A37]"
+                >
+                  Log in
+                </button>
+                <button
+                  type="button"
+                  tabIndex={mobileMenuOpen ? 0 : -1}
+                  onClick={() => openAuthModal("signup")}
+                  className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full bg-[#007A37] text-[13.5px] font-semibold text-white transition hover:bg-[#00662E]"
+                >
+                  Sign up
+                </button>
+              </div>
+            )}
+          </nav>
+        </div>
+      </header>
+      <LoginModal
+        isOpen={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        mode={authMode}
+        onSuccess={(phone) => login(phone)}
+      />
+    </>
+  );
+}

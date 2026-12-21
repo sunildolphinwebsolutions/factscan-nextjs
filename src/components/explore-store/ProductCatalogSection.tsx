@@ -1,0 +1,507 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { STORE_FILTER_OPTIONS } from "./mockData";
+import ProductCard from "./ProductCard";
+import ProductFiltersSidebar, {
+  ALLERGEN_OPTIONS,
+  NUTRITION_OPTIONS,
+} from "./ProductFiltersSidebar";
+import { InfoIcon } from "./StoreIcons";
+import { filterStoreProducts } from "./storeService";
+import {
+  AllergenKey,
+  DietFilter,
+  HealthGrade,
+  NutritionKey,
+  ProductFilterState,
+  StoreCategory,
+  StoreProduct,
+  StoreSortOption,
+} from "./types";
+
+interface ProductCatalogSectionProps {
+  products: StoreProduct[];
+  filters: ProductFilterState;
+  onChangeQuery: (query: string) => void;
+  onChangeCategory: (category: StoreCategory) => void;
+  onToggleGrade: (grade: HealthGrade) => void;
+  onChangeDiet: (diet: DietFilter) => void;
+  onChangeScoreRange: (min: number, max: number) => void;
+  onToggleNutrition: (key: NutritionKey) => void;
+  onToggleAllergen: (key: AllergenKey) => void;
+  onChangeSort: (sort: StoreSortOption) => void;
+  onClearSearch: () => void;
+  onClearTag: () => void;
+  onClearAll: () => void;
+  onSelectProduct: (product: StoreProduct) => void;
+}
+
+const PAGE_SIZE = 12;
+
+export default function ProductCatalogSection({
+  products,
+  filters,
+  onChangeQuery,
+  onChangeCategory,
+  onToggleGrade,
+  onChangeDiet,
+  onChangeScoreRange,
+  onToggleNutrition,
+  onToggleAllergen,
+  onChangeSort,
+  onClearSearch,
+  onClearTag,
+  onClearAll,
+  onSelectProduct,
+}: ProductCatalogSectionProps) {
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+
+  const sMin = filters.scoreMin ?? 0;
+  const sMax = filters.scoreMax ?? 100;
+  const diet = filters.diet ?? "";
+  const nutrition = filters.nutrition ?? [];
+  const allergens = filters.allergens ?? [];
+
+  const filterKey = `${filters.query}|${filters.tag}|${filters.category}|${filters.grades.join(",")}|${diet}|${sMin}|${sMax}|${nutrition.join(",")}|${allergens.join(",")}|${filters.sortBy}|${products.length}`;
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+
+  const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
+  const rawPage = pageState.key === filterKey ? pageState.page : 1;
+  const safePage = Math.min(rawPage, totalPages);
+
+  const setPage = (updater: number | ((prev: number) => number)) => {
+    setPageState((prev) => {
+      const base = prev.key === filterKey ? prev.page : 1;
+      const next = typeof updater === "function" ? updater(base) : updater;
+      return { key: filterKey, page: next };
+    });
+  };
+
+  useEffect(() => {
+    if (!mobileFiltersOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileFiltersOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [mobileFiltersOpen]);
+
+  const unscoredCount = useMemo(
+    () => filterStoreProducts(filters, { skipScoreRange: true }).length,
+    [filters]
+  );
+
+  const pagedProducts = useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return products.slice(start, start + PAGE_SIZE);
+  }, [products, safePage]);
+
+  const activeChips: { id: string; label: string; onRemove: () => void }[] = [];
+
+  if (filters.category !== "All") {
+    activeChips.push({
+      id: `cat-${filters.category}`,
+      label: filters.category,
+      onRemove: () => onChangeCategory("All"),
+    });
+  }
+  if (filters.tag !== "all") {
+    const tagLabel =
+      STORE_FILTER_OPTIONS.find((t) => t.id === filters.tag)?.label ??
+      filters.tag;
+    activeChips.push({
+      id: `tag-${filters.tag}`,
+      label: tagLabel,
+      onRemove: onClearTag,
+    });
+  }
+  for (const grade of filters.grades) {
+    activeChips.push({
+      id: `grade-${grade}`,
+      label: `Grade ${grade}`,
+      onRemove: () => onToggleGrade(grade),
+    });
+  }
+  if (diet) {
+    activeChips.push({
+      id: "diet",
+      label: diet === "veg" ? "Veg" : "Non-Veg",
+      onRemove: () => onChangeDiet(""),
+    });
+  }
+  if (sMin > 0 || sMax < 100) {
+    activeChips.push({
+      id: "score",
+      label: `Score ${sMin}–${sMax}`,
+      onRemove: () => onChangeScoreRange(0, 100),
+    });
+  }
+  for (const nk of nutrition) {
+    const label = NUTRITION_OPTIONS.find((n) => n.key === nk)?.label ?? nk;
+    activeChips.push({
+      id: `nut-${nk}`,
+      label,
+      onRemove: () => onToggleNutrition(nk),
+    });
+  }
+  for (const ak of allergens) {
+    const label = ALLERGEN_OPTIONS.find((a) => a.key === ak)?.label ?? ak;
+    activeChips.push({
+      id: `alg-${ak}`,
+      label: `No ${label.toLowerCase()}`,
+      onRemove: () => onToggleAllergen(ak),
+    });
+  }
+  if (filters.query.trim().length > 0) {
+    activeChips.push({
+      id: "query",
+      label: `"${filters.query.trim()}"`,
+      onRemove: onClearSearch,
+    });
+  }
+
+  return (
+    <section
+      className="w-full bg-white py-6"
+      aria-label="Product catalog"
+    >
+      <div className="mx-auto max-w-[1248px] px-4 sm:px-6">
+        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[272px_minmax(0,1fr)]">
+          {/* Left Sticky Sidebar (Desktop lg+) */}
+          <div className="hidden lg:sticky lg:top-[88px] lg:block">
+            <ProductFiltersSidebar
+              filters={filters}
+              filteredCount={products.length}
+              unscoredCount={unscoredCount}
+              onChangeCategory={onChangeCategory}
+              onToggleGrade={onToggleGrade}
+              onChangeDiet={onChangeDiet}
+              onChangeScoreRange={onChangeScoreRange}
+              onToggleNutrition={onToggleNutrition}
+              onToggleAllergen={onToggleAllergen}
+              onClearAll={onClearAll}
+            />
+          </div>
+
+          {/* Right Results Column */}
+          <div className="min-w-0">
+            {/* Toolbar: Count + Search + Mobile Filter Trigger + Sort */}
+            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3.5">
+              <span
+                className="inline-flex h-[26px] shrink-0 items-center rounded-full bg-[#E8F5EC] px-2.5 text-[0.78rem] font-extrabold text-[#0D5E33]"
+                role="status"
+              >
+                {products.length}{" "}
+                {products.length === 1 ? "product" : "products"}
+              </span>
+
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
+                {/* Search Box */}
+                <label className="order-[-1] flex h-[46px] min-w-0 flex-[1_1_100%] items-center gap-3 rounded-xl border-[1.5px] border-[#E5E7EB] bg-white pl-3.5 pr-1.5 transition focus-within:border-[#00A859] focus-within:shadow-[0_0_0_3px_rgba(0,178,73,0.12)] sm:order-none sm:flex-1">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-[18px] w-[18px] shrink-0 text-[#007A37]"
+                    aria-hidden="true"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <path d="m21 21-4.3-4.3" />
+                  </svg>
+                  <input
+                    type="search"
+                    value={filters.query}
+                    onChange={(e) => onChangeQuery(e.target.value)}
+                    aria-label="Search products"
+                    placeholder="Search products, brands or categories"
+                    autoComplete="off"
+                    className="w-full min-w-0 flex-1 border-0 bg-transparent text-[0.95rem] font-semibold text-[#14261B] outline-none placeholder:text-[#6B7280] [&::-webkit-search-cancel-button]:hidden"
+                  />
+                  {filters.query.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={onClearSearch}
+                      aria-label="Clear search"
+                      className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-full bg-[#E8F5EC] text-[#0D5E33] transition hover:bg-[#D5ECDD]"
+                    >
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2.3}
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="h-4 w-4"
+                        aria-hidden="true"
+                      >
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                      </svg>
+                    </button>
+                  )}
+                </label>
+
+                {/* Mobile Filter Trigger (<lg) */}
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(true)}
+                  aria-controls="mobile-filters"
+                  aria-expanded={mobileFiltersOpen}
+                  className="inline-flex h-[46px] shrink-0 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] border-[#E5E7EB] bg-white px-3.5 text-sm font-extrabold text-[#14261B] transition hover:border-[#007A37] lg:hidden"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4 text-[#007A37]"
+                    aria-hidden="true"
+                  >
+                    <line x1="21" x2="14" y1="4" y2="4" />
+                    <line x1="10" x2="3" y1="4" y2="4" />
+                    <line x1="21" x2="12" y1="12" y2="12" />
+                    <line x1="8" x2="3" y1="12" y2="12" />
+                    <line x1="21" x2="16" y1="20" y2="20" />
+                    <line x1="12" x2="3" y1="20" y2="20" />
+                  </svg>
+                  <span>Filters</span>
+                </button>
+
+                {/* Sort Select */}
+                <label className="relative inline-flex min-w-0 flex-1 items-center sm:flex-initial">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.1}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="pointer-events-none absolute left-3.5 h-4 w-4 text-[#4A5E52]"
+                    aria-hidden="true"
+                  >
+                    <path d="m21 16-4 4-4-4" />
+                    <path d="M17 20V4" />
+                    <path d="m3 8 4-4 4 4" />
+                    <path d="M7 4v16" />
+                  </svg>
+                  <select
+                    value={filters.sortBy}
+                    onChange={(e) =>
+                      onChangeSort(e.target.value as StoreSortOption)
+                    }
+                    aria-label="Sort products"
+                    className="h-[46px] w-full cursor-pointer rounded-xl border-[1.5px] border-[#E5E7EB] bg-white pl-10 pr-4 text-[0.92rem] font-extrabold text-[#14261B] outline-none transition hover:border-[#00A859] focus:border-[#00A859] sm:w-auto"
+                  >
+                    <option value="score-desc">Grade A–E</option>
+                    <option value="score-asc">Grade E–A</option>
+                    <option value="most-scanned">Most scanned</option>
+                    <option value="name-asc">Name A–Z</option>
+                    <option value="name-desc">Name Z–A</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            {/* Active Chips Row */}
+            {activeChips.length > 0 && (
+              <div
+                className="mb-3.5 flex flex-wrap items-center gap-1.5"
+                aria-label="Active filters"
+              >
+                {activeChips.map((chip) => (
+                  <button
+                    key={chip.id}
+                    type="button"
+                    onClick={chip.onRemove}
+                    className="inline-flex min-h-[34px] cursor-pointer items-center gap-1.5 rounded-full bg-[#E8F5EC] pl-3 pr-2.5 text-[0.84rem] font-extrabold text-[#0D5E33] transition hover:bg-[#D5ECDD]"
+                  >
+                    <span>{chip.label}</span>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2.4}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5"
+                      aria-hidden="true"
+                    >
+                      <path d="M18 6 6 18" />
+                      <path d="m6 6 12 12" />
+                    </svg>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={onClearAll}
+                  className="ml-1 cursor-pointer text-[0.84rem] font-extrabold text-[#4A5E52] underline hover:text-[#007A37]"
+                >
+                  Clear all
+                </button>
+              </div>
+            )}
+
+            {/* Product Grid (4 columns on xl+) */}
+            {products.length === 0 ? (
+              <div className="rounded-[22px] border-2 border-dashed border-[#E5E7EB] px-5 py-14 text-center text-[#4A5E52]">
+                <b className="mb-1.5 block text-[1.2rem] font-extrabold text-[#14261B]">
+                  No products match
+                </b>
+                <p className="text-sm font-semibold">
+                  Try widening the score range or removing a filter.
+                </p>
+                <button
+                  type="button"
+                  onClick={onClearAll}
+                  className="mt-4 cursor-pointer rounded-full bg-[#007A37] px-5 py-2 text-xs font-extrabold text-white transition hover:bg-[#00662E]"
+                >
+                  Clear all filters
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="grid grid-cols-1 gap-3 min-[375px]:grid-cols-2 min-[375px]:gap-2.5 sm:gap-3.5 md:grid-cols-3 xl:grid-cols-4 xl:gap-4">
+                  {pagedProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      onSelect={onSelectProduct}
+                    />
+                  ))}
+                </div>
+
+                {/* Centered Pagination */}
+                {totalPages > 1 && (
+                  <div className="mt-5 flex flex-col items-center">
+                    <div className="mb-[22px] text-center text-[13px] font-black text-[#4A5E52] sm:text-[13.76px]">
+                      Page {safePage} of {totalPages} ({products.length}{" "}
+                      {products.length === 1 ? "product" : "products"})
+                    </div>
+
+                    <nav
+                      className="flex flex-wrap items-center justify-center gap-2"
+                      aria-label="Pagination"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                        disabled={safePage <= 1}
+                        className="grid h-9 cursor-pointer place-items-center rounded-xl border border-[#DCE5DF] bg-white px-2.5 text-[13px] font-extrabold text-[#14261B] transition hover:bg-[#E8F5EC] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white sm:h-10 sm:px-[12px] sm:text-[14.72px]"
+                      >
+                        Prev
+                      </button>
+
+                      {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
+                        (num) => (
+                          <button
+                            key={num}
+                            type="button"
+                            onClick={() => setPage(num)}
+                            aria-current={safePage === num ? "page" : undefined}
+                            className={`grid h-9 min-w-[36px] cursor-pointer place-items-center rounded-xl px-2 text-[13px] font-extrabold transition sm:h-10 sm:min-w-[40px] sm:px-[10px] sm:text-[14.72px] ${safePage === num
+                              ? "bg-[#00843A] text-white"
+                              : "border border-[#DCE5DF] bg-white text-[#14261B] hover:bg-[#E8F5EC]"
+                              }`}
+                          >
+                            {num}
+                          </button>
+                        )
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPage((p) => Math.min(totalPages, p + 1))
+                        }
+                        disabled={safePage >= totalPages}
+                        className="grid h-9 cursor-pointer place-items-center rounded-xl border border-[#DCE5DF] bg-white px-2.5 text-[13px] font-extrabold text-[#14261B] transition hover:bg-[#E8F5EC] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white sm:h-10 sm:px-[12px] sm:text-[14.72px]"
+                      >
+                        Next
+                      </button>
+                    </nav>
+                  </div>
+                )}
+
+                {/* Sponsored Placement Disclaimer */}
+                <p className="mt-[22px] flex items-start gap-2.5 rounded-2xl bg-[#E8F5EC] px-4 py-3 text-[14.08px] text-[#4A5E52]">
+                  <InfoIcon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#007A37]" />
+                  <span>
+                    Cards marked <b className="text-[#14261B]">Sponsored</b> are
+                    paid placements for A and B grade products only. Payment
+                    never changes a score, grade, ranking or alternative.
+                  </span>
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Bottom-Sheet Filters Drawer (<lg) */}
+      {mobileFiltersOpen && (
+        <div
+          id="mobile-filters"
+          className="fixed inset-0 z-50 flex items-end bg-[#0A1E12]/45 lg:hidden"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Product filters"
+          onClick={() => setMobileFiltersOpen(false)}
+        >
+          <div
+            className="flex max-h-[84vh] w-full flex-col rounded-t-[24px] bg-white shadow-[0_-20px_40px_rgba(0,0,0,0.2)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] px-5 py-3.5">
+              <b className="text-base font-extrabold text-[#14261B]">Filters</b>
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={onClearAll}
+                  className="text-xs font-extrabold text-[#007A37]"
+                >
+                  Clear all
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMobileFiltersOpen(false)}
+                  aria-label="Close filters"
+                  className="rounded-full p-1 text-[#4A5E52] hover:bg-[#F1F4F2]"
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-5 py-2">
+              <ProductFiltersSidebar
+                filters={filters}
+                filteredCount={products.length}
+                unscoredCount={unscoredCount}
+                onChangeCategory={onChangeCategory}
+                onToggleGrade={onToggleGrade}
+                onChangeDiet={onChangeDiet}
+                onChangeScoreRange={onChangeScoreRange}
+                onToggleNutrition={onToggleNutrition}
+                onToggleAllergen={onToggleAllergen}
+                onClearAll={onClearAll}
+                embedded
+                onCloseMobile={() => setMobileFiltersOpen(false)}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}

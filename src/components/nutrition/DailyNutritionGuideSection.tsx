@@ -1,5 +1,6 @@
 interface NutritionTarget {
-  icon: string;
+  icon?: string;
+  iconSrc?: string;
   label: string;
   value: string;
 }
@@ -11,13 +12,13 @@ interface NutritionFeature {
 
 const NUTRITION_TARGETS: NutritionTarget[] = [
   { icon: "⚡", label: "Energy", value: "2000 kcal" },
-  { icon: "💪", label: "Protein", value: "83 g" },
-  { icon: "🌾", label: "Carbs", value: "240 g" },
-  { icon: "🧊", label: "Sugar", value: "25 g" },
-  { icon: "💧", label: "Fat", value: "62 g" },
-  { icon: "🥛", label: "Saturated fat", value: "16 g" },
-  { icon: "🧂", label: "Sodium", value: "1500 mg" },
-  { icon: "🥦", label: "Fibre", value: "30 g" },
+  { iconSrc: "/images/nutrition/protein.png", label: "Protein", value: "83 g" },
+  { iconSrc: "/images/nutrition/carbs.png", label: "Carbs", value: "240 g" },
+  { iconSrc: "/images/nutrition/sugar.png", label: "Sugar", value: "25 g" },
+  { iconSrc: "/images/nutrition/fat.png", label: "Fat", value: "62 g" },
+  { iconSrc: "/images/nutrition/saturated-fat.png", label: "Saturated fat", value: "16 g" },
+  { iconSrc: "/images/nutrition/sodium.png", label: "Sodium", value: "1500 mg" },
+  { iconSrc: "/images/nutrition/fibre.png", label: "Fibre", value: "30 g" },
 ];
 
 const NUTRITION_FEATURES: NutritionFeature[] = [
@@ -75,8 +76,16 @@ export default function DailyNutritionGuideSection() {
               key={item.label}
               className="rounded-2xl border border-[#E5ECE7] bg-white p-3 shadow-[0_6px_20px_rgba(10,92,43,0.05)] transition-shadow hover:shadow-[0_10px_26px_rgba(10,92,43,0.08)] sm:p-[14px]"
             >
-              <div className="text-[18px] leading-none sm:text-[20px]" aria-hidden="true">
-                {item.icon}
+              <div className="flex h-5 items-center text-[18px] leading-none sm:h-6 sm:text-[20px]" aria-hidden="true">
+                {item.iconSrc ? (
+                  <img
+                    src={item.iconSrc}
+                    alt=""
+                    className="h-5 w-5 object-contain sm:h-6 sm:w-6"
+                  />
+                ) : (
+                  item.icon
+                )}
               </div>
               <div className="mt-2 text-[13px] font-medium leading-[1.5] text-[#4A5E52] sm:mt-2.5 sm:text-[14.17px] sm:leading-[1.6]">
                 {item.label}
