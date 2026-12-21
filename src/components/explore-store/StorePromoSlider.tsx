@@ -250,7 +250,7 @@ export default function StorePromoSlider({
 
   return (
     <section
-      className="pb-5 pt-5"
+      className="pb-2 pt-3 sm:pb-4 sm:pt-5"
       style={{
         background:
           "radial-gradient(70% 120% at 92% 0%, #D9F3E3 0%, #F1FAF4 45%, #FFFFFF 82%)",
@@ -306,7 +306,7 @@ export default function StorePromoSlider({
           >
             {/* Slide 1: FactsScan Pro */}
             <div
-              className="group relative grid min-h-[188px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-5 min-[500px]:min-h-[200px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-11 lg:py-8"
+              className="group relative grid min-h-[156px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-4 min-[500px]:min-h-[192px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-9 lg:py-8"
               style={{
                 background: "linear-gradient(110deg, #C9F0E0 0%, #A6E3CF 100%)",
                 color: "#0A5C2B",
@@ -331,7 +331,7 @@ export default function StorePromoSlider({
               </div>
               <Link
                 href="/#pro"
-                className="relative z-10 col-start-1 row-start-2 mb-1 inline-flex h-[38px] shrink-0 items-center gap-1.5 self-end justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:mb-0 min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
+                className="relative z-10 col-start-1 row-start-2 inline-flex h-[38px] shrink-0 items-center gap-1.5 self-center justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
               >
                 <span>Get Pro at ₹30</span>
                 <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -357,7 +357,7 @@ export default function StorePromoSlider({
 
             {/* Slide 2: High Protein Picks */}
             <div
-              className="group relative grid min-h-[188px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-5 min-[500px]:min-h-[200px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-11 lg:py-8"
+              className="group relative grid min-h-[156px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-4 min-[500px]:min-h-[192px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-9 lg:py-8"
               style={{
                 background: "linear-gradient(110deg, #FFE9B8 0%, #FFD48A 100%)",
                 color: "#7A4A00",
@@ -383,7 +383,7 @@ export default function StorePromoSlider({
               <button
                 type="button"
                 onClick={onExploreHighProtein}
-                className="relative z-10 col-start-1 row-start-2 mb-1 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-end justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:mb-0 min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
+                className="relative z-10 col-start-1 row-start-2 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-center justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
               >
                 <span>Explore picks</span>
                 <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -409,7 +409,7 @@ export default function StorePromoSlider({
 
             {/* Slide 3: Sponsored Saffola Oats */}
             <div
-              className="group relative grid min-h-[188px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-5 min-[500px]:min-h-[200px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-11 lg:py-8"
+              className="group relative grid min-h-[156px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-4 min-[500px]:min-h-[192px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-9 lg:py-8"
               style={{
                 background: "linear-gradient(110deg, #CDEFF3 0%, #9FDCE6 100%)",
                 color: "#0E5A66",
@@ -436,7 +436,7 @@ export default function StorePromoSlider({
                 <button
                   type="button"
                   onClick={() => onSelectProduct(oatsProduct)}
-                  className="relative z-10 col-start-1 row-start-2 mb-1 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-end justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:mb-0 min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
+                  className="relative z-10 col-start-1 row-start-2 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-center justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
                 >
                   <span>View product</span>
                   <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -457,7 +457,7 @@ export default function StorePromoSlider({
 
             {/* Slide 4: Scan any pack */}
             <div
-              className="group relative grid min-h-[188px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-5 min-[500px]:min-h-[200px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-11 lg:py-8"
+              className="group relative grid min-h-[156px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-4 min-[500px]:min-h-[192px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-9 lg:py-8"
               style={{
                 background: "linear-gradient(110deg, #E6DCFF 0%, #CDBDFB 100%)",
                 color: "#43237A",
@@ -483,7 +483,7 @@ export default function StorePromoSlider({
               <button
                 type="button"
                 onClick={onScrollToApp}
-                className="relative z-10 col-start-1 row-start-2 mb-1 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-end justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:mb-0 min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
+                className="relative z-10 col-start-1 row-start-2 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-center justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
               >
                 <span>Get the app</span>
                 <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
@@ -521,8 +521,8 @@ export default function StorePromoSlider({
         </div>
 
         {/* Level-1 Category Strip */}
-        <div className="mt-7">
-          <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mt-4 sm:mt-6">
+          <div className="mb-2.5 flex items-center justify-between gap-3 sm:mb-3">
             <h2 className="text-[1.08rem] font-extrabold tracking-[-0.01em] text-[#14261B] sm:text-[20px]">
               Browse by category
             </h2>
@@ -553,7 +553,7 @@ export default function StorePromoSlider({
             onScroll={updateStripArrows}
             role="tablist"
             aria-label="Categories"
-            className="grid auto-cols-[92px] grid-flow-col gap-2.5 overflow-x-auto scroll-smooth px-1 pb-2.5 pt-1 [scroll-padding-left:4px] [scroll-snap-type:x_proximity] [scrollbar-width:none] sm:auto-cols-[128px] sm:gap-3.5 [&::-webkit-scrollbar]:hidden"
+            className="grid auto-cols-[92px] grid-flow-col gap-2.5 overflow-x-auto scroll-smooth px-1 pb-1.5 pt-1 [scroll-padding-left:4px] [scroll-snap-type:x_proximity] [scrollbar-width:none] sm:auto-cols-[128px] sm:gap-3.5 sm:pb-2.5 [&::-webkit-scrollbar]:hidden"
           >
             {categoryCounts.map((item) => {
               const cat = item.category as Exclude<StoreCategory, "All">;

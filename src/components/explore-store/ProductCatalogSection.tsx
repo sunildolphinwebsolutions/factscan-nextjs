@@ -168,7 +168,7 @@ export default function ProductCatalogSection({
 
   return (
     <section
-      className="w-full bg-white py-6"
+      className="w-full bg-white py-3 sm:py-5"
       aria-label="Product catalog"
     >
       <div className="mx-auto max-w-[1248px] px-4 sm:px-6">
@@ -192,7 +192,7 @@ export default function ProductCatalogSection({
           {/* Right Results Column */}
           <div className="min-w-0">
             {/* Toolbar: Count + Search + Mobile Filter Trigger + Sort */}
-            <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3.5">
+            <div className="mb-2.5 flex flex-col items-start gap-2 sm:mb-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3.5">
               <span
                 className="inline-flex h-[26px] shrink-0 items-center rounded-full bg-[#E8F5EC] px-2.5 text-[0.78rem] font-extrabold text-[#0D5E33]"
                 role="status"
@@ -201,7 +201,7 @@ export default function ProductCatalogSection({
                 {products.length === 1 ? "product" : "products"}
               </span>
 
-              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:flex-nowrap">
+              <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1 sm:flex-nowrap">
                 {/* Search Box */}
                 <label className="order-[-1] flex h-[46px] min-w-0 flex-[1_1_100%] items-center gap-3 rounded-xl border-[1.5px] border-[#E5E7EB] bg-white pl-3.5 pr-1.5 transition focus-within:border-[#00A859] focus-within:shadow-[0_0_0_3px_rgba(0,178,73,0.12)] sm:order-none sm:flex-1">
                   <svg
@@ -354,7 +354,7 @@ export default function ProductCatalogSection({
 
             {/* Product Grid (4 columns on xl+) */}
             {products.length === 0 ? (
-              <div className="rounded-[22px] border-2 border-dashed border-[#E5E7EB] px-5 py-14 text-center text-[#4A5E52]">
+              <div className="rounded-[22px] border-2 border-dashed border-[#E5E7EB] px-5 py-8 text-center text-[#4A5E52] sm:py-12">
                 <b className="mb-1.5 block text-[1.2rem] font-extrabold text-[#14261B]">
                   No products match
                 </b>
@@ -383,8 +383,8 @@ export default function ProductCatalogSection({
 
                 {/* Centered Pagination */}
                 {totalPages > 1 && (
-                  <div className="mt-5 flex flex-col items-center">
-                    <div className="mb-[22px] text-center text-[13px] font-black text-[#4A5E52] sm:text-[13.76px]">
+                  <div className="mt-4 flex flex-col items-center sm:mt-5">
+                    <div className="mb-3 text-center text-[13px] font-black text-[#4A5E52] sm:mb-[22px] sm:text-[13.76px]">
                       Page {safePage} of {totalPages} ({products.length}{" "}
                       {products.length === 1 ? "product" : "products"})
                     </div>
@@ -434,7 +434,7 @@ export default function ProductCatalogSection({
                 )}
 
                 {/* Sponsored Placement Disclaimer */}
-                <p className="mt-[22px] flex items-start gap-2.5 rounded-2xl bg-[#E8F5EC] px-4 py-3 text-[14.08px] text-[#4A5E52]">
+                <p className="mt-4 flex items-start gap-2.5 rounded-2xl bg-[#E8F5EC] px-4 py-3 text-[13.5px] text-[#4A5E52] sm:mt-[22px] sm:text-[14.08px]">
                   <InfoIcon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[#007A37]" />
                   <span>
                     Cards marked <b className="text-[#14261B]">Sponsored</b> are
@@ -449,59 +449,62 @@ export default function ProductCatalogSection({
       </div>
 
       {/* Mobile Bottom-Sheet Filters Drawer (<lg) */}
-      {mobileFiltersOpen && (
+      <div
+        id="mobile-filters"
+        className={`fixed inset-0 z-50 flex items-end bg-[#0A1E12]/45 backdrop-blur-[1px] transition-[opacity,visibility] duration-400 ease-out lg:hidden ${mobileFiltersOpen
+          ? "visible pointer-events-auto opacity-100"
+          : "invisible pointer-events-none opacity-0"
+          }`}
+        role="dialog"
+        aria-modal="true"
+        aria-hidden={!mobileFiltersOpen}
+        aria-label="Product filters"
+        onClick={() => setMobileFiltersOpen(false)}
+      >
         <div
-          id="mobile-filters"
-          className="fixed inset-0 z-50 flex items-end bg-[#0A1E12]/45 lg:hidden"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Product filters"
-          onClick={() => setMobileFiltersOpen(false)}
+          className={`flex max-h-[85dvh] w-full flex-col rounded-t-[24px] bg-white shadow-[0_-20px_40px_rgba(0,0,0,0.2)] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] will-change-transform ${mobileFiltersOpen ? "translate-y-0" : "translate-y-full"
+            }`}
+          onClick={(e) => e.stopPropagation()}
         >
-          <div
-            className="flex max-h-[84vh] w-full flex-col rounded-t-[24px] bg-white shadow-[0_-20px_40px_rgba(0,0,0,0.2)]"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-[#E5E7EB] px-5 py-3.5">
-              <b className="text-base font-extrabold text-[#14261B]">Filters</b>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={onClearAll}
-                  className="text-xs font-extrabold text-[#007A37]"
-                >
-                  Clear all
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMobileFiltersOpen(false)}
-                  aria-label="Close filters"
-                  className="rounded-full p-1 text-[#4A5E52] hover:bg-[#F1F4F2]"
-                >
-                  ✕
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-5 py-2">
-              <ProductFiltersSidebar
-                filters={filters}
-                filteredCount={products.length}
-                unscoredCount={unscoredCount}
-                onChangeCategory={onChangeCategory}
-                onToggleGrade={onToggleGrade}
-                onChangeDiet={onChangeDiet}
-                onChangeScoreRange={onChangeScoreRange}
-                onToggleNutrition={onToggleNutrition}
-                onToggleAllergen={onToggleAllergen}
-                onClearAll={onClearAll}
-                embedded
-                onCloseMobile={() => setMobileFiltersOpen(false)}
-              />
+          <div className="flex items-center justify-between border-b border-[#E5E7EB] px-5 py-3.5">
+            <b className="text-base font-extrabold text-[#14261B]">Filters</b>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={onClearAll}
+                className="cursor-pointer text-xs font-extrabold text-[#007A37]"
+              >
+                Clear all
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileFiltersOpen(false)}
+                aria-label="Close filters"
+                className="cursor-pointer rounded-full p-1 text-[#4A5E52] transition hover:bg-[#F1F4F2]"
+              >
+                ✕
+              </button>
             </div>
           </div>
+
+          <div className="flex-1 overflow-y-auto px-4 py-1">
+            <ProductFiltersSidebar
+              filters={filters}
+              filteredCount={products.length}
+              unscoredCount={unscoredCount}
+              onChangeCategory={onChangeCategory}
+              onToggleGrade={onToggleGrade}
+              onChangeDiet={onChangeDiet}
+              onChangeScoreRange={onChangeScoreRange}
+              onToggleNutrition={onToggleNutrition}
+              onToggleAllergen={onToggleAllergen}
+              onClearAll={onClearAll}
+              embedded
+              onCloseMobile={() => setMobileFiltersOpen(false)}
+            />
+          </div>
         </div>
-      )}
+      </div>
     </section>
   );
 }

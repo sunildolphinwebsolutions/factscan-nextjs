@@ -178,8 +178,8 @@ export default function CategoryExploreView({
       </section>
 
       {/* Main Two-Column Category Listing */}
-      <section className="mx-auto max-w-[1248px] px-4 py-6 sm:px-6">
-        <div className="grid grid-cols-1 items-start gap-7 lg:grid-cols-[230px_minmax(0,1fr)]">
+      <section className="mx-auto max-w-[1248px] px-4 py-4 sm:px-6 sm:py-5">
+        <div className="grid grid-cols-1 items-start gap-4 sm:gap-5 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-7">
           {/* Left Subcategory / Facet Sidebar (230px, flush rows with dividers) */}
           <aside className="overflow-hidden rounded-[20px] border border-[#DCE5DF] bg-white lg:sticky lg:top-[88px]">
             <button
@@ -355,7 +355,7 @@ export default function CategoryExploreView({
             </div>
 
             {displayedProducts.length === 0 ? (
-              <div className="rounded-[22px] border-2 border-dashed border-[#E5E7EB] px-5 py-12 text-center text-[#4A5E52]">
+              <div className="rounded-[22px] border-2 border-dashed border-[#E5E7EB] px-5 py-8 text-center text-[#4A5E52] sm:py-12">
                 <b className="mb-1 block text-lg font-extrabold text-[#14261B]">
                   No products match
                 </b>

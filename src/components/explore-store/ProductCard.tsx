@@ -37,7 +37,7 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
             ? "#FEF5C8"
             : GRADE_TINT[product.grade],
         }}
-        className="relative mb-3 flex h-[190px] w-full items-center justify-center overflow-hidden rounded-[16px] p-4 min-[375px]:aspect-square min-[375px]:h-auto min-[375px]:rounded-[14px] min-[375px]:p-[10px] sm:rounded-[16px] sm:p-4"
+        className="relative mb-2.5 flex h-[150px] w-full items-center justify-center overflow-hidden rounded-[16px] p-2.5 min-[375px]:mb-3 min-[375px]:aspect-square min-[375px]:h-auto min-[375px]:rounded-[14px] min-[375px]:p-[10px] sm:rounded-[16px] sm:p-4"
       >
         {/* Top-Left: Grade Ribbon Flag */}
         <div
@@ -165,7 +165,7 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
         </div>
 
         {/* Footer: Score + VIEW button */}
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#EDF3EF] pt-3 min-[375px]:items-end min-[375px]:gap-2 min-[375px]:border-t-0 min-[375px]:pt-2">
+        <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-[#EDF3EF] pt-2.5 min-[375px]:mt-2 min-[375px]:items-end min-[375px]:gap-2 min-[375px]:border-t-0 min-[375px]:pt-1">
           <div className="min-w-0 leading-none">
             <div className="flex items-baseline gap-0.5">
               <span

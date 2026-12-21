@@ -51,7 +51,7 @@ export default function TopCategoriesSection({
 
   return (
     <section
-      className="mx-auto mt-10 max-w-[1248px] px-4 sm:mt-14 sm:px-6"
+      className="mx-auto mt-7 max-w-[1248px] px-4 sm:mt-10 sm:px-6"
       aria-labelledby="tcatTitle"
     >
       <div className="mb-4 flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
@@ -72,7 +72,7 @@ export default function TopCategoriesSection({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-[10px] sm:gap-[14px] md:grid-cols-3 xl:grid-cols-5">
+      <div className="grid grid-cols-2 gap-[10px] sm:gap-[14px] md:grid-cols-5">
         {topCategories.map((item) => {
           const isUp = item.trendPercent >= 0;
           const imgSrc = CATEGORY_IMAGES[item.category];
@@ -82,7 +82,7 @@ export default function TopCategoriesSection({
               key={item.category}
               type="button"
               onClick={() => onSelectCategory(item.category)}
-              className="group relative flex cursor-pointer flex-col rounded-[20px] border border-[#DCE5DF] bg-white p-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CFE5D7] hover:shadow-[0_14px_28px_rgba(10,92,43,0.12)] sm:p-3.5"
+              className="group relative flex cursor-pointer flex-col rounded-[20px] border border-[#DCE5DF] bg-white p-2.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CFE5D7] hover:shadow-[0_14px_28px_rgba(10,92,43,0.12)] sm:p-3 lg:p-3.5"
             >
               <span className="mb-2.5 flex items-center justify-between">
                 <span
@@ -121,7 +121,7 @@ export default function TopCategoriesSection({
                 </span>
               </span>
 
-              <b className="mt-3 block truncate text-[15px] font-black leading-tight text-[#14261B]">
+              <b className="mt-3 block truncate text-[14.5px] font-black leading-tight text-[#14261B] md:text-[13px] lg:text-[15px]">
                 {item.category}
               </b>
               <small className="mt-0.5 block truncate text-[0.78rem] font-bold text-[#4A5E52]">

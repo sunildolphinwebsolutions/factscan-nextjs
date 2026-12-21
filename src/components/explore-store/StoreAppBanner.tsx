@@ -60,7 +60,7 @@ export default function StoreAppBanner() {
   return (
     <section
       id="app-band"
-      className="mx-auto mb-14 mt-10 max-w-[1248px] px-4 sm:mt-14 sm:px-6"
+      className="mx-auto mb-8 mt-7 max-w-[1248px] px-4 sm:mb-10 sm:mt-10 sm:px-6 lg:mb-14"
       aria-labelledby="abTitle"
     >
       <div
@@ -70,7 +70,7 @@ export default function StoreAppBanner() {
             "radial-gradient(60% 90% at 74% 45%, rgba(190,242,100,0.14) 0%, transparent 65%), linear-gradient(135deg, #06391C 0%, #0A5C2B 52%, #0D6E36 100%)",
         }}
       >
-        <div className="grid grid-cols-1 items-center gap-10 px-6 pb-8 pt-8 sm:px-12 sm:pb-10 sm:pt-12 lg:grid-cols-[1fr_1.05fr]">
+        <div className="grid grid-cols-1 items-center gap-6 px-4 pb-5 pt-6 sm:gap-8 sm:px-7 sm:pb-7 sm:pt-8 lg:grid-cols-[1fr_1.05fr] lg:gap-10 lg:px-12 lg:pb-10 lg:pt-12">
           {/* Left Copy */}
           <div className="relative z-10">
             <span className="inline-flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.12em] text-white/90">
@@ -97,7 +97,7 @@ export default function StoreAppBanner() {
 
             {/* Store Badges */}
             <div
-              className="mt-7 flex flex-wrap items-center gap-3"
+              className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7"
               aria-label="Download FactsScan"
             >
               <a
@@ -159,7 +159,7 @@ export default function StoreAppBanner() {
 
           {/* Right iPhone 17 Pro Max Mockup + 3D Scanner */}
           <div
-            className="relative flex min-h-[500px] flex-col items-center justify-center sm:min-h-[550px]"
+            className="relative flex flex-col items-center justify-center py-2 lg:min-h-[550px] lg:py-0"
             aria-hidden="true"
           >
             {/* Orbit rings */}
@@ -305,7 +305,7 @@ export default function StoreAppBanner() {
           {STEPS.map(({ num, title, subtitle, Icon }) => (
             <div
               key={num}
-              className="flex items-center gap-3.5 px-6 py-4 sm:px-8 sm:py-5"
+              className="flex items-center gap-3.5 px-4 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-5"
             >
               <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/10 text-[#C8F542]">
                 <Icon className="h-5 w-5" />
