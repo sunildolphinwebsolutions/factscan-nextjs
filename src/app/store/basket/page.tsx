@@ -1,3 +1,11 @@
+import { notFound } from "next/navigation";
+
+// Temporarily disabled basket page
+export default function MyBasketPage() {
+  notFound();
+}
+
+/*
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import MyBasketPageClient from "@/components/explore-store/basket/MyBasketPageClient";
@@ -37,3 +45,4 @@ export default function MyBasketPage() {
     </Suspense>
   );
 }
+*/
