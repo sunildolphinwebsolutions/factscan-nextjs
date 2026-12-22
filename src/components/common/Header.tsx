@@ -8,7 +8,6 @@ import HeaderSearch from "./HeaderSearch";
 import LoginModal, { AuthModalMode } from "../LoginModal";
 import { ROUTES } from "@/lib/routes";
 import { useAuthStore } from "@/store/useAuthStore";
-import { useBasketStore } from "@/store/useBasketStore";
 
 export interface HeaderNavItem {
   id: string;
@@ -195,16 +194,10 @@ export default function Header() {
   const user = useAuthStore((s) => s.user);
   const login = useAuthStore((s) => s.login);
   const logout = useAuthStore((s) => s.logout);
-  const basketItems = useBasketStore((s) => s.items);
-  const basketCount = basketItems.reduce((sum, item) => sum + item.quantity, 0);
-
-  const showBasketBadge =
-    mounted && (basketCount > 0 || pathname.startsWith("/store"));
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => setMounted(true));
     void useAuthStore.persist.rehydrate();
-    void useBasketStore.persist.rehydrate();
     return () => window.cancelAnimationFrame(rafId);
   }, []);
 
@@ -391,7 +384,7 @@ export default function Header() {
             </nav>
           </div>
 
-          {/* Right: Search + Contextual Basket + Auth / Profile + Mobile Toggle */}
+          {/* Right: Search + Auth / Profile + Mobile Toggle */}
           <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {/* Inline Live Autocomplete Search Pill on Wide Screens (xl+) */}
             <HeaderSearch variant="inline" inputRef={inlineSearchRef} />
@@ -426,35 +419,6 @@ export default function Header() {
                 <path d="m20 20-3.8-3.8" />
               </svg>
             </button>
-
-            {/* Contextual Basket Icon + Count Badge */}
-            {showBasketBadge && (
-              <Link
-                href={ROUTES.store.basket}
-                aria-label={`My basket${basketCount > 0 ? `, ${basketCount} items` : ""}`}
-                className="relative flex h-9 w-9 items-center justify-center rounded-full border border-[#E0EAE3] bg-[#F5FAF7] text-[#0A5C2B] transition-colors hover:border-[#007A37]/40 hover:bg-[#EDF8F1] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none"
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="M5.5 8h13l1 11.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5L5.5 8Z" />
-                  <path d="M8.8 8V6.2a3.2 3.2 0 0 1 6.4 0V8" />
-                </svg>
-                {basketCount > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-[#007A37] px-1 text-[10px] font-extrabold leading-none text-white shadow-xs ring-2 ring-white">
-                    {basketCount}
-                  </span>
-                )}
-              </Link>
-            )}
 
             {/* Authenticated Profile Dropdown OR Log in / Sign up Buttons */}
             {isLoggedIn && user ? (
@@ -507,18 +471,6 @@ export default function Header() {
                       </p>
                     </div>
                     <div className="py-1">
-                      <Link
-                        href={ROUTES.store.basket}
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="flex items-center justify-between rounded-xl px-3 py-2 text-[13.5px] font-medium text-[#1F2937] transition hover:bg-[#F5FAF7] hover:text-[#007A37]"
-                      >
-                        <span>My Basket</span>
-                        {basketCount > 0 && (
-                          <span className="rounded-full bg-[#EDF8F1] px-2 py-0.5 text-[11px] font-bold text-[#007A37]">
-                            {basketCount}
-                          </span>
-                        )}
-                      </Link>
                       <Link
                         href={ROUTES.store.root}
                         onClick={() => setProfileMenuOpen(false)}
@@ -680,67 +632,6 @@ export default function Header() {
                 );
               })}
             </div>
-
-            {showBasketBadge && (
-              <div className="mt-2.5 border-t border-[#ECF2EE] pt-2.5">
-                <Link
-                  href={ROUTES.store.basket}
-                  tabIndex={mobileMenuOpen ? 0 : -1}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center justify-between gap-3 rounded-2xl border px-2.5 py-2 text-[14.5px] transition-all ${pathname.startsWith(ROUTES.store.basket)
-                    ? "border-[#CBE7D4] bg-[#EDF8F1] font-bold text-[#007A37] shadow-[0_1px_2px_rgba(0,122,55,0.06)]"
-                    : "border-[#E6EFE9] bg-[#FAFDFB] font-semibold text-[#1F2937] hover:border-[#CBE7D4] hover:bg-[#F2F9F4]"
-                    }`}
-                >
-                  <span className="flex min-w-0 items-center gap-3">
-                    <span
-                      className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${pathname.startsWith(ROUTES.store.basket)
-                        ? "bg-[#007A37] text-white shadow-[0_2px_8px_rgba(0,122,55,0.28)]"
-                        : "bg-[#E8F5EC] text-[#007A37]"
-                        }`}
-                    >
-                      <svg
-                        width="16"
-                        height="16"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M5.5 8h13l1 11.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5L5.5 8Z" />
-                        <path d="M8.8 8V6.2a3.2 3.2 0 0 1 6.4 0V8" />
-                      </svg>
-                    </span>
-                    <span className="truncate">My Basket</span>
-                  </span>
-
-                  <span className="flex shrink-0 items-center gap-2">
-                    {basketCount > 0 && (
-                      <span className="rounded-full bg-[#007A37] px-2.5 py-0.5 text-[11.5px] font-bold text-white shadow-2xs">
-                        {basketCount} {basketCount === 1 ? "item" : "items"}
-                      </span>
-                    )}
-                    <svg
-                      width="15"
-                      height="15"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.2"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                      className="text-[#9EB0A5]"
-                    >
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                  </span>
-                </Link>
-              </div>
-            )}
 
             {!isLoggedIn && (
               <div className="mt-3 flex items-center gap-2.5 border-t border-[#ECF2EE] pt-3 sm:hidden">
