@@ -435,10 +435,10 @@ export default function Header() {
                   className="flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[#DCE8E0] bg-[#F5FAF7] pr-1 pl-1 text-[13px] font-semibold text-[#14261B] transition-colors hover:border-[#007A37]/40 hover:bg-[#EDF8F1] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none sm:pr-3"
                 >
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#007A37] text-[12px] font-bold text-white">
-                    F
+                    {user.name ? user.name.charAt(0).toUpperCase() : "F"}
                   </span>
                   <span className="hidden max-w-[116px] truncate sm:inline">
-                    {user.phone.slice(-4).padStart(10, "•")}
+                    {user.name ?? user.phone.slice(-4).padStart(10, "•")}
                   </span>
                   <svg
                     width="12"
@@ -467,8 +467,13 @@ export default function Header() {
                         </span>
                       </div>
                       <p className="mt-0.5 text-[13.5px] font-bold text-[#14261B]">
-                        {user.label}
+                        {user.name ?? user.label}
                       </p>
+                      {user.name && (
+                        <p className="text-[12px] text-[#6B7D72]">
+                          {user.label}
+                        </p>
+                      )}
                     </div>
                     <div className="py-1">
                       <Link
@@ -660,7 +665,25 @@ export default function Header() {
         isOpen={authModalOpen}
         onClose={() => setAuthModalOpen(false)}
         mode={authMode}
-        onSuccess={(phone) => login(phone)}
+        onSuccess={(phone, details) =>
+          login(phone, {
+            name: details?.name,
+            gender: details?.gender,
+            age: details?.age,
+            dob: details?.dob,
+            heightCm: details?.heightCm,
+            heightUnit: details?.heightUnit,
+            weightKg: details?.weightKg,
+            activityLevel: details?.activityLevel,
+            healthPriority: details?.healthPriority,
+            dietPreference: details?.dietPreference,
+            allergies: details?.allergies,
+            locationPermission: details?.locationPermission,
+            locationCoords: details?.locationCoords,
+            dailyNutrition: details?.dailyNutrition,
+            referralCode: details?.referralCode,
+          })
+        }
       />
     </>
   );
