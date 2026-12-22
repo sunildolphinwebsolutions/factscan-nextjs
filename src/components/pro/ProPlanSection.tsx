@@ -1,51 +1,46 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSubscription } from "@/hooks/useSubscription";
+import type { BenefitRow } from "@/types/subscription";
 
-interface ProPlan {
-  id: string;
-  duration: string;
-  originalPrice: number;
-  price: number;
-  popular?: boolean;
+function isProBenefitIncluded(row: BenefitRow): boolean {
+  if (row.pro?.type === "icon") {
+    return row.pro.value === "check";
+  }
+  return Boolean(row.pro?.text?.trim());
 }
 
-const PRO_PLANS: ProPlan[] = [
-  { id: "1m", duration: "1 Month", originalPrice: 119, price: 79 },
-  {
-    id: "3m",
-    duration: "3 Months",
-    originalPrice: 199,
-    price: 149,
-    popular: true,
-  },
-  { id: "6m", duration: "6 Months", originalPrice: 399, price: 249 },
-  { id: "1y", duration: "1 Year", originalPrice: 599, price: 449 },
-];
-
-const PRO_BENEFITS: string[] = [
-  "Ingredient & nutrition info",
-  "Healthier product alternatives",
-  "Your portion guide",
-  "Personalised product collections",
-  "Personalised health recommendations",
-  "Processing level",
-  "Daily nutrition guide",
-  "Early access to new features",
-];
-
 export default function ProPlanSection() {
-  const [selectedId, setSelectedId] = useState<string>("3m");
+  const {
+    plans,
+    content,
+    selectedPlanId,
+    selectedPlan,
+    isLoading,
+    isRefetching,
+    plansError,
+    selectPlan,
+    retry,
+  } = useSubscription();
+
   const [toast, setToast] = useState<string | null>(null);
 
-  const selectedPlan =
-    PRO_PLANS.find((p) => p.id === selectedId) ?? PRO_PLANS[1];
+  const proBenefits = useMemo(() => {
+    const rows = content?.benefits?.rows;
+    if (!Array.isArray(rows) || rows.length === 0) return [];
+    return rows.filter(isProBenefitIncluded).map((row) => row.feature);
+  }, [content?.benefits?.rows]);
 
   useEffect(() => {
     if (!toast) return;
     const timer = setTimeout(() => setToast(null), 2800);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  const badgeLabel = content?.summary?.plan_prefix ?? "FactsScan Pro";
+  const heading = content?.choose_plan?.title ?? "Choose your plan";
+  const subtitle = content?.choose_plan?.subtitle ?? null;
 
   return (
     <section
@@ -65,104 +60,160 @@ export default function ProPlanSection() {
         {/* Right Column: Plan Selector & Benefits */}
         <div>
           <span className="inline-block rounded-full bg-[#E1F3E7] px-3.5 py-1.5 text-xs font-bold text-[#0A5C2B]">
-            FactsScan Pro
+            {badgeLabel}
           </span>
 
-          <h2 className="fs-h2-section mt-4 text-[#0A5C2B]">
-            <span className="block">Choose</span>
-            <span className="block">your plan</span>
-          </h2>
+          <h2 className="fs-h2-section mt-4 text-[#0A5C2B]">{heading}</h2>
 
-          <p className="fs-p-lead mt-3 text-[#4A5E52]">
-            See beyond the label, make safer, smarter choices.
-          </p>
+          {subtitle && (
+            <p className="fs-p-lead mt-3 text-[#4A5E52]">{subtitle}</p>
+          )}
 
-          {/* 4 Plan Cards */}
-          <div
-            className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-3"
-            role="radiogroup"
-            aria-label="Subscription plans"
-          >
-            {PRO_PLANS.map((plan) => {
-              const isSelected = plan.id === selectedId;
-              return (
-                <button
-                  key={plan.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={isSelected}
-                  onClick={() => setSelectedId(plan.id)}
-                  className={`relative cursor-pointer rounded-2xl border-[2px] px-3.5 py-3.5 text-left transition-colors duration-200 sm:px-[18px] sm:py-[16px] ${isSelected
-                    ? "border-[#00A651] bg-[#F2FBF5] shadow-[0_6px_18px_rgba(0,166,81,0.12)]"
-                    : "border-[#E5E3D4] bg-white hover:border-[#00A651]/50"
-                    }`}
-                >
-                  {plan.popular && (
-                    <span className="absolute -top-2.5 left-3 rounded-full bg-[#00843A] px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs sm:left-4 sm:px-2.5 sm:text-[11px]">
-                      Most Popular
-                    </span>
-                  )}
-
-                  <div className="text-[13.5px] font-bold text-[#14261B] sm:text-[14.5px]">
-                    {plan.duration}
-                  </div>
-                  <div className="mt-1 text-xs font-medium tabular-nums text-[#6B7F73] line-through">
-                    ₹{plan.originalPrice}
-                  </div>
-                  <div className="mt-0.5 text-xl font-extrabold leading-tight tabular-nums text-[#14261B] sm:text-[22px]">
-                    ₹{plan.price}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* 8 Pro Benefits Checklist */}
-          <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
-            {PRO_BENEFITS.map((benefit) => (
-              <li
-                key={benefit}
-                className="flex items-center gap-2.5 text-[14.5px] font-medium text-[#14261B] sm:text-[15.36px]"
-              >
-                <span
-                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#00843A] text-[11px] font-bold text-white"
-                  aria-hidden="true"
-                >
-                  ✓
-                </span>
-                <span>{benefit}</span>
-              </li>
-            ))}
-          </ul>
-
-          {/* Bottom Summary & CTA Bar */}
-          <div className="mt-[22px] flex flex-col items-stretch justify-between gap-4 rounded-[22px] border border-[#EDE6C8] bg-white p-4 shadow-[0_10px_28px_rgba(20,38,27,0.06)] sm:min-h-[98px] sm:flex-row sm:items-center sm:py-[14px] sm:pr-[16px] sm:pl-[22px]">
-            <div>
-              <div className="flex items-baseline gap-2 tabular-nums">
-                <span className="text-2xl font-extrabold leading-none text-[#14261B] sm:text-[28px]">
-                  ₹{selectedPlan.price}
-                </span>
-                <span className="text-sm font-medium text-[#6B7F73] line-through sm:text-[16px]">
-                  ₹{selectedPlan.originalPrice}
-                </span>
+          {/* Loading State */}
+          {isLoading && (
+            <div aria-busy="true" aria-label="Loading subscription plans">
+              <div className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-3">
+                {[0, 1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    className="h-[96px] animate-pulse rounded-2xl border-[2px] border-[#E5E3D4] bg-white/70"
+                  />
+                ))}
               </div>
-              <div className="mt-1.5 text-[13px] font-medium text-[#5A7063] sm:text-[13.5px]">
-                Amount to pay, in the app
+              <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {[0, 1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    className="h-6 animate-pulse rounded-full bg-white/60"
+                  />
+                ))}
               </div>
+              <div className="mt-[22px] h-[98px] animate-pulse rounded-[22px] border border-[#EDE6C8] bg-white/70" />
             </div>
+          )}
 
-            <button
-              type="button"
-              onClick={() =>
-                setToast(
-                  `Selected ${selectedPlan.duration} plan (₹${selectedPlan.price}) — open FactsScan app to subscribe`
-                )
-              }
-              className="h-[46px] w-full cursor-pointer rounded-full bg-[#00843A] px-6 text-sm font-bold text-white shadow-xs transition hover:bg-[#006D30] sm:h-[50px] sm:w-auto sm:px-7 sm:text-[15.5px]"
+          {/* Error State */}
+          {!isLoading && plansError && plans.length === 0 && (
+            <div
+              role="alert"
+              className="mt-6 rounded-2xl border border-[#E5E3D4] bg-white p-6 text-center shadow-xs"
             >
-              Get Pro in the app
-            </button>
-          </div>
+              <p className="text-sm font-semibold text-[#14261B]">
+                Unable to load subscription plans right now.
+              </p>
+              <p className="mt-1 text-xs text-[#5A7063]">{plansError}</p>
+              <button
+                type="button"
+                onClick={() => void retry()}
+                disabled={isRefetching}
+                className="mt-4 inline-flex h-[42px] cursor-pointer items-center justify-center rounded-full bg-[#00843A] px-6 text-sm font-bold text-white transition hover:bg-[#006D30] disabled:opacity-60"
+              >
+                {isRefetching ? "Retrying..." : "Try Again"}
+              </button>
+            </div>
+          )}
+
+          {/* Live Plans & Benefits */}
+          {!isLoading && plans.length > 0 && (
+            <>
+              <div
+                className="mt-6 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-3"
+                role="radiogroup"
+                aria-label="Subscription plans"
+              >
+                {plans.map((plan) => {
+                  const isSelected = plan.planId === selectedPlanId;
+                  const badgeText =
+                    plan.badge || (plan.isPopular ? "Most Popular" : null);
+
+                  return (
+                    <button
+                      key={plan.planId}
+                      type="button"
+                      role="radio"
+                      aria-checked={isSelected}
+                      onClick={() => selectPlan(plan.planId)}
+                      className={`relative cursor-pointer rounded-2xl border-[2px] px-3.5 py-3.5 text-left transition-colors duration-200 sm:px-[18px] sm:py-[16px] ${
+                        isSelected
+                          ? "border-[#00A651] bg-[#F2FBF5] shadow-[0_6px_18px_rgba(0,166,81,0.12)]"
+                          : "border-[#E5E3D4] bg-white hover:border-[#00A651]/50"
+                      }`}
+                    >
+                      {badgeText && (
+                        <span className="absolute -top-2.5 left-3 rounded-full bg-[#00843A] px-2 py-0.5 text-[10px] font-bold text-white shadow-2xs sm:left-4 sm:px-2.5 sm:text-[11px]">
+                          {badgeText}
+                        </span>
+                      )}
+
+                      <div className="text-[13.5px] font-bold text-[#14261B] sm:text-[14.5px]">
+                        {plan.title}
+                      </div>
+                      {plan.strikePrice && (
+                        <div className="mt-1 text-xs font-medium tabular-nums text-[#6B7F73] line-through">
+                          {plan.strikePrice}
+                        </div>
+                      )}
+                      <div className="mt-0.5 text-xl font-extrabold leading-tight tabular-nums text-[#14261B] sm:text-[22px]">
+                        {plan.price}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {proBenefits.length > 0 && (
+                <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
+                  {proBenefits.map((benefit) => (
+                    <li
+                      key={benefit}
+                      className="flex items-center gap-2.5 text-[14.5px] font-medium text-[#14261B] sm:text-[15.36px]"
+                    >
+                      <span
+                        className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#00843A] text-[11px] font-bold text-white"
+                        aria-hidden="true"
+                      >
+                        ✓
+                      </span>
+                      <span>{benefit}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {selectedPlan && (
+                <div className="mt-[22px] flex flex-col items-stretch justify-between gap-4 rounded-[22px] border border-[#EDE6C8] bg-white p-4 shadow-[0_10px_28px_rgba(20,38,27,0.06)] sm:min-h-[98px] sm:flex-row sm:items-center sm:py-[14px] sm:pr-[16px] sm:pl-[22px]">
+                  <div>
+                    <div className="flex items-baseline gap-2 tabular-nums">
+                      <span className="text-2xl font-extrabold leading-none text-[#14261B] sm:text-[28px]">
+                        {selectedPlan.price}
+                      </span>
+                      {selectedPlan.strikePrice && (
+                        <span className="text-sm font-medium text-[#6B7F73] line-through sm:text-[16px]">
+                          {selectedPlan.strikePrice}
+                        </span>
+                      )}
+                    </div>
+                    <div className="mt-1.5 text-[13px] font-medium text-[#5A7063] sm:text-[13.5px]">
+                      {content?.summary?.trust_text ??
+                        "Amount to pay, in the app"}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setToast(
+                        `Selected ${selectedPlan.title} plan (${selectedPlan.price}) — open FactsScan app to subscribe`
+                      )
+                    }
+                    className="h-[46px] w-full cursor-pointer rounded-full bg-[#00843A] px-6 text-sm font-bold text-white shadow-xs transition hover:bg-[#006D30] sm:h-[50px] sm:w-auto sm:px-7 sm:text-[15.5px]"
+                  >
+                    Get Pro in the app
+                  </button>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
 
@@ -175,4 +226,3 @@ export default function ProPlanSection() {
     </section>
   );
 }
-

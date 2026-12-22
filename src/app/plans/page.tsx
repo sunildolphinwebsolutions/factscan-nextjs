@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import ProPlansClient from "@/components/pro/ProPlansClient";
+import SubscriptionPageClient from "@/components/subscription/SubscriptionPageClient";
 
 export const metadata: Metadata = {
   title: "FactsScan Pro — See beyond the label",
@@ -8,6 +8,6 @@ export const metadata: Metadata = {
 };
 
 export default function ProPlansPage() {
-  return <ProPlansClient />;
+  return <SubscriptionPageClient />;
 }
 

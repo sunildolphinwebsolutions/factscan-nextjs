@@ -1,0 +1,171 @@
+import { NextRequest, NextResponse } from "next/server";
+import {
+  DEFAULT_API_TIMEOUT_MS,
+  getUpstreamApiBaseUrl,
+  isNgrokUrl,
+} from "@/lib/api/config";
+
+const FORWARDED_REQUEST_HEADERS = [
+  "accept",
+  "accept-language",
+  "authorization",
+  "content-type",
+  "cookie",
+];
+
+const EMPTY_BODY_STATUSES = new Set([204, 205, 304]);
+
+type RouteContext = { params: Promise<{ path: string[] }> };
+
+function hasUnsafePathSegment(segments: string[]): boolean {
+  if (segments.length === 0) return true;
+  return segments.some((segment) => {
+    const decoded = decodeURIComponent(segment);
+    return (
+      decoded.length === 0 ||
+      decoded === "." ||
+      decoded === ".." ||
+      decoded.includes("/") ||
+      decoded.includes("\\") ||
+      decoded.includes("\0")
+    );
+  });
+}
+
+function buildUpstreamHeaders(request: NextRequest, baseUrl: string): Headers {
+  const headers = new Headers();
+
+  for (const name of FORWARDED_REQUEST_HEADERS) {
+    const value = request.headers.get(name);
+    if (value) {
+      headers.set(name, value);
+    }
+  }
+
+  if (!headers.has("accept")) {
+    headers.set("accept", "application/json");
+  }
+
+  // Only add ngrok header when the configured upstream is actually ngrok.
+  if (isNgrokUrl(baseUrl)) {
+    headers.set("ngrok-skip-browser-warning", "true");
+  }
+
+  return headers;
+}
+
+async function handleProxyRequest(
+  request: NextRequest,
+  context: RouteContext
+): Promise<NextResponse> {
+  const { path } = await context.params;
+
+  let isInvalidPath = false;
+  try {
+    isInvalidPath = hasUnsafePathSegment(path);
+  } catch {
+    isInvalidPath = true;
+  }
+
+  if (isInvalidPath) {
+    return NextResponse.json(
+      {
+        status: false,
+        message: "Invalid API path.",
+        data: null,
+      },
+      { status: 400 }
+    );
+  }
+
+  const baseUrl = getUpstreamApiBaseUrl();
+  if (!baseUrl) {
+    return NextResponse.json(
+      {
+        status: false,
+        message:
+          "API base URL is not configured. Please set API_BASE_URL in .env.local.",
+        data: null,
+      },
+      { status: 500 }
+    );
+  }
+
+  const targetPath = path.map((segment) => encodeURIComponent(segment)).join("/");
+  const upstreamUrl = `${baseUrl}/${targetPath}${request.nextUrl.search}`;
+  const method = request.method.toUpperCase();
+  const hasBody = method !== "GET" && method !== "HEAD";
+
+  try {
+    const upstreamResponse = await fetch(upstreamUrl, {
+      method,
+      headers: buildUpstreamHeaders(request, baseUrl),
+      body: hasBody ? await request.arrayBuffer() : undefined,
+      cache: "no-store",
+      signal: AbortSignal.timeout(DEFAULT_API_TIMEOUT_MS),
+    });
+
+    if (EMPTY_BODY_STATUSES.has(upstreamResponse.status)) {
+      return new NextResponse(null, { status: upstreamResponse.status });
+    }
+
+    const contentType = upstreamResponse.headers.get("content-type") ?? "";
+    const clientExpectsJson = (request.headers.get("accept") ?? "").includes(
+      "application/json"
+    );
+
+    if (clientExpectsJson && contentType.includes("text/html")) {
+      return NextResponse.json(
+        {
+          status: false,
+          message:
+            "Received an unexpected HTML response from the upstream API. Make sure the backend server is reachable.",
+          data: null,
+        },
+        { status: upstreamResponse.ok ? 502 : upstreamResponse.status }
+      );
+    }
+
+    const responseHeaders = new Headers();
+    if (contentType) {
+      responseHeaders.set("content-type", contentType);
+    }
+    responseHeaders.set("cache-control", "no-store");
+
+    const setCookies =
+      typeof upstreamResponse.headers.getSetCookie === "function"
+        ? upstreamResponse.headers.getSetCookie()
+        : [];
+    for (const cookie of setCookies) {
+      responseHeaders.append("set-cookie", cookie);
+    }
+
+    return new NextResponse(upstreamResponse.body, {
+      status: upstreamResponse.status,
+      headers: responseHeaders,
+    });
+  } catch (error) {
+    const isTimeout =
+      error instanceof Error &&
+      (error.name === "TimeoutError" || error.name === "AbortError");
+
+    return NextResponse.json(
+      {
+        status: false,
+        message: isTimeout
+          ? "The upstream API request timed out. Please try again."
+          : error instanceof Error
+            ? `Failed to reach upstream API: ${error.message}`
+            : "Failed to reach upstream API.",
+        data: null,
+      },
+      { status: isTimeout ? 504 : 502 }
+    );
+  }
+}
+
+export const GET = handleProxyRequest;
+export const POST = handleProxyRequest;
+export const PUT = handleProxyRequest;
+export const PATCH = handleProxyRequest;
+export const DELETE = handleProxyRequest;

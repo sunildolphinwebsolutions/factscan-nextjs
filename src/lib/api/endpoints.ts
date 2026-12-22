@@ -1,0 +1,11 @@
+/**
+ * Central registry of backend API endpoint paths.
+ * Keep paths relative to the backend root so they work through both
+ * the Next.js proxy (`/api/proxy/...`) and direct requests.
+ */
+export const API_ENDPOINTS = {
+  subscription: {
+    plans: "/api/web/subscription/plans",
+    proContent: "/api/web/subscription/pro-content",
+  },
+} as const;
