@@ -475,22 +475,6 @@ export default function Header() {
                         </p>
                       )}
                     </div>
-                    <div className="py-1">
-                      <Link
-                        href={ROUTES.store.root}
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="flex items-center rounded-xl px-3 py-2 text-[13.5px] font-medium text-[#1F2937] transition hover:bg-[#F5FAF7] hover:text-[#007A37]"
-                      >
-                        Explore Store
-                      </Link>
-                      <Link
-                        href="/plans"
-                        onClick={() => setProfileMenuOpen(false)}
-                        className="flex items-center rounded-xl px-3 py-2 text-[13.5px] font-medium text-[#1F2937] transition hover:bg-[#F5FAF7] hover:text-[#007A37]"
-                      >
-                        Pro Plans
-                      </Link>
-                    </div>
                     <div className="border-t border-[#F0F5F2] pt-1">
                       <button
                         type="button"
