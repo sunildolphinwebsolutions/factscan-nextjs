@@ -7,4 +7,9 @@ export const queryKeys = {
     plans: () => [...queryKeys.subscription.all, "plans"] as const,
     proContent: () => [...queryKeys.subscription.all, "pro-content"] as const,
   },
+  backend: {
+    all: ["backend"] as const,
+    health: () => [...queryKeys.backend.all, "health"] as const,
+    items: () => [...queryKeys.backend.all, "items"] as const,
+  },
 } as const;
