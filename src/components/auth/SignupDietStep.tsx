@@ -8,12 +8,20 @@ export type DietPreference = "vegetarian" | "non-vegetarian";
 interface DietOptionConfig {
   value: DietPreference;
   label: string;
-  emoji: string;
+  icon: string;
 }
 
 const DIET_OPTIONS: DietOptionConfig[] = [
-  { value: "vegetarian", label: "Vegetarian", emoji: "🥦" },
-  { value: "non-vegetarian", label: "Non-Vegetarian", emoji: "🍗" },
+  {
+    value: "vegetarian",
+    label: "Vegetarian",
+    icon: "/icons/diet-allergens/vegetarian.png",
+  },
+  {
+    value: "non-vegetarian",
+    label: "Non-Vegetarian",
+    icon: "/icons/diet-allergens/non-vegetarian.png",
+  },
 ];
 
 interface SignupDietStepProps {
@@ -112,12 +120,12 @@ export default function SignupDietStep({
               }`}
             >
               <span className="flex min-w-0 items-center gap-3 min-[400px]:gap-3.5">
-                <span
+                <img
+                  src={option.icon}
+                  alt=""
                   aria-hidden="true"
-                  className="text-[24px] leading-none transition-transform duration-200 select-none group-hover:scale-110 sm:text-[27px]"
-                >
-                  {option.emoji}
-                </span>
+                  className="h-6 w-6 shrink-0 object-contain transition-transform duration-200 select-none group-hover:scale-110 sm:h-7 sm:w-7"
+                />
                 <span
                   className={`truncate text-[14.5px] font-extrabold tracking-tight transition-colors min-[400px]:text-[15.5px] sm:text-[16.5px] ${
                     isSelected ? "text-[#006B2E]" : "text-[#111827]"

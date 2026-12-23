@@ -22,25 +22,53 @@ export type FoodAllergyOption =
 interface AllergenItemConfig {
   value: FoodAllergyOption;
   label: string;
-  emoji: string;
+  icon: string;
 }
 
 export const FOOD_ALLERGY_OPTIONS: AllergenItemConfig[] = [
-  { value: "milk", label: "Milk", emoji: "🥛" },
-  { value: "eggs", label: "Eggs", emoji: "🥚" },
-  { value: "fish", label: "Fish", emoji: "🐟" },
-  { value: "shellfish", label: "Shellfish", emoji: "🦐" },
-  { value: "peanuts", label: "Peanuts", emoji: "🥜" },
-  { value: "wheat", label: "Wheat", emoji: "🌾" },
-  { value: "soy", label: "Soy", emoji: "🫘" },
-  { value: "sesame-seeds", label: "Sesame Seeds", emoji: "🌰" },
-  { value: "mustard", label: "Mustard", emoji: "🌼" },
-  { value: "lupin", label: "Lupin", emoji: "🫛" },
-  { value: "celery", label: "Celery", emoji: "🥬" },
-  { value: "sulphites", label: "Sulphites", emoji: "🍷" },
-  { value: "molluscs", label: "Molluscs", emoji: "🦪" },
-  { value: "tree-nuts", label: "Tree Nuts", emoji: "🌰" },
-  { value: "gluten", label: "Gluten", emoji: "🍞" },
+  { value: "milk", label: "Milk", icon: "/icons/diet-allergens/milk.png" },
+  { value: "eggs", label: "Eggs", icon: "/icons/diet-allergens/eggs.png" },
+  { value: "fish", label: "Fish", icon: "/icons/diet-allergens/fish.png" },
+  {
+    value: "shellfish",
+    label: "Shellfish",
+    icon: "/icons/diet-allergens/shellfish.svg",
+  },
+  {
+    value: "peanuts",
+    label: "Peanuts",
+    icon: "/icons/diet-allergens/peanuts.png",
+  },
+  { value: "wheat", label: "Wheat", icon: "/icons/diet-allergens/wheat.png" },
+  { value: "soy", label: "Soy", icon: "/icons/diet-allergens/soy.svg" },
+  {
+    value: "sesame-seeds",
+    label: "Sesame Seeds",
+    icon: "/icons/diet-allergens/sesame-seeds.png",
+  },
+  {
+    value: "mustard",
+    label: "Mustard",
+    icon: "/icons/diet-allergens/mustard.png",
+  },
+  { value: "lupin", label: "Lupin", icon: "/icons/diet-allergens/lupin.svg" },
+  { value: "celery", label: "Celery", icon: "/icons/diet-allergens/celery.svg" },
+  {
+    value: "sulphites",
+    label: "Sulphites",
+    icon: "/icons/diet-allergens/sulphites.svg",
+  },
+  {
+    value: "molluscs",
+    label: "Molluscs",
+    icon: "/icons/diet-allergens/molluscs.svg",
+  },
+  {
+    value: "tree-nuts",
+    label: "Tree Nuts",
+    icon: "/icons/diet-allergens/tree-nuts.svg",
+  },
+  { value: "gluten", label: "Gluten", icon: "/icons/diet-allergens/gluten.svg" },
 ];
 
 interface SignupAllergiesStepProps {
@@ -150,12 +178,12 @@ export default function SignupAllergiesStep({
                   </span>
                 )}
 
-                <span
+                <img
+                  src={item.icon}
+                  alt=""
                   aria-hidden="true"
-                  className="text-[22px] leading-none transition-transform duration-200 select-none group-hover:scale-110 min-[380px]:text-[24px] min-[420px]:text-[25px] sm:text-[28px]"
-                >
-                  {item.emoji}
-                </span>
+                  className="h-6 w-6 shrink-0 object-contain transition-transform duration-200 select-none group-hover:scale-110 min-[380px]:h-6.5 min-[380px]:w-6.5 min-[420px]:h-7 min-[420px]:w-7 sm:h-8 sm:w-8"
+                />
 
                 <span
                   className={`text-balance text-[11.5px] leading-[1.2] font-extrabold tracking-tight transition-colors min-[380px]:text-[12px] min-[420px]:mt-2 min-[420px]:w-full min-[420px]:text-[12.5px] sm:text-[13.5px] ${

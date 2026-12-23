@@ -8,4 +8,8 @@ export const API_ENDPOINTS = {
     plans: "/api/web/subscription/plans",
     proContent: "/api/web/subscription/pro-content",
   },
+  backend: {
+    health: "/health",
+    items: "/api/items",
+  },
 } as const;

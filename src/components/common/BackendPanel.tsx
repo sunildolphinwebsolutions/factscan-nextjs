@@ -1,89 +1,48 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-
-interface HealthResponse {
-  status: string;
-  mode?: string;
-  database: string;
-  error?: string;
-}
-
-interface Item {
-  id: number;
-  name: string;
-  createdAt: string;
-}
+import { useState } from "react";
+import {
+  useBackendHealthQuery,
+  useBackendItemsQuery,
+  useCreateBackendItemMutation,
+} from "@/hooks/useBackend";
+import { normalizeApiError } from "@/lib/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
 
 export default function BackendPanel() {
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [items, setItems] = useState<Item[]>([]);
   const [name, setName] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const [healthRes, itemsRes] = await Promise.all([
-        fetch(`${API_URL}/health`),
-        fetch(`${API_URL}/api/items`),
-      ]);
+  const healthQuery = useBackendHealthQuery();
+  const itemsQuery = useBackendItemsQuery();
+  const createItemMutation = useCreateBackendItemMutation();
 
-      const healthData = (await healthRes.json()) as HealthResponse;
-      setHealth(healthData);
+  const health = healthQuery.data ?? null;
+  const items = itemsQuery.data ?? [];
+  const loading = healthQuery.isLoading || itemsQuery.isLoading;
+  const submitting = createItemMutation.isPending;
 
-      if (itemsRes.ok) {
-        const itemsData = (await itemsRes.json()) as Item[];
-        setItems(itemsData);
-      } else {
-        setItems([]);
-      }
-    } catch (err) {
-      setHealth(null);
-      setError(
-        err instanceof Error ? err.message : "Could not reach backend server"
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const rawError =
+    createItemMutation.error ?? healthQuery.error ?? itemsQuery.error;
+  const error = rawError ? normalizeApiError(rawError).message : null;
 
-  useEffect(() => {
-    void loadData();
-  }, [loadData]);
+  function handleRefresh() {
+    void Promise.all([healthQuery.refetch(), itemsQuery.refetch()]);
+  }
 
-  async function handleCreateItem(e: React.FormEvent) {
+  function handleCreateItem(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
 
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch(`${API_URL}/api/items`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name: trimmed }),
-      });
-
-      if (!res.ok) {
-        const body = (await res.json()) as { error?: string };
-        throw new Error(body.error || "Failed to create item");
+    createItemMutation.mutate(
+      { name: trimmed },
+      {
+        onSuccess: () => {
+          setName("");
+        },
       }
-
-      const created = (await res.json()) as Item;
-      setItems((prev) => [created, ...prev]);
-      setName("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to create item");
-    } finally {
-      setSubmitting(false);
-    }
+    );
   }
 
   return (
@@ -120,7 +79,7 @@ export default function BackendPanel() {
           </span>
           <button
             type="button"
-            onClick={() => void loadData()}
+            onClick={handleRefresh}
             className="rounded-lg border border-zinc-700 px-3 py-1.5 text-xs font-medium text-zinc-200 transition hover:bg-zinc-800"
           >
             Refresh
@@ -173,4 +132,3 @@ export default function BackendPanel() {
     </section>
   );
 }
-
