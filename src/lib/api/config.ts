@@ -8,8 +8,23 @@ const NGROK_HOST_SUFFIXES = [
   ".ngrok.app",
 ];
 
+/**
+ * Trims whitespace/quotes and trailing slashes. Returns "" for anything that is
+ * not an absolute http(s) URL, so a malformed value fails loudly as
+ * "not configured" instead of producing relative (localhost) requests.
+ */
 function normalizeBaseUrl(rawUrl: string | undefined): string {
-  return (rawUrl ?? "").trim().replace(/\/+$/, "");
+  const value = (rawUrl ?? "")
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/\/+$/, "");
+  if (!value) return "";
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:" ? value : "";
+  } catch {
+    return "";
+  }
 }
 
 /**
@@ -21,6 +36,10 @@ export function getUpstreamApiBaseUrl(): string {
     process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL
   );
 }
+
+/** Human-readable hint for a missing/invalid upstream URL (server-side). */
+export const UPSTREAM_CONFIG_HINT =
+  "Set API_BASE_URL in .env to an absolute http(s) URL (e.g. your ngrok URL) and restart the dev server.";
 
 /**
  * Direct client-side API base URL, used only when `NEXT_PUBLIC_USE_DIRECT_API=true`.

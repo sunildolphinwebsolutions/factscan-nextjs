@@ -307,78 +307,85 @@ export default function ProductDetailPageClient({
       {/* Similar Products */}
       {relatedProducts.length > 0 && (
         <section className="mx-auto mt-10 max-w-[1248px] px-4 sm:px-6">
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="mb-4 flex items-center justify-between gap-3">
             <h2 className="text-[18px] font-black text-[#14261B] sm:text-[20px]">
               Recommended Products
             </h2>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => scrollSimilar(-1)}
-                  disabled={!canScrollLeft}
-                  aria-label="Scroll similar products left"
-                  className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white text-[#14261B] transition hover:bg-[#EAF7EF] disabled:cursor-default disabled:opacity-35 disabled:hover:bg-white"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2.2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-4 w-4"
-                    aria-hidden="true"
-                  >
-                    <path d="m15 18-6-6 6-6" />
-                  </svg>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => scrollSimilar(1)}
-                  disabled={!canScrollRight}
-                  aria-label="Scroll similar products right"
-                  className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white text-[#14261B] transition hover:bg-[#EAF7EF] disabled:cursor-default disabled:opacity-35 disabled:hover:bg-white"
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2.2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-4 w-4"
-                    aria-hidden="true"
-                  >
-                    <path d="m9 18 6-6-6-6" />
-                  </svg>
-                </button>
-              </div>
-              <Link
-                href={ROUTES.store.root}
-                className="text-sm font-extrabold text-[#00843A] hover:underline"
-              >
-                View all →
-              </Link>
-            </div>
+            <Link
+              href={ROUTES.store.root}
+              className="shrink-0 text-sm font-extrabold text-[#00843A] hover:underline"
+            >
+              View all
+            </Link>
           </div>
 
-          <div
-            ref={similarRef}
-            onScroll={updateSimilarArrows}
-            className="flex gap-4 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          >
-            {relatedProducts.map((rel) => (
-              <div
-                key={rel.id}
-                className="w-[220px] shrink-0 sm:w-[270px] lg:w-[290px]"
+          {/* Carousel with prev/next arrows on its edges (shown only when
+              there is more to scroll in that direction). */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => scrollSimilar(-1)}
+              aria-label="Scroll similar products left"
+              tabIndex={canScrollLeft ? 0 : -1}
+              aria-hidden={!canScrollLeft}
+              className={`absolute top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] left-1 sm:-left-5 ${
+                canScrollLeft ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+                aria-hidden="true"
               >
-                <ProductCard
-                  product={rel}
-                  onSelect={(p) => router.push(ROUTES.store.product(p.id))}
-                />
-              </div>
-            ))}
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollSimilar(1)}
+              aria-label="Scroll similar products right"
+              tabIndex={canScrollRight ? 0 : -1}
+              aria-hidden={!canScrollRight}
+              className={`absolute top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] right-1 sm:-right-5 ${
+                canScrollRight ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={2.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+                aria-hidden="true"
+              >
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+
+            <div
+              ref={similarRef}
+              onScroll={updateSimilarArrows}
+              className="flex gap-4 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            >
+              {relatedProducts.map((rel) => (
+                <div
+                  key={rel.id}
+                  className="w-[220px] shrink-0 sm:w-[270px] lg:w-[290px]"
+                >
+                  <ProductCard
+                    product={rel}
+                    onSelect={(p) => router.push(ROUTES.store.product(p.id))}
+                  />
+                </div>
+              ))}
+            </div>
           </div>
         </section>
       )}

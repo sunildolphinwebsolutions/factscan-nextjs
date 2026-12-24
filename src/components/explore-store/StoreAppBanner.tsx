@@ -80,7 +80,7 @@ export default function StoreAppBanner() {
 
             <h2
               id="abTitle"
-              className="mt-4 text-[1.9rem] font-black leading-[1.08] tracking-[-0.025em] text-white sm:text-[2.65rem]"
+              className="mt-4 text-[1.7rem] font-black leading-[1.08] tracking-[-0.025em] text-white min-[375px]:text-[1.9rem] sm:text-[2.65rem]"
             >
               Can&apos;t find your product?
               <br />
@@ -89,7 +89,7 @@ export default function StoreAppBanner() {
               </em>
             </h2>
 
-            <p className="mt-4 max-w-[470px] text-[15px] font-medium leading-[1.6] text-white/80 sm:text-[15.5px]">
+            <p className="mt-3 max-w-[470px] text-[14.5px] font-medium min-[375px]:mt-4 min-[375px]:text-[15px] leading-[1.6] text-white/80 sm:text-[15.5px]">
               Turn the pack around. We&apos;ll turn the label into answers.
               Discover food grades, ingredients and better choices with
               FactsScan.
@@ -97,14 +97,14 @@ export default function StoreAppBanner() {
 
             {/* Store Badges */}
             <div
-              className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7"
+              className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7 sm:max-w-[400px]"
               aria-label="Download FactsScan"
             >
               <a
                 href="https://apps.apple.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-[50px] items-center gap-3 rounded-xl border border-white/15 bg-[#09150E] px-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:border-white/30 hover:bg-[#0D1E14]"
+                className="inline-flex h-[50px] min-w-[168px] flex-1 whitespace-nowrap items-center justify-center gap-3 rounded-xl border border-white/15 bg-[#09150E] px-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:border-white/30 hover:bg-[#0D1E14]"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -128,7 +128,7 @@ export default function StoreAppBanner() {
                 href="https://play.google.com"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-[50px] items-center gap-3 rounded-xl border border-white/15 bg-[#09150E] px-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:border-white/30 hover:bg-[#0D1E14]"
+                className="inline-flex h-[50px] min-w-[168px] flex-1 whitespace-nowrap items-center justify-center gap-3 rounded-xl border border-white/15 bg-[#09150E] px-4 text-white shadow-sm transition hover:-translate-y-0.5 hover:border-white/30 hover:bg-[#0D1E14]"
               >
                 <svg
                   viewBox="0 0 24 24"
@@ -149,17 +149,21 @@ export default function StoreAppBanner() {
               </a>
             </div>
 
-            <div className="mt-4 flex flex-wrap items-center gap-2 text-[13px] font-semibold text-white/75">
-              <CircleCheckIcon className="h-4 w-4 text-[#BEF264]" />
-              <span>Free to download</span>
-              <span>·</span>
-              <span>Made for the way India eats</span>
-            </div>
+            <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[13px] font-semibold text-white/75">
+              <li className="inline-flex items-center gap-1.5">
+                <CircleCheckIcon className="h-4 w-4 flex-none text-[#BEF264]" />
+                Free to download
+              </li>
+              <li className="inline-flex items-center gap-1.5">
+                <CircleCheckIcon className="h-4 w-4 flex-none text-[#BEF264]" />
+                Made for the way India eats
+              </li>
+            </ul>
           </div>
 
           {/* Right iPhone 17 Pro Max Mockup + 3D Scanner */}
           <div
-            className="relative flex flex-col items-center justify-center py-2 lg:min-h-[550px] lg:py-0"
+            className="relative flex w-full flex-col items-center justify-center py-2 lg:min-h-[550px] lg:py-0"
             aria-hidden="true"
           >
             {/* Orbit rings */}
@@ -175,7 +179,7 @@ export default function StoreAppBanner() {
             </span>
 
             {/* iPhone 17 Pro Max Titanium Chassis */}
-            <div className="relative z-10 w-[274px] rotate-[4deg] rounded-[46px] bg-gradient-to-b from-[#4B4F54] via-[#1E2022] to-[#34383C] p-[3px] shadow-[0_36px_74px_rgba(0,0,0,0.48)] sm:w-[306px]">
+            <div className="relative z-10 w-[min(274px,calc(100%-28px))] rotate-[4deg] rounded-[46px] bg-gradient-to-b from-[#4B4F54] via-[#1E2022] to-[#34383C] p-[3px] shadow-[0_36px_74px_rgba(0,0,0,0.48)] sm:w-[306px]">
               {/* Side Buttons (Volume + Action on left, Power on right) */}
               <span className="absolute -left-[3px] top-[96px] h-6 w-[3px] rounded-l-sm bg-[#4B4F54]" />
               <span className="absolute -left-[3px] top-[132px] h-10 w-[3px] rounded-l-sm bg-[#4B4F54]" />
@@ -209,16 +213,16 @@ export default function StoreAppBanner() {
 
                   {/* 3D Scanner Viewport */}
                   <div className="mt-2.5 rounded-2xl bg-[#F4F8F5] p-2.5">
-                    <div className="mb-1.5 flex items-center justify-center gap-1.5 text-[9.5px] font-black uppercase tracking-[0.06em] text-[#00843A]">
-                      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#00A651]" />
-                      <span>{SCAN_PHASES[phaseIdx]}</span>
+                    <div className="mb-1.5 flex min-w-0 items-center justify-center gap-1.5 text-[9px] font-black uppercase tracking-[0.06em] text-[#00843A] min-[375px]:text-[9.5px]">
+                      <span className="h-1.5 w-1.5 flex-none animate-pulse rounded-full bg-[#00A651]" />
+                      <span className="truncate">{SCAN_PHASES[phaseIdx]}</span>
                     </div>
 
                     <PhoneScanner3D />
                   </div>
 
                   <div className="mt-3.5 text-center">
-                    <b className="block text-[13px] font-black text-[#14261B]">
+                    <b className="block text-[12px] font-black text-[#14261B] min-[375px]:text-[13px]">
                       A little scan. A lot of clarity.
                     </b>
                     <span className="block text-[10px] font-semibold text-[#4A5E52]">
@@ -243,7 +247,7 @@ export default function StoreAppBanner() {
             </div>
 
             {/* Floating Grade Card */}
-            <div className="absolute -left-2 top-10 z-20 hidden -rotate-[6deg] rounded-2xl border border-white/80 bg-white p-4 shadow-[0_20px_40px_rgba(0,0,0,0.24)] sm:block">
+            <div className="absolute -left-2 top-10 z-20 hidden -rotate-[6deg] rounded-2xl border border-white/80 bg-white p-4 shadow-[0_20px_40px_rgba(0,0,0,0.24)] md:block">
               <span className="flex items-center gap-1.5 text-[10px] font-black tracking-[0.06em] text-[#00843A]">
                 <ChartBarsIcon className="h-3.5 w-3.5" />
                 KNOW YOUR FOOD
@@ -274,7 +278,7 @@ export default function StoreAppBanner() {
             </div>
 
             {/* Floating Swap Card */}
-            <div className="absolute -right-2 bottom-10 z-20 hidden rotate-[4deg] items-center gap-3 rounded-2xl border border-white/80 bg-white p-4 shadow-[0_20px_40px_rgba(0,0,0,0.24)] sm:flex">
+            <div className="absolute -right-2 bottom-10 z-20 hidden rotate-[4deg] items-center gap-3 rounded-2xl border border-white/80 bg-white p-4 shadow-[0_20px_40px_rgba(0,0,0,0.24)] md:flex">
               <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#EBF7EF] text-[#00843A]">
                 <LeafIcon className="h-5 w-5" />
               </span>
@@ -291,7 +295,7 @@ export default function StoreAppBanner() {
               <ArrowUpRightIcon className="h-4 w-4 text-[#00843A]" />
             </div>
 
-            <span className="mt-3.5 text-[11.5px] font-semibold text-white/45">
+            <span className="mt-3.5 text-center text-[11.5px] font-semibold text-white/45">
               A peek inside the FactsScan app
             </span>
           </div>
@@ -299,26 +303,26 @@ export default function StoreAppBanner() {
 
         {/* Bottom 3-Step Strip */}
         <div
-          className="grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 bg-black/20 md:grid-cols-3 md:divide-x md:divide-y-0"
+          className="grid grid-cols-1 divide-y divide-white/10 border-t border-white/10 bg-black/20 lg:grid-cols-3 lg:divide-x lg:divide-y-0"
           aria-label="How FactsScan works"
         >
           {STEPS.map(({ num, title, subtitle, Icon }) => (
             <div
               key={num}
-              className="flex items-center gap-3.5 px-4 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-5"
+              className="flex items-center gap-3 px-4 py-3 min-[375px]:gap-3.5 sm:px-6 sm:py-4 lg:px-8 lg:py-5"
             >
               <span className="grid h-10 w-10 flex-none place-items-center rounded-xl bg-white/10 text-[#C8F542]">
                 <Icon className="h-5 w-5" />
               </span>
               <div className="min-w-0 flex-1">
-                <b className="block text-[14px] font-extrabold text-white">
+                <b className="block text-[13.5px] font-extrabold leading-snug text-white min-[375px]:text-[14px]">
                   {title}
                 </b>
-                <span className="block text-[12.5px] font-medium text-white/70">
+                <span className="block text-[12px] font-medium leading-snug text-white/70 min-[375px]:text-[12.5px]">
                   {subtitle}
                 </span>
               </div>
-              <span className="text-[12px] font-black text-white/35">
+              <span className="flex-none self-start pt-0.5 text-[12px] font-black text-white/35">
                 {num}
               </span>
             </div>

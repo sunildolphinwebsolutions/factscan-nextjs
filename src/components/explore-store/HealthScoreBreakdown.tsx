@@ -94,8 +94,8 @@ export default function HealthScoreBreakdown({
       aria-labelledby="health-score-breakdown-heading"
     >
       <div className="rounded-2xl border border-[#E5E7EB] bg-white p-5 sm:rounded-[24px] sm:p-7">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] pb-4">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3 border-b border-[#E5E7EB] pb-4 sm:items-center">
+          <div className="min-w-0 flex-1 basis-[260px]">
             <h2
               id="health-score-breakdown-heading"
               className="text-lg font-black text-[#14261B] sm:text-xl"
@@ -107,7 +107,7 @@ export default function HealthScoreBreakdown({
               flags
             </p>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-[#E8F5EC] px-3.5 py-1.5 text-xs font-extrabold text-[#0D5E33]">
+          <div className="inline-flex flex-none items-center gap-2 whitespace-nowrap rounded-full bg-[#E8F5EC] px-3.5 py-1.5 text-xs font-extrabold text-[#0D5E33]">
             <span>Score {product.score}/100</span>
             <span aria-hidden="true">·</span>
             <span>{product.verdict}</span>
@@ -115,18 +115,27 @@ export default function HealthScoreBreakdown({
         </div>
 
         {/* Nutrient Traffic-Light Bars */}
-        <div className="mt-5 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {metrics.map((metric) => {
+        {/* 1 column on phones, 2 from sm, 3 + 2 from lg (6-track grid), and
+            the odd card out spans the full row, so there is never a lone
+            half-width card or an empty gap. */}
+        <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-6">
+          {metrics.map((metric, index) => {
             const style = LEVEL_STYLES[metric.level];
+            const isLastOdd =
+              metrics.length % 2 === 1 && index === metrics.length - 1;
+            const inShortLgRow =
+              metrics.length % 3 === 2 && index >= metrics.length - 2;
             return (
               <div
                 key={metric.label}
-                className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5"
+                className={`min-w-0 rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5 ${
+                  isLastOdd ? "sm:col-span-2" : ""
+                } ${inShortLgRow ? "lg:col-span-3" : "lg:col-span-2"}`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <span
-                      className={`h-2.5 w-2.5 rounded-full ${style.dot}`}
+                      className={`h-2.5 w-2.5 flex-none rounded-full ${style.dot}`}
                       aria-hidden="true"
                     />
                     <span className="text-sm font-extrabold text-[#14261B]">
@@ -134,7 +143,7 @@ export default function HealthScoreBreakdown({
                     </span>
                   </div>
                   <span
-                    className={`rounded-full px-2 py-0.5 text-[11px] font-extrabold ${style.badge}`}
+                    className={`flex-none whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-extrabold ${style.badge}`}
                   >
                     {metric.valueText}
                   </span>
@@ -157,17 +166,23 @@ export default function HealthScoreBreakdown({
 
         {/* Additives, Warnings & Positives */}
         {(product.positives.length > 0 || product.warnings.length > 0) && (
-          <div className="mt-5 grid grid-cols-1 gap-3 border-t border-[#E5E7EB] pt-4 sm:grid-cols-2">
+          <div
+            className={`mt-5 grid grid-cols-1 gap-x-6 gap-y-4 border-t border-[#E5E7EB] pt-4 ${
+              product.positives.length > 0 && product.warnings.length > 0
+                ? "md:grid-cols-2"
+                : ""
+            }`}
+          >
             {product.positives.length > 0 && (
               <div>
                 <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-[#0D5E33]">
                   Positives
                 </h3>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {product.positives.map((item) => (
                     <span
                       key={item}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#E8F5EC] px-2.5 py-1 text-xs font-bold text-[#0D5E33]"
+                      className="inline-flex max-w-full items-start gap-1 rounded-full bg-[#E8F5EC] px-2.5 py-1 text-xs font-bold text-[#0D5E33] leading-snug"
                     >
                       <span aria-hidden="true">✓</span>
                       {item}
@@ -182,11 +197,11 @@ export default function HealthScoreBreakdown({
                 <h3 className="mb-2 text-xs font-black uppercase tracking-wider text-[#991B1B]">
                   Additives &amp; Warnings
                 </h3>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {product.warnings.map((item) => (
                     <span
                       key={item}
-                      className="inline-flex items-center gap-1 rounded-full bg-[#FEE2E2] px-2.5 py-1 text-xs font-bold text-[#991B1B]"
+                      className="inline-flex max-w-full items-start gap-1 rounded-full bg-[#FEE2E2] px-2.5 py-1 text-xs font-bold text-[#991B1B] leading-snug"
                     >
                       <span aria-hidden="true">!</span>
                       {item}

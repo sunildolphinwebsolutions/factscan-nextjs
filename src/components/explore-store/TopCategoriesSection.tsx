@@ -72,7 +72,10 @@ export default function TopCategoriesSection({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-[10px] sm:gap-[14px] md:grid-cols-5">
+      {/* Mobile: 2 columns. From sm up, columns follow the available width:
+          each card is at least 13rem wide (so the text stays readable) and
+          there are at most 5 columns. A partly filled last row is fine. */}
+      <div className="grid grid-cols-2 gap-[10px] sm:grid-cols-[repeat(auto-fill,minmax(max(13rem,calc((100%_-_56px)/5)),1fr))] sm:gap-[14px]">
         {topCategories.map((item) => {
           const isUp = item.trendPercent >= 0;
           const imgSrc = CATEGORY_IMAGES[item.category];
@@ -121,15 +124,23 @@ export default function TopCategoriesSection({
                 </span>
               </span>
 
-              <b className="mt-3 block truncate text-[14.5px] font-black leading-tight text-[#14261B] md:text-[13px] lg:text-[15px]">
+              {/* Name wraps to 2 lines (height reserved on mobile to keep cards aligned)
+                  instead of being cut off on narrow columns. */}
+              <b
+                title={item.category}
+                className="mt-3 line-clamp-2 min-h-[2lh] sm:min-h-0 text-[13.5px] font-black leading-tight text-[#14261B] [overflow-wrap:anywhere] min-[360px]:text-[14.5px] sm:text-[15px]"
+              >
                 {item.category}
               </b>
-              <small className="mt-0.5 block truncate text-[0.78rem] font-bold text-[#4A5E52]">
+              <small
+                title={`${CATEGORY_PARENT_LABEL[item.category]} · ${item.itemCount} ${item.itemCount === 1 ? "item" : "items"}`}
+                className="mb-2.5 mt-1 block truncate text-[0.74rem] font-bold text-[#4A5E52] min-[360px]:text-[0.78rem] sm:text-[0.8rem]"
+              >
                 {CATEGORY_PARENT_LABEL[item.category]} · {item.itemCount}{" "}
                 {item.itemCount === 1 ? "item" : "items"}
               </small>
 
-              <span className="mt-2.5 flex items-baseline gap-1.5 border-t border-dashed border-[#DCE5DF] pt-2.5">
+              <span className="mt-auto flex items-baseline gap-1.5 border-t border-dashed border-[#DCE5DF] pt-2.5">
                 <strong className="font-black text-[16px] text-[#14261B]">
                   {formatScanCount(item.scans)}
                 </strong>

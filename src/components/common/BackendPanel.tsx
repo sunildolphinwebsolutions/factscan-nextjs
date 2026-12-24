@@ -7,8 +7,15 @@ import {
   useCreateBackendItemMutation,
 } from "@/hooks/useBackend";
 import { normalizeApiError } from "@/lib/api";
+import { API_PROXY_PREFIX, getPublicApiBaseUrl } from "@/lib/api/config";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:4000";
+// Where browser requests go: the same-origin proxy (which forwards to the
+// server-only API_BASE_URL) or, in direct mode, NEXT_PUBLIC_API_BASE_URL.
+// Read the flag directly (not shouldUseSameOriginProxy) so SSR and client agree.
+const API_URL =
+  process.env.NEXT_PUBLIC_USE_DIRECT_API !== "true"
+    ? `${API_PROXY_PREFIX} → API_BASE_URL`
+  : getPublicApiBaseUrl() || "(NEXT_PUBLIC_API_BASE_URL not set)";
 
 export default function BackendPanel() {
   const [name, setName] = useState("");

@@ -196,97 +196,107 @@ export default function ProductWarningOctagons({
         </div>
       )}
 
-      {/* Barcode Row (190 x 67.25 authentic EAN-13 SVG) */}
-      <div className="flex flex-col items-center gap-3 py-1 text-center min-[375px]:flex-row min-[375px]:items-center min-[375px]:gap-4 min-[375px]:text-left">
-        <div className="shrink-0">
-          <svg
-            viewBox="0 0 218 76"
-            className="h-[67.25px] w-[190px]"
-            role="img"
-            aria-label={`Barcode ${barcode}`}
-          >
-            <rect width="218" height="76" fill="#FFFFFF" />
-            {Array.from(ean.bits).map((bit, idx) =>
-              bit === "1" ? (
-                <rect
-                  key={idx}
-                  x={18 + idx * 1.95}
-                  y={4}
-                  width={1.95}
-                  height={ean.isGuard[idx] ? 58 : 51}
-                  fill="#000000"
-                />
-              ) : null
-            )}
-            <text
-              x="6"
-              y="70"
-              fontSize="12"
-              fontFamily="monospace"
-              fontWeight="600"
-              fill="#000000"
+      {/* Barcode Row (authentic EAN-13 SVG, max 190 x 67.25). Laid out by the
+          card's own width (container query): stacked and centred when narrow,
+          side by side once there is room for both. */}
+      <div className="@container">
+        <div className="flex flex-col items-center gap-3 py-1 text-center @[25rem]:flex-row @[25rem]:gap-5 @[25rem]:text-left">
+          <div className="w-full max-w-[190px] shrink-0">
+            <svg
+              viewBox="0 0 218 76"
+              preserveAspectRatio="xMidYMid meet"
+              className="block h-auto w-full"
+              role="img"
+              aria-label={`Barcode ${barcode}`}
             >
-              {barcode[0]}
-            </text>
-            <text
-              x="63"
-              y="70"
-              textAnchor="middle"
-              fontSize="12"
-              fontFamily="monospace"
-              fontWeight="600"
-              letterSpacing="1.8"
-              fill="#000000"
-            >
-              {barcode.slice(1, 7)}
-            </text>
-            <text
-              x="156"
-              y="70"
-              textAnchor="middle"
-              fontSize="12"
-              fontFamily="monospace"
-              fontWeight="600"
-              letterSpacing="1.8"
-              fill="#000000"
-            >
-              {barcode.slice(7, 13)}
-            </text>
-          </svg>
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-center gap-2 text-[14px] font-extrabold text-[#14261B] min-[375px]:justify-start">
-            <span>Barcode : {barcode}</span>
-            <button
-              type="button"
-              onClick={handleCopyBarcode}
-              aria-label="Copy barcode"
-              title={copiedBarcode ? "Copied!" : "Copy barcode"}
-              className="cursor-pointer rounded p-1 text-[#00843A] transition hover:bg-[#E8F5EC]"
-            >
-              {copiedBarcode ? (
-                <span className="text-[11px] font-black">Copied</span>
-              ) : (
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2.2}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="h-4 w-4"
-                  aria-hidden="true"
-                >
-                  <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                  <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                </svg>
+              <rect width="218" height="76" fill="#FFFFFF" />
+              {Array.from(ean.bits).map((bit, idx) =>
+                bit === "1" ? (
+                  <rect
+                    key={idx}
+                    x={18 + idx * 1.95}
+                    y={4}
+                    width={1.95}
+                    height={ean.isGuard[idx] ? 58 : 51}
+                    fill="#000000"
+                  />
+                ) : null,
               )}
-            </button>
+              <text
+                x="6"
+                y="70"
+                fontSize="12"
+                fontFamily="monospace"
+                fontWeight="600"
+                fill="#000000"
+              >
+                {barcode[0]}
+              </text>
+              <text
+                x="63"
+                y="70"
+                textAnchor="middle"
+                fontSize="12"
+                fontFamily="monospace"
+                fontWeight="600"
+                letterSpacing="1.8"
+                fill="#000000"
+              >
+                {barcode.slice(1, 7)}
+              </text>
+              <text
+                x="156"
+                y="70"
+                textAnchor="middle"
+                fontSize="12"
+                fontFamily="monospace"
+                fontWeight="600"
+                letterSpacing="1.8"
+                fill="#000000"
+              >
+                {barcode.slice(7, 13)}
+              </text>
+            </svg>
           </div>
-          <p className="text-[12.5px] font-semibold text-[#4A5E52]">
-            Scan with FactsScan to open the report.
-          </p>
+
+          <div className="min-w-0 @[25rem]:flex-1">
+            <p className="text-[12px] font-bold uppercase tracking-wide text-[#4A5E52]">
+              Barcode
+            </p>
+            <div className="mt-0.5 flex items-center justify-center gap-1.5 @[25rem]:justify-start">
+              <span className="whitespace-nowrap text-[15px] font-extrabold tabular-nums tracking-[0.04em] text-[#14261B] @[25rem]:text-[16px]">
+                {barcode}
+              </span>
+              <button
+                type="button"
+                onClick={handleCopyBarcode}
+                aria-label="Copy barcode"
+                title={copiedBarcode ? "Copied!" : "Copy barcode"}
+                className="grid min-h-8 min-w-8 shrink-0 cursor-pointer place-items-center rounded-md p-1 text-[#00843A] transition hover:bg-[#E8F5EC]"
+              >
+                {copiedBarcode ? (
+                  <span className="text-[11px] font-black">Copied</span>
+                ) : (
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2.2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  >
+                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
+                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
+                  </svg>
+                )}
+              </button>
+            </div>
+            <p className="mt-1 text-[12.5px] font-semibold text-[#4A5E52]">
+              Scan with FactsScan to open the report.
+            </p>
+          </div>
         </div>
       </div>
 

@@ -5,6 +5,7 @@ import {
   getPublicApiBaseUrl,
   getUpstreamApiBaseUrl,
   shouldUseSameOriginProxy,
+  UPSTREAM_CONFIG_HINT,
 } from "./config";
 import { ApiError } from "./errors";
 
@@ -12,7 +13,7 @@ function ensureBaseUrlConfigured(): void {
   if (typeof window !== "undefined") {
     if (!shouldUseSameOriginProxy() && !getPublicApiBaseUrl()) {
       throw new ApiError(
-        "API base URL is not configured. Please set NEXT_PUBLIC_API_BASE_URL in your environment."
+        "API base URL is not configured. NEXT_PUBLIC_USE_DIRECT_API=true needs NEXT_PUBLIC_API_BASE_URL in .env (or set NEXT_PUBLIC_USE_DIRECT_API=false to use /api/proxy)."
       );
     }
     return;
@@ -20,7 +21,7 @@ function ensureBaseUrlConfigured(): void {
 
   if (!getUpstreamApiBaseUrl()) {
     throw new ApiError(
-      "API base URL is not configured. Please set API_BASE_URL in your environment."
+      `API base URL is not configured or invalid. ${UPSTREAM_CONFIG_HINT}`
     );
   }
 }
