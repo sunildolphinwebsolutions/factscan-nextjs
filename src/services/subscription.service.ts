@@ -1,6 +1,13 @@
 import { sortPlansByDisplayOrder } from "@/lib/subscription";
-import { API_ENDPOINTS, apiGet } from "@/lib/api";
-import type { ProContent, SubscriptionPlan } from "@/types/subscription";
+import { API_ENDPOINTS, apiGet, apiPost } from "@/lib/api";
+import type {
+  CheckoutRequestPayload,
+  CheckoutSession,
+  ProContent,
+  SubscriptionPlan,
+  SubscriptionStatus,
+  VerifyPaymentPayload,
+} from "@/types/subscription";
 
 export const SUBSCRIPTION_ENDPOINTS = API_ENDPOINTS.subscription;
 
@@ -25,5 +32,41 @@ export async function getProContent(signal?: AbortSignal): Promise<ProContent> {
     fallbackMessage: "Failed to load Pro page content.",
     validate: (data): data is ProContent =>
       Boolean(data) && typeof data === "object" && !Array.isArray(data),
+  });
+}
+
+/** Creates (or reuses) a Razorpay subscription checkout for the plan. Auth required. */
+export async function createCheckoutSession(
+  planId: number
+): Promise<CheckoutSession> {
+  const body: CheckoutRequestPayload = { plan_id: planId };
+  return apiPost<CheckoutSession, CheckoutRequestPayload>(
+    API_ENDPOINTS.subscription.createCheckoutSession,
+    body,
+    {
+      fallbackMessage: "Could not start the payment. Please try again.",
+      validate: (data): data is CheckoutSession =>
+        Boolean(data) &&
+        typeof data === "object" &&
+        typeof (data as CheckoutSession).checkout?.subscription_id === "string",
+    }
+  );
+}
+
+/** Verifies Razorpay's success-handler values and activates Pro. Auth required. */
+export async function verifyPayment(
+  payload: VerifyPaymentPayload
+): Promise<SubscriptionStatus> {
+  return apiPost<SubscriptionStatus, VerifyPaymentPayload>(
+    API_ENDPOINTS.subscription.verifyPayment,
+    payload,
+    { fallbackMessage: "We couldn't verify your payment." }
+  );
+}
+
+/** Stops auto-renewal; Pro stays active until `expiryDate`. Auth required. */
+export async function cancelSubscription(): Promise<SubscriptionStatus> {
+  return apiPost<SubscriptionStatus>(API_ENDPOINTS.subscription.cancel, undefined, {
+    fallbackMessage: "Could not cancel the subscription. Please try again.",
   });
 }

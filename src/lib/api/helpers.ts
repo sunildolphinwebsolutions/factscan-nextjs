@@ -29,6 +29,7 @@ function toAxiosConfig<T>(
   options?: ApiRequestOptions<T>
 ): AxiosRequestConfig {
   return {
+    baseURL: options?.baseURL,
     params: options?.params,
     headers: options?.headers,
     signal: options?.signal,

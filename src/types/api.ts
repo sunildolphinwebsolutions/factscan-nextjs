@@ -5,6 +5,8 @@ export interface ApiResponse<T> {
 }
 
 export interface ApiRequestOptions<T = unknown> {
+  /** Override the base URL (e.g. `""` for this site's own `/api/*` route handlers). */
+  baseURL?: string;
   params?: Record<string, string | number | boolean | undefined | null>;
   headers?: Record<string, string>;
   signal?: AbortSignal;

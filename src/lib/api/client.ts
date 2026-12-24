@@ -26,7 +26,7 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use((config) => {
-  if (!config.baseURL) {
+  if (config.baseURL === undefined) {
     config.baseURL = resolveRequestBaseUrl();
   }
 
@@ -49,7 +49,9 @@ apiClient.interceptors.request.use((config) => {
     config.headers.set("Content-Type", "application/json");
   }
 
-  // Future auth hook: attach Authorization header here when client-side tokens are used.
+  // Auth: the browser never holds the token. `/api/proxy` adds the
+  // `Authorization: Bearer` header on the server (httpOnly cookie / dev env),
+  // so authenticated endpoints must be called through the proxy.
 
   return config;
 });

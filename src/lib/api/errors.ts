@@ -5,6 +5,8 @@ export class ApiError extends Error {
   readonly isNetworkError: boolean;
   readonly isTimeout: boolean;
   readonly isCanceled: boolean;
+  /** The backend envelope's `data` field on error responses (e.g. `{ forceLogout: true }`). */
+  readonly responseData: unknown;
   readonly originalError: unknown;
 
   constructor(
@@ -14,6 +16,7 @@ export class ApiError extends Error {
       isNetworkError?: boolean;
       isTimeout?: boolean;
       isCanceled?: boolean;
+      responseData?: unknown;
       originalError?: unknown;
     }
   ) {
@@ -23,6 +26,7 @@ export class ApiError extends Error {
     this.isNetworkError = options?.isNetworkError ?? false;
     this.isTimeout = options?.isTimeout ?? false;
     this.isCanceled = options?.isCanceled ?? false;
+    this.responseData = options?.responseData ?? null;
     this.originalError = options?.originalError;
   }
 }
@@ -81,8 +85,13 @@ export function normalizeApiError(error: unknown): ApiError {
         ? "Something went wrong on our servers. Please try again shortly."
         : "We could not load this information right now. Please try again.";
 
+    const responseBody = axiosError.response.data;
     return new ApiError(backendMessage ?? fallbackMessage, {
       statusCode,
+      responseData:
+        responseBody && typeof responseBody === "object"
+          ? (responseBody as { data?: unknown }).data
+          : null,
       originalError: error,
     });
   }
@@ -96,4 +105,15 @@ export function normalizeApiError(error: unknown): ApiError {
   return new ApiError("An unexpected error occurred.", {
     originalError: error,
   });
+}
+
+/** True when the backend asks the client to drop the session (`data.forceLogout`). */
+export function isForceLogoutError(error: ApiError): boolean {
+  const data = error.responseData;
+  return (
+    error.statusCode === 401 ||
+    (Boolean(data) &&
+      typeof data === "object" &&
+      (data as { forceLogout?: unknown }).forceLogout === true)
+  );
 }

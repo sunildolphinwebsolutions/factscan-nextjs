@@ -1,25 +1,14 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { normalizeApiError, queryKeys } from "@/lib/api";
-import { buildCheckoutPayload, getDefaultPlanId } from "@/lib/subscription";
+import { getDefaultPlanId } from "@/lib/subscription";
 import {
   getProContent,
   getSubscriptionPlans,
 } from "@/services/subscription.service";
-import type {
-  CheckoutRequestPayload,
-  ProContent,
-  SubscriptionPlan,
-} from "@/types/subscription";
-
-export interface UseSubscriptionOptions {
-  onCheckout?: (
-    payload: CheckoutRequestPayload,
-    plan: SubscriptionPlan
-  ) => Promise<void> | void;
-}
+import type { ProContent, SubscriptionPlan } from "@/types/subscription";
 
 export interface UseSubscriptionResult {
   plans: SubscriptionPlan[];
@@ -34,24 +23,15 @@ export interface UseSubscriptionResult {
   isNetworkError: boolean;
   selectPlan: (planId: number) => void;
   retry: () => Promise<void>;
-  isCheckingOut: boolean;
-  checkoutError: string | null;
-  startCheckout: () => Promise<void>;
 }
 
 const EMPTY_PLANS: SubscriptionPlan[] = [];
 
-export function useSubscription(
-  options?: UseSubscriptionOptions
-): UseSubscriptionResult {
-  const onCheckout = options?.onCheckout;
-
+/** Plans + Pro page content and the selected plan. Checkout lives in `useProCheckout`. */
+export function useSubscription(): UseSubscriptionResult {
   const [selectedPlanIdState, setSelectedPlanIdState] = useState<number | null>(
     null
   );
-  const [isCheckingOut, setIsCheckingOut] = useState<boolean>(false);
-  const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const checkoutInFlightRef = useRef<boolean>(false);
 
   const plansQuery = useQuery({
     queryKey: queryKeys.subscription.plans(),
@@ -101,39 +81,11 @@ export function useSubscription(
 
   const selectPlan = useCallback((planId: number) => {
     setSelectedPlanIdState(planId);
-    setCheckoutError(null);
   }, []);
 
   const retry = useCallback(async () => {
-    setCheckoutError(null);
     await Promise.allSettled([plansQuery.refetch(), contentQuery.refetch()]);
   }, [plansQuery, contentQuery]);
-
-  const startCheckout = useCallback(async () => {
-    if (checkoutInFlightRef.current) return;
-
-    if (!selectedPlan) {
-      setCheckoutError("Please select a subscription plan to continue.");
-      return;
-    }
-
-    checkoutInFlightRef.current = true;
-    setIsCheckingOut(true);
-    setCheckoutError(null);
-
-    try {
-      const payload = buildCheckoutPayload(selectedPlan.planId);
-      if (onCheckout) {
-        await onCheckout(payload, selectedPlan);
-      }
-    } catch (err) {
-      const normalized = normalizeApiError(err);
-      setCheckoutError(normalized.message);
-    } finally {
-      checkoutInFlightRef.current = false;
-      setIsCheckingOut(false);
-    }
-  }, [onCheckout, selectedPlan]);
 
   return {
     plans,
@@ -148,8 +100,5 @@ export function useSubscription(
     isNetworkError,
     selectPlan,
     retry,
-    isCheckingOut,
-    checkoutError,
-    startCheckout,
   };
 }

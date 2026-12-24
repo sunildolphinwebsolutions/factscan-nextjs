@@ -1,45 +1,31 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { type CheckoutPhase, useProCheckout } from "@/hooks/useProCheckout";
 import { useSubscription } from "@/hooks/useSubscription";
-import type {
-  CheckoutRequestPayload,
-  SubscriptionPlan,
-} from "@/types/subscription";
+import type { SubscriptionStatus } from "@/types/subscription";
 import BenefitsTable from "./BenefitsTable";
+import CancelSubscriptionPanel from "./CancelSubscriptionPanel";
+import CheckoutResultCard, {
+  type CheckoutResultVariant,
+} from "./CheckoutResultCard";
 import PlanSelector from "./PlanSelector";
 import PlanSummary from "./PlanSummary";
 import ProHero from "./ProHero";
 import ProHighlights from "./ProHighlights";
+import RazorpayScript from "./RazorpayScript";
 import { AlertCircleIcon, RefreshIcon } from "./SubscriptionIcons";
 import SubscriptionSkeleton from "./SubscriptionSkeleton";
 
-interface SubscriptionPageClientProps {
-  onCheckout?: (
-    payload: CheckoutRequestPayload,
-    plan: SubscriptionPlan
-  ) => Promise<void> | void;
-}
+const RESULT_PHASES: ReadonlySet<CheckoutPhase> = new Set([
+  "verifying",
+  "processing",
+  "success",
+  "already_pro",
+]);
 
-export default function SubscriptionPageClient({
-  onCheckout,
-}: SubscriptionPageClientProps) {
-  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
-
-  const handleCheckout = useCallback(
-    async (payload: CheckoutRequestPayload, plan: SubscriptionPlan) => {
-      if (onCheckout) {
-        await onCheckout(payload, plan);
-        return;
-      }
-
-      setCheckoutNotice(
-        `Selected ${plan.title} (${plan.price}) — ready for checkout with plan_id: ${payload.plan_id}.`
-      );
-    },
-    [onCheckout]
-  );
-
+export default function SubscriptionPageClient() {
   const {
     plans,
     content,
@@ -53,23 +39,35 @@ export default function SubscriptionPageClient({
     isNetworkError,
     selectPlan,
     retry,
-    isCheckingOut,
-    checkoutError,
-    startCheckout,
-  } = useSubscription({ onCheckout: handleCheckout });
+  } = useSubscription();
+
+  const { isAuthenticated } = useAuthSession();
+  const checkout = useProCheckout({ isAuthenticated });
+  const { startCheckout, clearInlineError } = checkout;
+  const [cancelledStatus, setCancelledStatus] =
+    useState<SubscriptionStatus | null>(null);
 
   const handleSelectPlan = useCallback(
     (planId: number) => {
-      setCheckoutNotice(null);
+      clearInlineError();
       selectPlan(planId);
     },
-    [selectPlan]
+    [clearInlineError, selectPlan]
   );
 
   const handleRetry = useCallback(() => {
-    setCheckoutNotice(null);
     void retry();
   }, [retry]);
+
+  const handleCheckout = useCallback(() => {
+    void startCheckout(selectedPlan);
+  }, [selectedPlan, startCheckout]);
+
+  const resultVariant: CheckoutResultVariant | null = cancelledStatus
+    ? "cancelled"
+    : RESULT_PHASES.has(checkout.phase)
+      ? (checkout.phase as CheckoutResultVariant)
+      : null;
 
   if (isLoading) {
     return <SubscriptionSkeleton />;
@@ -118,6 +116,7 @@ export default function SubscriptionPageClient({
 
   return (
     <div className="min-h-screen bg-[#fafbf9] text-[#111827]">
+      <RazorpayScript />
       <main className="w-full max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16">
         {contentError && !plansError && (
           <div
@@ -156,15 +155,37 @@ export default function SubscriptionPageClient({
             onRetry={handleRetry}
           />
 
-          <PlanSummary
-            summary={content?.summary ?? null}
-            selectedPlan={selectedPlan}
-            isCheckingOut={isCheckingOut}
-            checkoutError={checkoutError}
-            checkoutNotice={checkoutNotice}
-            onCheckout={() => void startCheckout()}
-          />
+          {resultVariant ? (
+            <CheckoutResultCard
+              variant={resultVariant}
+              subscription={cancelledStatus ?? checkout.subscription}
+              message={
+                resultVariant === "processing" ? checkout.processingMessage : null
+              }
+              onBack={
+                resultVariant === "processing" || resultVariant === "already_pro"
+                  ? checkout.reset
+                  : undefined
+              }
+            />
+          ) : (
+            <PlanSummary
+              summary={content?.summary ?? null}
+              selectedPlan={selectedPlan}
+              isCheckingOut={checkout.isBusy}
+              checkoutError={checkout.inlineError}
+              onCheckout={handleCheckout}
+            />
+          )}
         </section>
+
+        {/* TEMPORARY (see AGENTS.md): move to the account page later. */}
+        {isAuthenticated && !cancelledStatus && (
+          <CancelSubscriptionPanel
+            expiryDate={checkout.subscription?.expiryDate}
+            onCancelled={setCancelledStatus}
+          />
+        )}
 
         {content?.highlights && (
           <ProHighlights highlights={content.highlights} />

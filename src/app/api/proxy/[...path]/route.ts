@@ -4,14 +4,12 @@ import {
   getUpstreamApiBaseUrl,
   isNgrokUrl,
 } from "@/lib/api/config";
+import { getRequestAuthToken } from "@/lib/auth/server";
 
-const FORWARDED_REQUEST_HEADERS = [
-  "accept",
-  "accept-language",
-  "authorization",
-  "content-type",
-  "cookie",
-];
+// `authorization` and `cookie` are deliberately not forwarded: the proxy sets
+// the Bearer token itself from the httpOnly auth cookie (see buildUpstreamHeaders),
+// and the site's own cookies are never sent to the backend.
+const FORWARDED_REQUEST_HEADERS = ["accept", "accept-language", "content-type"];
 
 const EMPTY_BODY_STATUSES = new Set([204, 205, 304]);
 
@@ -44,6 +42,11 @@ function buildUpstreamHeaders(request: NextRequest, baseUrl: string): Headers {
 
   if (!headers.has("accept")) {
     headers.set("accept", "application/json");
+  }
+
+  const authToken = getRequestAuthToken(request);
+  if (authToken) {
+    headers.set("authorization", `Bearer ${authToken}`);
   }
 
   // Only add ngrok header when the configured upstream is actually ngrok.

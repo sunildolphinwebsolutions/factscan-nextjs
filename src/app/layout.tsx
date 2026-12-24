@@ -8,6 +8,7 @@ import {
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
 import QueryProvider from "@/components/providers/QueryProvider";
+import ToastProvider from "@/components/providers/ToastProvider";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -86,6 +87,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <Header />
           {children}
           <Footer />
+          <ToastProvider />
         </QueryProvider>
       </body>
     </html>
