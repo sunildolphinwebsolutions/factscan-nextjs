@@ -15,6 +15,8 @@ export function useAuthSession() {
   return {
     isAuthenticated: query.data?.isAuthenticated ?? false,
     customer: query.data?.customer ?? null,
+    /** `false` only for a logged-in customer who has not finished onboarding. */
+    onboardingCompleted: query.data?.onboardingCompleted ?? true,
     isLoading: query.isLoading,
   };
 }

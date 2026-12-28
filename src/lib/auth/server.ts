@@ -13,6 +13,15 @@ export const AUTH_COOKIE_NAME = "factscan_token";
 export const CUSTOMER_COOKIE_NAME = "factscan_customer";
 
 /**
+ * httpOnly cookie set to `"1"` while the customer still has to finish
+ * onboarding (from OTP verify until the personalisation save succeeds).
+ * Missing = completed, so sessions created before this cookie existed are
+ * not forced into onboarding. Display / routing only, never for access
+ * decisions: the backend is the source of truth.
+ */
+export const ONBOARDING_PENDING_COOKIE_NAME = "factscan_onboarding_pending";
+
+/**
  * Cookie lifetime. The backend does not tell us the token's expiry; if it
  * expires sooner, the backend's 401 / `forceLogout` clears the session.
  */
@@ -68,12 +77,31 @@ export function getRequestSessionCustomer(
   }
 }
 
-export function setAuthCookies(
+/** `true` while the logged-in customer still has to finish onboarding. */
+export function isRequestOnboardingPending(request: NextRequest): boolean {
+  return request.cookies.get(ONBOARDING_PENDING_COOKIE_NAME)?.value === "1";
+}
+
+/** Marks onboarding as pending (sets the cookie) or completed (removes it). */
+export function setOnboardingPendingCookie(
   response: NextResponse,
-  token: string,
+  pending: boolean
+): void {
+  if (pending) {
+    response.cookies.set(ONBOARDING_PENDING_COOKIE_NAME, "1", authCookieOptions);
+  } else {
+    response.cookies.set(ONBOARDING_PENDING_COOKIE_NAME, "", {
+      ...authCookieOptions,
+      maxAge: 0,
+    });
+  }
+}
+
+/** Writes the display-only customer cookie (e.g. after the name changed). */
+export function setSessionCustomerCookie(
+  response: NextResponse,
   customer: SessionCustomer
 ): void {
-  response.cookies.set(AUTH_COOKIE_NAME, token, authCookieOptions);
   response.cookies.set(
     CUSTOMER_COOKIE_NAME,
     // base64url keeps JSON punctuation out of the cookie value.
@@ -82,8 +110,23 @@ export function setAuthCookies(
   );
 }
 
+export function setAuthCookies(
+  response: NextResponse,
+  token: string,
+  customer: SessionCustomer,
+  onboardingCompleted: boolean
+): void {
+  response.cookies.set(AUTH_COOKIE_NAME, token, authCookieOptions);
+  setSessionCustomerCookie(response, customer);
+  setOnboardingPendingCookie(response, !onboardingCompleted);
+}
+
 export function clearAuthCookies(response: NextResponse): void {
-  for (const name of [AUTH_COOKIE_NAME, CUSTOMER_COOKIE_NAME]) {
+  for (const name of [
+    AUTH_COOKIE_NAME,
+    CUSTOMER_COOKIE_NAME,
+    ONBOARDING_PENDING_COOKIE_NAME,
+  ]) {
     response.cookies.set(name, "", { ...authCookieOptions, maxAge: 0 });
   }
 }

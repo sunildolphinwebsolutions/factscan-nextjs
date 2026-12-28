@@ -30,3 +30,16 @@ export function formatMobileForDisplay(mobile: string): string {
   if (clean.length < MOBILE_LENGTH) return clean;
   return `+91 ${clean.slice(0, 5)} ${clean.slice(5)}`;
 }
+
+export const PROFILE_NAME_MIN_LENGTH = 2;
+export const PROFILE_NAME_MAX_LENGTH = 60;
+
+/** Trimmed name (inner spaces collapsed) if 2–60 characters, otherwise `null`. */
+export function normalizeProfileName(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const name = value.replace(/\s+/g, " ").trim();
+  return name.length >= PROFILE_NAME_MIN_LENGTH &&
+    name.length <= PROFILE_NAME_MAX_LENGTH
+    ? name
+    : null;
+}

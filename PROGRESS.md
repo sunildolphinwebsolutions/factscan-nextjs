@@ -12,13 +12,139 @@ Open temporary shortcuts that must be fixed before production are listed in
 - **Logout: done.** Revokes the token on the backend
   (`POST /api/web/auth/logout`), clears the auth cookies and cached data, and
   goes to the home page.
-- **Next phase:** dynamic onboarding API, "Resend code".
+- **Dynamic onboarding: done.** Mandatory after login until saved: name
+  (edit/profile) → 8 API-driven steps → location or state → save → complete
+  screen from the save response. Custom allergies included.
+- **Header name after onboarding: done.** The name step saves through
+  `/api/auth/profile`, which also rewrites the customer cookie.
+- **Next phase:** "Resend code", referral API.
 - **Razorpay Pro subscription:** built (see `Pro_Subscription_Payment_flow.md`);
   now uses the real login instead of the dev token.
 
 ---
 
 ## 2026-12-28
+
+### Fixed: header name after the onboarding name step
+- New route `/api/auth/profile` (POST): checks the name (2–60 characters,
+  spaces collapsed), calls `POST customer/edit/profile` (JSON) with the
+  Bearer token from the httpOnly cookie, then rewrites the `factscan_customer`
+  cookie with the new name, so the header keeps it after a reload. If that
+  cookie is missing, only the backend is updated (the cookie is rebuilt at the
+  next login).
+- `useOnboarding.saveName` now calls that route and updates the cached
+  session, so the header changes immediately.
+- The proxy refuses `customer/edit/profile`, so the name and the cookie always
+  change together.
+- Name limits moved to `src/lib/auth/validation.ts`
+  (`PROFILE_NAME_MIN_LENGTH` / `MAX_LENGTH`, `normalizeProfileName`), shared by
+  the name step and the route; new `setSessionCustomerCookie` in
+  `src/lib/auth/server.ts`; type `UpdateProfileResult`.
+- Removed the "Header name not refreshed" item from the `AGENTS.md` shortcuts.
+
+### Verified (header name)
+- `tsc` passes; eslint clean on the changed files.
+- curl: `/api/auth/profile` returns 401 without login, 422 for a too-short
+  name, passes the backend's 401 `{ forceLogout: true }` through without
+  setting a cookie; the proxy refuses the edit-profile path (404).
+- Browser test (mocked responses): the header shows the new name right after
+  the name step; the other 24 onboarding checks still pass.
+- Not yet tested: a successful real backend reply (that the rewritten cookie
+  keeps the name after a reload with a real login).
+
+### Added: dynamic onboarding (personalisation API)
+- **Step data** from `GET customer/personalisation/onboardinginfo`: titles,
+  descriptions, options, images, colours and min / max for gender, age,
+  height, weight, activity, health conditions / goals, diet, allergies and
+  state. Types in `src/types/onboarding.ts`; calls in
+  `src/services/onboarding.service.ts`; hook `useOnboarding`.
+- **Flow** (`src/components/auth/OnboardingFlow.tsx`, rendered by
+  `LoginModal`): name → gender → age → height → weight → activity → health
+  priority → diet → allergies → location → save → complete → referral.
+- **Name:** `POST customer/edit/profile` `{ name }` (JSON) on Submit;
+  pre-filled with the current name and shown every time onboarding starts.
+- **Age / DOB:** one is required; typing a birthdate (`DD/MM/YYYY`) sets and
+  shows the age. `dob` is sent only when entered, as `DD/MM/YYYY`.
+- **Height / weight:** limits from the API's `cm` / `kg` options; height is
+  always sent in cm (FT is only a display of the same value).
+- **Activity:** required. **Health:** optional; options follow the API's
+  `incompatible` lists (with today's data: one choice in total); sent as id
+  strings, `""` when skipped. **Diet:** required; `sub_diet` is not sent.
+- **Allergies:** `GET customer/allergies` (starts with the `selected` ones);
+  "Other" opens "Write Other Allergies" (chips; a typed name that matches a
+  listed allergen selects it instead). Saved with `POST customer/allergies`
+  `{ SelectedAllergyIDs, NewAllergyNames }`, always sent (empty lists clear
+  the old selection).
+- **Location:** after Finish, the location popup. Allowed → `latitude` /
+  `longitude` (6 decimals), no state. Denied / failed → new "Select Your
+  State" step (searchable dropdown, required), sends the state label, no
+  coordinates. `location` is never sent.
+- **Save:** `POST customer/personalisation/save` (JSON, `action: "create"`)
+  through the new `/api/onboarding/save` route, which validates the body and
+  removes the onboarding cookie on success. The proxy refuses that path.
+  On failure: toast, the user stays on the step with a "Retry" button; a
+  retry with unchanged allergies does not call the allergies API again.
+- **Complete screen** built only from the save response (title,
+  description, `nutrition_summary`, `health_profile_disclaimer`); the local
+  nutrition calculation was removed.
+- **Mandatory onboarding:** `factscan_onboarding_pending` httpOnly cookie
+  (set at verify, cleared by the save route and by logout);
+  `/api/auth/session` returns `onboardingCompleted`. The Header reopens the
+  modal on the onboarding steps on every page / reload while it is `false`.
+  During onboarding there is no close button, backdrop click or Escape; the
+  only way out is "Log out" (top right of every step). A 401 /
+  `forceLogout` during onboarding logs out and closes the modal.
+- Checkout started before login resumes only after onboarding is finished.
+- New components: `OnboardingFlow`, `SignupStateStep`, `CustomAllergyPopup`,
+  `OnboardingExitButton`, `RemoteIcon` (hides backend images that fail to
+  load). Helpers in `src/lib/onboarding/` (DOB, health selection, states,
+  payload validation).
+
+### Modified
+- All step components take their texts / options from the API; progress bar
+  is 8 steps (allergies now shows it too).
+- `LoginModal`: static onboarding state removed; new `forceOnboarding` prop.
+- `AGENTS.md` shortcuts: removed "Onboarding is UI-only"; added header name
+  refresh, onboarding cookie, static referral popup, gender emoji.
+
+### Verified (onboarding)
+- `tsc` passes; eslint clean on the changed files apart from the existing
+  `setMounted` error in `LoginModal` and `<img>` warnings.
+- curl against the dev server: `/api/onboarding/save` returns 401 without
+  login, 422 for invalid bodies (missing fields, both coordinates and state,
+  DOB not matching age), passes the backend's 401 `{ forceLogout: true }`
+  through without clearing the cookie; the proxy refuses the save path
+  (404); the session reports `onboardingCompleted: false` with the cookie;
+  logout clears all three cookies.
+- Browser test (Playwright, backend responses mocked with the sample data,
+  24 checks): onboarding opens on page load and after reload; cannot be
+  closed; name / allergies / save payloads exactly as specified for both
+  "location allowed" and "denied → state" paths; incompatible health options;
+  DOB → age; failed save → Retry without re-sending allergies; complete
+  screen; modal closes after the referral popup and does not reopen; no
+  onboarding without the pending cookie.
+- Not yet tested against the real backend (the real save, allergies and
+  edit-profile endpoints, real image URLs) or with a real logged-in number.
+
+### Modified: consent checkboxes
+- `SignupConsentStep`: the checkboxes in the consent dialog no longer show an
+  icon next to the label. The checkbox `icon` from the API is ignored there;
+  the main icon and the card icons are unchanged.
+- `SignupConsentStep`: removed the hint under the checkboxes ("Please tick all
+  the boxes above to continue." / "Thank you. You can continue now."). The
+  Continue button still stays disabled until every required box is ticked.
+- Consent accordion: only one item is open at a time, and the first item is
+  open when the dialog appears. Opening another item closes the previous one;
+  clicking the open item closes it. `LoginModal` now keeps one open key
+  (`openConsentKey`) instead of a map; `SignupConsentStep` takes
+  `expandedKey` instead of `expandedKeys`.
+- Consent accordion opens and closes smoothly (300 ms ease-in-out height and
+  fade, via `grid-template-rows` 0fr ↔ 1fr; the chevron rotates in step).
+  Panels stay in the DOM and closed ones are `inert`; no animation when the
+  user prefers reduced motion.
+- Verified: `tsc` passes; eslint clean apart from an existing error in
+  `LoginModal` (`setMounted` called inside the open/close effect, already in
+  the code before this change). Not checked in the browser.
 
 ### Added: backend logout
 - `/api/auth/logout` now calls `POST /api/web/auth/logout` with the Bearer

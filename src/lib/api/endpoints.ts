@@ -16,6 +16,14 @@ export const API_ENDPOINTS = {
     /** Called only by this site's `/api/auth/logout` route (it also clears the cookies). */
     logout: `${WEB_API}/auth/logout`,
   },
+  onboarding: {
+    info: `${WEB_API}/customer/personalisation/onboardinginfo`,
+    /** Called only by this site's `/api/onboarding/save` route (it also updates the onboarding cookie). */
+    save: `${WEB_API}/customer/personalisation/save`,
+    allergies: `${WEB_API}/customer/allergies`,
+    /** Called only by this site's `/api/auth/profile` route (it also updates the customer cookie). */
+    editProfile: `${WEB_API}/customer/edit/profile`,
+  },
   subscription: {
     plans: `${WEB_API}/subscription/plans`,
     proContent: `${WEB_API}/subscription/pro-content`,
@@ -38,6 +46,10 @@ export const APP_API_ROUTES = {
     session: "/api/auth/session",
     verifyOtp: "/api/auth/verify-otp",
     logout: "/api/auth/logout",
+    profile: "/api/auth/profile",
+  },
+  onboarding: {
+    save: "/api/onboarding/save",
   },
 } as const;
 
@@ -45,9 +57,13 @@ export const APP_API_ROUTES = {
  * Backend paths the proxy refuses because they must go through this site's
  * `/api/auth/*` routes, which manage the httpOnly cookies: verify-otp returns
  * the token (it must never reach browser JavaScript), and logout must clear
- * the cookies together with revoking the token. Without leading slash.
+ * the cookies together with revoking the token, and the personalisation save
+ * must clear the "onboarding pending" cookie, and edit-profile must update the
+ * customer cookie. Without leading slash.
  */
 export const PROXY_BLOCKED_PATHS: readonly string[] = [
   API_ENDPOINTS.auth.verifyOtp,
   API_ENDPOINTS.auth.logout,
+  API_ENDPOINTS.onboarding.save,
+  API_ENDPOINTS.onboarding.editProfile,
 ].map((path) => path.replace(/^\//, ""));

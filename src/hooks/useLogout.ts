@@ -15,6 +15,7 @@ import type { AuthSession } from "@/types/auth";
 const LOGGED_OUT_SESSION: AuthSession = {
   isAuthenticated: false,
   customer: null,
+  onboardingCompleted: true,
 };
 
 const SESSION_QUERY_HASH = JSON.stringify(queryKeys.auth.session());

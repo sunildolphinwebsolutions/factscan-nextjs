@@ -147,6 +147,7 @@ export function useOtpLogin() {
         const session: AuthSession = {
           isAuthenticated: true,
           customer: result.customer,
+          onboardingCompleted: result.onboarding_completed,
         };
         queryClient.setQueryData(queryKeys.auth.session(), session);
         // Pages may show different data once logged in.

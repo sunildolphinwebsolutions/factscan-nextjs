@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     };
 
     const response = apiSuccess(result, "Logged in successfully.");
-    setAuthCookies(response, token, sessionCustomer);
+    setAuthCookies(response, token, sessionCustomer, result.onboarding_completed);
     return response;
   } catch (error) {
     return apiFailureFromError(normalizeApiError(error));

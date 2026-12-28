@@ -1,49 +1,37 @@
 "use client";
 
 import React from "react";
+import type { DietStepInfo } from "@/types/onboarding";
+import RemoteIcon from "./RemoteIcon";
+import OnboardingExitButton from "./OnboardingExitButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
-export type DietPreference = "vegetarian" | "non-vegetarian";
-
-interface DietOptionConfig {
-  value: DietPreference;
-  label: string;
-  icon: string;
-}
-
-const DIET_OPTIONS: DietOptionConfig[] = [
-  {
-    value: "vegetarian",
-    label: "Vegetarian",
-    icon: "/icons/diet-allergens/vegetarian.png",
-  },
-  {
-    value: "non-vegetarian",
-    label: "Non-Vegetarian",
-    icon: "/icons/diet-allergens/non-vegetarian.png",
-  },
-];
-
 interface SignupDietStepProps {
-  dietPreference: DietPreference | null;
-  onChangeDietPreference: (value: DietPreference) => void;
+  info: DietStepInfo;
+  /** Selected option `key` (sent as `diet`), e.g. `vg`. */
+  diet: string | null;
+  onChangeDiet: (key: string) => void;
   onBack: () => void;
   onNext: () => void;
-  onClose: () => void;
+  /** Logs out (onboarding is mandatory, so there is no close button). */
+  onExit?: () => void;
+  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
 
 export default function SignupDietStep({
-  dietPreference,
-  onChangeDietPreference,
+  info,
+  diet,
+  onChangeDiet,
   onBack,
   onNext,
-  onClose,
+  onExit,
+  isExiting = false,
   currentStep = 7,
-  totalSteps = 7,
+  totalSteps = 8,
 }: SignupDietStepProps) {
-  const canProceed = dietPreference !== null;
+  const canProceed = diet !== null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +45,7 @@ export default function SignupDietStep({
       noValidate
       className="relative flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 min-[400px]:pt-5 min-[400px]:pb-7 sm:px-8 sm:pt-6 sm:pb-8 [@media(max-height:560px)]:pt-3.5 [@media(max-height:560px)]:pb-4"
     >
-      {/* Header: Progress Bar + Aligned Close Button */}
+      {/* Header: Progress Bar + Log out */}
       <div className="flex items-center justify-between gap-2">
         <span className="h-8 w-8 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -66,35 +54,16 @@ export default function SignupDietStep({
             totalSteps={totalSteps}
           />
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close signup modal"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#4B5563] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
-        >
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
+        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
       </div>
 
       {/* Heading & Subtitle */}
       <div className="mt-3 text-center sm:mt-4 [@media(max-height:560px)]:mt-2">
         <h2 className="text-balance text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[23px] sm:text-[26px]">
-          What&apos;s Your Diet Preference?
+          {info.title}
         </h2>
         <p className="mt-1.5 text-[12.5px] leading-[1.4] font-medium text-[#374151] min-[400px]:text-[13.5px] sm:text-[14.5px]">
-          We&apos;ll recommend foods that match the way you eat.
+          {info.description}
         </p>
       </div>
 
@@ -104,15 +73,15 @@ export default function SignupDietStep({
         aria-label="Select your diet preference"
         className="mt-5 flex flex-col gap-3 sm:mt-6 sm:gap-3.5"
       >
-        {DIET_OPTIONS.map((option) => {
-          const isSelected = dietPreference === option.value;
+        {info.options.map((option) => {
+          const isSelected = diet === option.key;
           return (
             <button
-              key={option.value}
+              key={option.key}
               type="button"
               role="radio"
               aria-checked={isSelected}
-              onClick={() => onChangeDietPreference(option.value)}
+              onClick={() => onChangeDiet(option.key)}
               className={`group flex min-h-[60px] w-full cursor-pointer items-center justify-between gap-3 rounded-[16px] border-[1.5px] px-4 py-3.5 text-left transition duration-200 focus-visible:ring-3 focus-visible:ring-[#006B2E]/25 focus-visible:outline-none active:scale-[0.99] min-[400px]:min-h-[64px] min-[400px]:rounded-[18px] min-[400px]:px-5 sm:min-h-[68px] ${
                 isSelected
                   ? "border-[#006B2E] bg-[#F2FBF5] shadow-[0_6px_18px_rgba(0,107,46,0.1)]"
@@ -120,12 +89,7 @@ export default function SignupDietStep({
               }`}
             >
               <span className="flex min-w-0 items-center gap-3 min-[400px]:gap-3.5">
-                <img
-                  src={option.icon}
-                  alt=""
-                  aria-hidden="true"
-                  className="h-6 w-6 shrink-0 object-contain transition-transform duration-200 select-none group-hover:scale-110 sm:h-7 sm:w-7"
-                />
+                <RemoteIcon src={option.image} className="h-6 w-6 shrink-0 object-contain transition-transform duration-200 select-none group-hover:scale-110 sm:h-7 sm:w-7" />
                 <span
                   className={`truncate text-[14.5px] font-extrabold tracking-tight transition-colors min-[400px]:text-[15.5px] sm:text-[16.5px] ${
                     isSelected ? "text-[#006B2E]" : "text-[#111827]"

@@ -1,37 +1,40 @@
 "use client";
 
 import React from "react";
+import type { GenderStepInfo } from "@/types/onboarding";
+import OnboardingExitButton from "./OnboardingExitButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
-export type GenderOption = "male" | "female";
+/** Local artwork per gender key (the API sends no images for gender). */
+const GENDER_EMOJI: Record<string, string> = {
+  male: "🙋‍♂️",
+  female: "🙋‍♀️",
+};
 
 interface SignupGenderStepProps {
-  gender: GenderOption | null;
-  onChangeGender: (value: GenderOption) => void;
+  info: GenderStepInfo;
+  /** Selected option `key` from the API, e.g. `male`. */
+  gender: string | null;
+  onChangeGender: (value: string) => void;
   onBack: () => void;
   onNext: () => void;
-  onClose: () => void;
+  /** Logs out (onboarding is mandatory, so there is no close button). */
+  onExit?: () => void;
+  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
 
-const GENDER_OPTIONS: Array<{
-  value: GenderOption;
-  label: string;
-  emoji: string;
-}> = [
-  { value: "male", label: "Male", emoji: "🙋‍♂️" },
-  { value: "female", label: "Female", emoji: "🙋‍♀️" },
-];
-
 export default function SignupGenderStep({
+  info,
   gender,
   onChangeGender,
   onBack,
   onNext,
-  onClose,
+  onExit,
+  isExiting = false,
   currentStep = 1,
-  totalSteps = 7,
+  totalSteps = 8,
 }: SignupGenderStepProps) {
   const canProceed = gender !== null;
 
@@ -47,7 +50,7 @@ export default function SignupGenderStep({
       noValidate
       className="relative flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 min-[400px]:pt-5 min-[400px]:pb-7 sm:px-8 sm:pt-6 sm:pb-8 [@media(max-height:560px)]:pt-3.5 [@media(max-height:560px)]:pb-4"
     >
-      {/* Header: Progress Bar + Aligned Close Button */}
+      {/* Header: Progress Bar + Log out */}
       <div className="flex items-center justify-between gap-2">
         <span className="h-8 w-8 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -56,36 +59,16 @@ export default function SignupGenderStep({
             totalSteps={totalSteps}
           />
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close signup modal"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#4B5563] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
-        >
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
+        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
       </div>
 
       {/* Heading & Subtitle */}
       <div className="mt-3 text-center sm:mt-4 [@media(max-height:560px)]:mt-2">
         <h2 className="text-balance text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[23px] sm:text-[26px]">
-          Let&apos;s Personalise Your Experience
+          {info.title}
         </h2>
         <p className="mx-auto mt-2 max-w-[36ch] text-[12.5px] leading-[1.45] font-medium text-[#374151] min-[400px]:text-[13.5px] sm:text-[14.5px]">
-          Every body has unique nutrition needs. Let&apos;s begin with your
-          gender.
+          {info.description}
         </p>
       </div>
 
@@ -95,15 +78,16 @@ export default function SignupGenderStep({
         aria-label="Select your gender"
         className="mt-5 grid grid-cols-2 gap-2.5 min-[400px]:gap-3.5 sm:mt-6 sm:gap-4"
       >
-        {GENDER_OPTIONS.map((option) => {
-          const isSelected = gender === option.value;
+        {info.options.map((option) => {
+          const isSelected = gender === option.key;
+          const emoji = GENDER_EMOJI[option.key];
           return (
             <button
-              key={option.value}
+              key={option.key}
               type="button"
               role="radio"
               aria-checked={isSelected}
-              onClick={() => onChangeGender(option.value)}
+              onClick={() => onChangeGender(option.key)}
               className={`group flex cursor-pointer flex-col items-center justify-center rounded-[18px] border-[1.5px] px-3 py-4 text-center transition duration-200 focus-visible:ring-3 focus-visible:ring-[#006B2E]/25 focus-visible:outline-none active:scale-[0.98] min-[400px]:rounded-[20px] min-[400px]:py-5 sm:rounded-[22px] sm:py-6 ${
                 isSelected
                   ? "border-[#006B2E] bg-[#F2FBF5] shadow-[0_8px_20px_rgba(0,107,46,0.12)]"
@@ -117,12 +101,14 @@ export default function SignupGenderStep({
               >
                 {option.label}
               </span>
+              {emoji && (
               <span
                 className="mt-2.5 text-[48px] leading-none transition-transform duration-200 select-none group-hover:scale-105 min-[400px]:mt-3 min-[400px]:text-[58px] sm:text-[66px]"
                 aria-hidden="true"
               >
-                {option.emoji}
+                {emoji}
               </span>
+              )}
             </button>
           );
         })}

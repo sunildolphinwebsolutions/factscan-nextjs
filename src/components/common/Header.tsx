@@ -198,7 +198,7 @@ export default function Header() {
   const inlineSearchRef = useRef<HTMLInputElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
-  const { isAuthenticated, customer } = useAuthSession();
+  const { isAuthenticated, customer, onboardingCompleted } = useAuthSession();
   const { logout, isLoggingOut } = useLogout();
   const authModalOpen = useAuthModalStore((s) => s.isOpen);
   const authMode = useAuthModalStore((s) => s.mode);
@@ -308,6 +308,13 @@ export default function Header() {
   };
 
   const isLoggedIn = mounted && isAuthenticated;
+
+  // Onboarding is mandatory: while a logged-in customer has not finished it,
+  // keep the modal open on the onboarding steps, on every page and reload.
+  const mustOnboard = isLoggedIn && !onboardingCompleted;
+  useEffect(() => {
+    if (mustOnboard && !authModalOpen) openAuthModalStore("login");
+  }, [mustOnboard, authModalOpen, openAuthModalStore]);
   const mobileLabel = customer ? formatMobileForDisplay(customer.mobile) : "";
   const displayName = customer?.name || mobileLabel || "My account";
 
@@ -669,6 +676,7 @@ export default function Header() {
         onClose={closeAuthModal}
         mode={authMode}
         onAuthenticated={onAuthenticated ?? undefined}
+        forceOnboarding={mustOnboard}
       />
     </>
   );

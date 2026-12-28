@@ -36,7 +36,8 @@ function ConsentIcon({ name, size = 17 }: { name: string; size?: number }) {
 
 interface SignupConsentStepProps {
   settings: ConsentSettings;
-  expandedKeys: Readonly<Record<string, boolean>>;
+  /** Key of the one open consent item (accordion), or `null` when all are closed. */
+  expandedKey: string | null;
   onToggleExpand: (key: string) => void;
   checks: ConsentChecks;
   onChangeCheck: (key: string, checked: boolean) => void;
@@ -50,7 +51,7 @@ interface SignupConsentStepProps {
 
 export default function SignupConsentStep({
   settings,
-  expandedKeys,
+  expandedKey,
   onToggleExpand,
   checks,
   onChangeCheck,
@@ -61,9 +62,6 @@ export default function SignupConsentStep({
   onContinue,
 }: SignupConsentStepProps) {
   const isContinueEnabled = canContinue && !isSubmitting;
-  const hasRequiredChecks = settings.additionalConsents.some(
-    (item) => item.required
-  );
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -107,7 +105,7 @@ export default function SignupConsentStep({
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-2 min-[400px]:px-6 sm:px-7 [scrollbar-gutter:stable] [@media(max-height:600px)]:flex-none [@media(max-height:600px)]:overflow-visible">
         <div className="flex flex-col gap-2.5 sm:gap-3">
           {settings.consents.map((item) => {
-            const isExpanded = Boolean(expandedKeys[item.key]);
+            const isExpanded = expandedKey === item.key;
             const panelId = `consent-panel-${item.key}`;
             const triggerId = `consent-trigger-${item.key}`;
 
@@ -137,33 +135,42 @@ export default function SignupConsentStep({
                     size={17}
                     strokeWidth={2.2}
                     aria-hidden="true"
-                    className={`shrink-0 text-[#111827] transition-transform duration-200 ${
+                    className={`shrink-0 text-[#111827] transition-transform duration-300 ease-in-out motion-reduce:transition-none ${
                       isExpanded ? "rotate-180" : ""
                     }`}
                   />
                 </button>
 
-                {isExpanded && (
-                  <div
-                    id={panelId}
-                    role="region"
-                    aria-labelledby={triggerId}
-                    className="border-t border-[#EBF0ED] px-3 pt-2.5 pb-3.5 min-[400px]:pl-[58px] min-[400px]:pr-4 sm:pl-[64px] sm:pb-4"
-                  >
-                    {item.subtitle && (
-                      <p className="text-[12px] leading-[1.5] text-[#374151] min-[400px]:text-[13px] sm:text-[13.5px]">
-                        {item.subtitle}
-                      </p>
-                    )}
-                    {item.dataIncludes.length > 0 && (
-                      <ul className="mt-2.5 space-y-1 pl-2 text-[12px] leading-[1.45] font-medium text-[#111827] min-[400px]:text-[13px] sm:mt-3 sm:space-y-1.5 sm:text-[13.5px]">
-                        {item.dataIncludes.map((entry) => (
-                          <li key={entry}>{entry}</li>
-                        ))}
-                      </ul>
-                    )}
+                {/* Always rendered so the height can animate (grid rows 0fr <-> 1fr);
+                    `inert` keeps the closed panel out of tab order and screen readers. */}
+                <div
+                  id={panelId}
+                  role="region"
+                  aria-labelledby={triggerId}
+                  inert={!isExpanded}
+                  className={`grid transition-[grid-template-rows,opacity] duration-300 ease-in-out motion-reduce:transition-none ${
+                    isExpanded
+                      ? "grid-rows-[1fr] opacity-100"
+                      : "grid-rows-[0fr] opacity-0"
+                  }`}
+                >
+                  <div className="min-h-0 overflow-hidden">
+                    <div className="border-t border-[#EBF0ED] px-3 pt-2.5 pb-3.5 min-[400px]:pl-[58px] min-[400px]:pr-4 sm:pl-[64px] sm:pb-4">
+                      {item.subtitle && (
+                        <p className="text-[12px] leading-[1.5] text-[#374151] min-[400px]:text-[13px] sm:text-[13.5px]">
+                          {item.subtitle}
+                        </p>
+                      )}
+                      {item.dataIncludes.length > 0 && (
+                        <ul className="mt-2.5 space-y-1 pl-2 text-[12px] leading-[1.45] font-medium text-[#111827] min-[400px]:text-[13px] sm:mt-3 sm:space-y-1.5 sm:text-[13.5px]">
+                          {item.dataIncludes.map((entry) => (
+                            <li key={entry}>{entry}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
@@ -187,23 +194,10 @@ export default function SignupConsentStep({
                 onChange={(e) => onChangeCheck(item.key, e.target.checked)}
                 className="mt-[2px] h-4 w-4 shrink-0 cursor-pointer rounded-[4px] border-[#CBD5D0] accent-[#006B2E] focus-visible:ring-2 focus-visible:ring-[#006B2E]/40 disabled:cursor-not-allowed min-[400px]:h-[17px] min-[400px]:w-[17px]"
               />
-              {item.icon && (
-                <span className="mt-[1px] shrink-0 text-[#006B2E]">
-                  <ConsentIcon name={item.icon} size={16} />
-                </span>
-              )}
               <span>{item.label}</span>
             </label>
           ))}
         </div>
-
-        {hasRequiredChecks && (
-          <p className="mt-2.5 text-center text-[11px] font-medium text-[#4B5563] min-[400px]:mt-3 min-[400px]:text-[12px]">
-            {canContinue
-              ? "Thank you. You can continue now."
-              : "Please tick all the boxes above to continue."}
-          </p>
-        )}
 
         <div className="mt-3 flex items-center gap-2.5 min-[400px]:mt-3.5 min-[400px]:gap-3 sm:mt-4">
           <button

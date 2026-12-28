@@ -7,45 +7,24 @@ import { useOtpLogin } from "@/hooks/useOtpLogin";
 import type { AuthModalMode } from "@/store/useAuthModalStore";
 import { OTP_LENGTH } from "@/types/auth";
 import SignupConsentStep from "./auth/SignupConsentStep";
-import SignupNameStep from "./auth/SignupNameStep";
-import SignupGenderStep, { GenderOption } from "./auth/SignupGenderStep";
-import SignupAgeStep from "./auth/SignupAgeStep";
-import SignupHeightStep, { HeightUnit } from "./auth/SignupHeightStep";
-import SignupWeightStep from "./auth/SignupWeightStep";
-import SignupActivityStep, { ActivityLevel } from "./auth/SignupActivityStep";
-import SignupHealthPriorityStep, {
-  HealthPriorityOption,
-} from "./auth/SignupHealthPriorityStep";
-import SignupDietStep, { DietPreference } from "./auth/SignupDietStep";
-import SignupAllergiesStep, {
-  FoodAllergyOption,
-} from "./auth/SignupAllergiesStep";
-import LocationPermissionPopup from "./auth/LocationPermissionPopup";
-import SignupCompleteStep from "./auth/SignupCompleteStep";
-import ReferralCodePopup from "./auth/ReferralCodePopup";
+import OnboardingFlow, { type OnboardingStep } from "./auth/OnboardingFlow";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { useLogout } from "@/hooks/useLogout";
 
-export type AuthModalStep =
-  | "phone"
-  | "otp"
-  | "consent"
-  | "name"
-  | "gender"
-  | "age"
-  | "height"
-  | "weight"
-  | "activity"
-  | "health-priority"
-  | "diet"
-  | "allergies"
-  | "complete";
+export type AuthModalStep = "phone" | "otp" | "consent" | "onboarding";
 
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   /** Only changes the wording; the API decides login vs. signup. */
   mode?: AuthModalMode;
-  /** Runs when the modal closes after a successful login. */
+  /** Runs when the modal closes after a successful login (and onboarding). */
   onAuthenticated?: () => void;
+  /**
+   * The logged-in customer has not finished onboarding: the modal opens
+   * straight on the onboarding steps and cannot be closed (only logout).
+   */
+  forceOnboarding?: boolean;
 }
 
 const EMPTY_OTP = Array.from({ length: OTP_LENGTH }, () => "");
@@ -61,6 +40,7 @@ export default function LoginModal({
   onClose,
   mode = "login",
   onAuthenticated,
+  forceOnboarding = false,
 }: LoginModalProps) {
   const isSignup = mode === "signup";
   const [mounted, setMounted] = useState(false);
@@ -69,41 +49,64 @@ export default function LoginModal({
   const [phoneDigits, setPhoneDigits] = useState("");
   const [otp, setOtp] = useState<string[]>(EMPTY_OTP);
   const [resendSeconds, setResendSeconds] = useState(29);
-  const [expandedConsents, setExpandedConsents] = useState<
-    Record<string, boolean>
-  >({});
-  const [fullName, setFullName] = useState("");
-  const [gender, setGender] = useState<GenderOption | null>(null);
-  const [age, setAge] = useState(25);
-  const [dob, setDob] = useState("");
-  const [heightCm, setHeightCm] = useState(159);
-  const [heightUnit, setHeightUnit] = useState<HeightUnit>("cm");
-  const [weightKg, setWeightKg] = useState(59);
-  const [activityLevel, setActivityLevel] = useState<ActivityLevel | null>(
-    null
-  );
-  const [healthPriority, setHealthPriority] =
-    useState<HealthPriorityOption | null>(null);
-  const [dietPreference, setDietPreference] = useState<DietPreference | null>(
-    null
-  );
-  const [allergies, setAllergies] = useState<FoodAllergyOption[]>([]);
-  const [showLocationPopup, setShowLocationPopup] = useState(false);
-  const [showReferralPopup, setShowReferralPopup] = useState(false);
+  /**
+   * Consent accordion: only one item open at a time. `undefined` = the user has
+   * not toggled anything yet, so the first item is open by default.
+   */
+  const [openConsentKey, setOpenConsentKey] = useState<
+    string | null | undefined
+  >(undefined);
+  const [onboardingStep, setOnboardingStep] = useState<OnboardingStep>("name");
 
   const otpLogin = useOtpLogin();
   const { reset: resetOtpLogin, isRequestingOtp, isVerifying } = otpLogin;
+  const session = useAuthSession();
+  const { logout, isLoggingOut } = useLogout();
   /** Set once the OTP is verified (the auth cookie exists from then on). */
   const authenticatedRef = useRef(false);
 
-  // Closing after a successful login (even mid-onboarding) continues the
-  // action that opened the modal, e.g. checkout.
+  // Opened for a logged-in customer who still has to onboard (page load /
+  // reload): start on the onboarding steps instead of the phone form.
+  const activeStep: AuthModalStep =
+    forceOnboarding && step === "phone" ? "onboarding" : step;
+  /** Onboarding is mandatory: no close button, backdrop or Escape. */
+  const isLocked = activeStep === "onboarding";
+
+  // Closing after a successful login continues the action that opened the
+  // modal, e.g. checkout. Not possible during onboarding (see `isLocked`).
   const handleClose = () => {
-    if (isVerifying) return;
+    if (isVerifying || isLocked) return;
     const wasAuthenticated = authenticatedRef.current;
     onClose();
     if (wasAuthenticated) onAuthenticated?.();
   };
+
+  // Any move inside the flow pins the modal to onboarding, so it stays there
+  // (complete screen) after the save flips `forceOnboarding` to false.
+  const handleOnboardingStepChange = (next: OnboardingStep) => {
+    setStep("onboarding");
+    setOnboardingStep(next);
+  };
+
+  /** Onboarding saved and the complete screen left: close and continue. */
+  const handleOnboardingFinished = () => {
+    onClose();
+    onAuthenticated?.();
+  };
+
+  /** The only way out of the mandatory onboarding. Goes to the home page. */
+  const handleOnboardingExit = () => {
+    if (isLoggingOut) return;
+    logout(() => onClose());
+  };
+
+  // The session ended during onboarding (expired token, logout in another
+  // tab): there is nothing left to onboard, so close.
+  const sessionLost =
+    isOpen && isLocked && !session.isLoading && !session.isAuthenticated;
+  useEffect(() => {
+    if (sessionLost) onClose();
+  }, [sessionLost, onClose]);
 
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
@@ -122,22 +125,10 @@ export default function LoginModal({
         setMounted(false);
         setStep("phone");
         setOtp(EMPTY_OTP);
-        setExpandedConsents({});
+        setOpenConsentKey(undefined);
         resetOtpLogin();
         authenticatedRef.current = false;
-        setFullName("");
-        setGender(null);
-        setAge(25);
-        setDob("");
-        setHeightCm(159);
-        setHeightUnit("cm");
-        setWeightKg(59);
-        setActivityLevel(null);
-        setHealthPriority(null);
-        setDietPreference(null);
-        setAllergies([]);
-        setShowLocationPopup(false);
-        setShowReferralPopup(false);
+        setOnboardingStep("name");
       }, 450);
       return () => clearTimeout(timer);
     }
@@ -146,7 +137,7 @@ export default function LoginModal({
   // Focus input when modal opens or step changes
   useEffect(() => {
     if (!visible) return;
-    if (step !== "phone" && step !== "otp") return;
+    if (activeStep !== "phone" && activeStep !== "otp") return;
     const timer = setTimeout(() => {
       if (step === "phone") {
         phoneInputRef.current?.focus();
@@ -155,28 +146,21 @@ export default function LoginModal({
       }
     }, 120);
     return () => clearTimeout(timer);
-  }, [visible, step]);
+  }, [visible, step, activeStep]);
 
-  // Close on Escape (dismisses active overlay popup cleanly)
+  // Close on Escape (not during the mandatory onboarding)
   const handleCloseRef = useRef(handleClose);
   useEffect(() => {
     handleCloseRef.current = handleClose;
   });
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen || isLocked) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (showLocationPopup) {
-        setShowLocationPopup(false);
-      } else {
-        // Also covers the referral popup: skipping it finishes signup.
-        setShowReferralPopup(false);
-        handleCloseRef.current();
-      }
+      if (e.key === "Escape") handleCloseRef.current();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, showLocationPopup]);
+  }, [isOpen, isLocked]);
 
   // Lock body scroll while open
   useEffect(() => {
@@ -221,7 +205,7 @@ export default function LoginModal({
     if (!canSendOtp) return;
     const next = await otpLogin.start(phoneDigits);
     if (next === "consent") {
-      setExpandedConsents({});
+      setOpenConsentKey(undefined);
       setStep("consent");
     } else if (next === "otp") {
       goToOtpStep();
@@ -278,12 +262,18 @@ export default function LoginModal({
       onAuthenticated?.();
       return;
     }
-    // TEMPORARY (see AGENTS.md): UI-only onboarding until the dynamic onboarding API.
-    setStep("name");
+    setOnboardingStep("name");
+    setStep("onboarding");
   };
 
+  const expandedConsentKey =
+    openConsentKey === undefined
+      ? (otpLogin.consentSettings?.consents[0]?.key ?? null)
+      : openConsentKey;
+
+  // Opening an item closes the previously open one; clicking the open item closes it.
   const handleToggleConsent = (key: string) => {
-    setExpandedConsents((prev) => ({ ...prev, [key]: !prev[key] }));
+    setOpenConsentKey(expandedConsentKey === key ? null : key);
   };
 
   const handleConsentContinue = async () => {
@@ -293,116 +283,47 @@ export default function LoginModal({
     }
   };
 
-  const handleNameSubmit = () => {
-    const trimmed = fullName.trim();
-    if (trimmed.length < 2) return;
-    setStep("gender");
-  };
-
-  const handleGenderNext = () => {
-    if (!gender) return;
-    setStep("age");
-  };
-
-  const handleAgeNext = () => {
-    setStep("height");
-  };
-
-  const handleHeightNext = () => {
-    setStep("weight");
-  };
-
-  const handleWeightNext = () => {
-    setStep("activity");
-  };
-
-  const handleActivityNext = () => {
-    if (!activityLevel) return;
-    setStep("health-priority");
-  };
-
-  const handleHealthPriorityNext = () => {
-    setStep("diet");
-  };
-
-  const handleDietNext = () => {
-    if (!dietPreference) return;
-    setStep("allergies");
-  };
-
-  const handleToggleAllergy = (value: FoodAllergyOption) => {
-    setAllergies((prev) =>
-      prev.includes(value)
-        ? prev.filter((item) => item !== value)
-        : [...prev, value]
-    );
-  };
-
-  const handleAllergiesFinish = () => {
-    setShowLocationPopup(true);
-  };
-
-  const handleLocationSelect = () => {
-    setShowLocationPopup(false);
-    setStep("complete");
-  };
-
-  // TEMPORARY (see AGENTS.md): onboarding answers are not saved yet; the
-  // dynamic onboarding API comes in the next phase.
-  const finalizeSignup = () => {
-    setShowReferralPopup(false);
-    handleClose();
-  };
-
-  const handleCompleteStart = () => {
-    setShowReferralPopup(true);
-  };
-
   const formattedTimer = `0:${String(resendSeconds).padStart(2, "0")}`;
 
+  const WIDE_ONBOARDING_STEPS: readonly OnboardingStep[] = [
+    "gender",
+    "activity",
+    "health-priority",
+    "allergies",
+    "complete",
+  ];
+
   const modalMaxWidthClass =
-    step === "consent"
+    activeStep === "consent"
       ? "max-w-[460px] sm:max-w-[500px] md:max-w-[520px]"
-      : step === "gender" ||
-        step === "activity" ||
-        step === "health-priority" ||
-        step === "allergies" ||
-        step === "complete"
-        ? "max-w-[460px] sm:max-w-[520px] md:max-w-[540px]"
-        : step === "name" ||
-          step === "age" ||
-          step === "height" ||
-          step === "weight" ||
-          step === "diet"
-          ? "max-w-[446px] sm:max-w-[468px]"
-          : "max-w-[446px] sm:max-w-[456px]";
+      : activeStep === "onboarding"
+        ? WIDE_ONBOARDING_STEPS.includes(onboardingStep)
+          ? "max-w-[460px] sm:max-w-[520px] md:max-w-[540px]"
+          : "max-w-[446px] sm:max-w-[468px]"
+        : "max-w-[446px] sm:max-w-[456px]";
+
+  const ONBOARDING_ARIA_LABELS: Record<OnboardingStep, string> = {
+    name: "Enter your name",
+    gender: "Select your gender",
+    age: "Select your age",
+    height: "Select your height",
+    weight: "Select your weight",
+    activity: "Select your activity level",
+    "health-priority": "Select your current health priority",
+    diet: "Select your diet preference",
+    allergies: "Select your food allergies",
+    state: "Select your state",
+    complete: "Your health profile is all set",
+  };
 
   const dialogAriaLabel =
-    step === "consent"
+    activeStep === "consent"
       ? "Consent Required"
-      : step === "name"
-        ? "Enter your name"
-        : step === "gender"
-          ? "Select your gender"
-          : step === "age"
-            ? "Select your age"
-            : step === "height"
-              ? "Select your height"
-              : step === "weight"
-                ? "Select your weight"
-                : step === "activity"
-                  ? "Select your activity level"
-                  : step === "health-priority"
-                    ? "Select your current health priority"
-                    : step === "diet"
-                      ? "Select your diet preference"
-                      : step === "allergies"
-                        ? "Select your food allergies"
-                        : step === "complete"
-                          ? "Your health profile is all set"
-                          : isSignup
-                            ? "Create your FactsScan account"
-                            : "Log in to FactsScan";
+      : activeStep === "onboarding"
+        ? ONBOARDING_ARIA_LABELS[onboardingStep]
+        : isSignup
+          ? "Create your FactsScan account"
+          : "Log in to FactsScan";
 
   return (
     <div
@@ -416,6 +337,7 @@ export default function LoginModal({
       <div
         className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
         onClick={handleClose}
+        aria-hidden="true"
       />
 
       {/* Modal Card - zooms out from deep center of the screen */}
@@ -424,10 +346,10 @@ export default function LoginModal({
         className={`relative z-10 flex max-h-[94dvh] w-full origin-center flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_24px_60px_rgba(0,0,0,0.18)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:max-h-[90dvh] sm:rounded-[26px] ${modalMaxWidthClass} ${visible ? "scale-100 opacity-100" : "scale-[0.15] opacity-0"
           }`}
       >
-        {step === "consent" && otpLogin.consentSettings ? (
+        {activeStep === "consent" && otpLogin.consentSettings ? (
           <SignupConsentStep
             settings={otpLogin.consentSettings}
-            expandedKeys={expandedConsents}
+            expandedKey={expandedConsentKey}
             onToggleExpand={handleToggleConsent}
             checks={otpLogin.consentChecks}
             onChangeCheck={otpLogin.setConsentCheck}
@@ -437,126 +359,16 @@ export default function LoginModal({
             onClose={handleClose}
             onContinue={() => void handleConsentContinue()}
           />
-        ) : step === "name" ? (
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
-            <SignupNameStep
-              name={fullName}
-              onChangeName={setFullName}
-              onBack={() => setStep("consent")}
-              onSubmit={handleNameSubmit}
-              onClose={handleClose}
-              autoFocus={visible}
-            />
-          </div>
-        ) : step === "gender" ? (
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
-            <SignupGenderStep
-              gender={gender}
-              onChangeGender={setGender}
-              onBack={() => setStep("name")}
-              onNext={handleGenderNext}
-              onClose={handleClose}
-              currentStep={1}
-              totalSteps={7}
-            />
-          </div>
-        ) : step === "age" ? (
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
-            <SignupAgeStep
-              age={age}
-              dob={dob}
-              onChangeAge={setAge}
-              onChangeDob={setDob}
-              onBack={() => setStep("gender")}
-              onNext={handleAgeNext}
-              onClose={handleClose}
-              currentStep={2}
-              totalSteps={7}
-            />
-          </div>
-        ) : step === "height" ? (
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
-            <SignupHeightStep
-              heightCm={heightCm}
-              unit={heightUnit}
-              onChangeHeightCm={setHeightCm}
-              onChangeUnit={setHeightUnit}
-              onBack={() => setStep("age")}
-              onNext={handleHeightNext}
-              onClose={handleClose}
-              currentStep={3}
-              totalSteps={7}
-            />
-          </div>
-        ) : step === "weight" ? (
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
-            <SignupWeightStep
-              weightKg={weightKg}
-              onChangeWeightKg={setWeightKg}
-              onBack={() => setStep("height")}
-              onNext={handleWeightNext}
-              onClose={handleClose}
-              currentStep={4}
-              totalSteps={7}
-            />
-          </div>
-        ) : step === "activity" ? (
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
-            <SignupActivityStep
-              activityLevel={activityLevel}
-              onChangeActivityLevel={setActivityLevel}
-              onBack={() => setStep("weight")}
-              onNext={handleActivityNext}
-              onClose={handleClose}
-              currentStep={5}
-              totalSteps={7}
-            />
-          </div>
-        ) : step === "health-priority" ? (
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
-            <SignupHealthPriorityStep
-              healthPriority={healthPriority}
-              onChangeHealthPriority={setHealthPriority}
-              onBack={() => setStep("activity")}
-              onNext={handleHealthPriorityNext}
-              onClose={handleClose}
-              currentStep={6}
-              totalSteps={7}
-            />
-          </div>
-        ) : step === "diet" ? (
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
-            <SignupDietStep
-              dietPreference={dietPreference}
-              onChangeDietPreference={setDietPreference}
-              onBack={() => setStep("health-priority")}
-              onNext={handleDietNext}
-              onClose={handleClose}
-              currentStep={7}
-              totalSteps={7}
-            />
-          </div>
-        ) : step === "allergies" ? (
-          <SignupAllergiesStep
-            selectedAllergies={allergies}
-            onToggleAllergy={handleToggleAllergy}
-            onBack={() => setStep("diet")}
-            onFinish={handleAllergiesFinish}
-            onClose={handleClose}
+        ) : activeStep === "onboarding" ? (
+          <OnboardingFlow
+            step={onboardingStep}
+            onStepChange={handleOnboardingStepChange}
+            initialName={session.customer?.name ?? ""}
+            autoFocus={visible}
+            onFinished={handleOnboardingFinished}
+            onExit={handleOnboardingExit}
+            isExiting={isLoggingOut}
           />
-        ) : step === "complete" ? (
-          <div className="min-h-0 overflow-y-auto overscroll-contain">
-            <SignupCompleteStep
-              gender={gender}
-              age={age}
-              heightCm={heightCm}
-              weightKg={weightKg}
-              activityLevel={activityLevel}
-              healthPriority={healthPriority}
-              onStart={handleCompleteStart}
-              onClose={handleClose}
-            />
-          </div>
         ) : (
           <div className="relative z-10 min-h-0 overflow-y-auto overscroll-contain px-3.5 pt-3.5 pb-6 min-[400px]:px-5 min-[400px]:pt-4 min-[400px]:pb-7 sm:px-6 sm:pt-6 sm:pb-9">
             {step === "phone" ? (
@@ -956,7 +768,7 @@ export default function LoginModal({
         )}
 
         {/* Subtle bottom green wave pinned to card bottom on phone & otp steps */}
-        {(step === "phone" || step === "otp") && (
+        {(activeStep === "phone" || activeStep === "otp") && (
           <svg
             className="pointer-events-none absolute right-0 bottom-0 left-0 z-0 h-4 w-full min-[400px]:h-5 sm:h-7"
             viewBox="0 0 440 32"
@@ -971,21 +783,6 @@ export default function LoginModal({
         )}
       </div>
 
-      {/* Location Permission Overlay Popup (shown after Allergies Finish) */}
-      {showLocationPopup && (
-        <LocationPermissionPopup
-          onSelect={handleLocationSelect}
-          onDismiss={() => setShowLocationPopup(false)}
-        />
-      )}
-
-      {/* Referral Code Overlay Popup (shown after Health Profile Complete) */}
-      {showReferralPopup && (
-        <ReferralCodePopup
-          onSubmit={() => finalizeSignup()}
-          onSkip={() => finalizeSignup()}
-        />
-      )}
     </div>
   );
 }

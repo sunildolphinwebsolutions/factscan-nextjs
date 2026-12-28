@@ -2,30 +2,37 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import LemonIllustration from "./LemonIllustration";
+import type { MeasurementStepInfo } from "@/types/onboarding";
+import OnboardingExitButton from "./OnboardingExitButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
-const MIN_WEIGHT_KG = 30;
-const MAX_WEIGHT_KG = 200;
 const TICK_SPACING_PX = 10;
+/** Used only if the API sends no `kg` option. */
+const FALLBACK_KG_LIMITS = { min: 25, max: 250 } as const;
+
+/** The API's kg limits (the weight is always stored and sent in kg). */
+export function getWeightKgLimits(info: MeasurementStepInfo): {
+  min: number;
+  max: number;
+} {
+  const kg = info.options.find((option) => option.key === "kg");
+  return kg && kg.max > kg.min
+    ? { min: kg.min, max: kg.max }
+    : FALLBACK_KG_LIMITS;
+}
 
 interface SignupWeightStepProps {
+  info: MeasurementStepInfo;
   weightKg: number;
   onChangeWeightKg: (value: number) => void;
   onBack: () => void;
   onNext: () => void;
-  onClose: () => void;
+  /** Logs out (onboarding is mandatory, so there is no close button). */
+  onExit?: () => void;
+  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
-
-function clampWeight(value: number): number {
-  return Math.max(MIN_WEIGHT_KG, Math.min(MAX_WEIGHT_KG, Math.round(value)));
-}
-
-const ALL_WEIGHTS = Array.from(
-  { length: MAX_WEIGHT_KG - MIN_WEIGHT_KG + 1 },
-  (_, idx) => MIN_WEIGHT_KG + idx
-);
 
 function BalanceScaleIcon() {
   return (
@@ -85,14 +92,25 @@ function BalanceScaleIcon() {
 }
 
 export default function SignupWeightStep({
+  info,
   weightKg,
   onChangeWeightKg,
   onBack,
   onNext,
-  onClose,
+  onExit,
+  isExiting = false,
   currentStep = 4,
-  totalSteps = 7,
+  totalSteps = 8,
 }: SignupWeightStepProps) {
+  const { min: MIN_WEIGHT_KG, max: MAX_WEIGHT_KG } = getWeightKgLimits(info);
+  const clampWeight = (value: number) =>
+    Math.max(MIN_WEIGHT_KG, Math.min(MAX_WEIGHT_KG, Math.round(value)));
+  const ALL_WEIGHTS = Array.from(
+    { length: MAX_WEIGHT_KG - MIN_WEIGHT_KG + 1 },
+    (_, idx) => MIN_WEIGHT_KG + idx
+  );
+  const unitLabel =
+    info.options.find((option) => option.key === "kg")?.label ?? "Kg";
   const rulerRef = useRef<HTMLDivElement>(null);
   const weightRef = useRef(weightKg);
   const onChangeRef = useRef(onChangeWeightKg);
@@ -115,11 +133,14 @@ export default function SignupWeightStep({
       const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
       if (delta === 0) return;
       const step = delta > 0 ? 1 : -1;
-      onChangeRef.current(clampWeight(weightRef.current + step));
+      const next = Math.round(weightRef.current + step);
+      onChangeRef.current(
+        Math.max(MIN_WEIGHT_KG, Math.min(MAX_WEIGHT_KG, next))
+      );
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [MIN_WEIGHT_KG, MAX_WEIGHT_KG]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -184,7 +205,7 @@ export default function SignupWeightStep({
       noValidate
       className="relative flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 min-[400px]:pt-5 min-[400px]:pb-7 sm:px-8 sm:pt-6 sm:pb-8 [@media(max-height:580px)]:pt-3.5 [@media(max-height:580px)]:pb-4"
     >
-      {/* Header: Progress Bar + Aligned Close Button */}
+      {/* Header: Progress Bar + Log out */}
       <div className="flex items-center justify-between gap-2">
         <span className="h-8 w-8 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -193,35 +214,16 @@ export default function SignupWeightStep({
             totalSteps={totalSteps}
           />
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close signup modal"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#4B5563] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
-        >
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
+        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
       </div>
 
       {/* Heading & Subtitle */}
       <div className="mt-3 text-center sm:mt-4 [@media(max-height:580px)]:mt-2">
         <h2 className="text-balance text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[23px] sm:text-[26px]">
-          What&apos;s Your Current Weight?
+          {info.title}
         </h2>
         <p className="mt-1.5 text-[12.5px] leading-[1.4] font-medium text-[#374151] min-[400px]:text-[13.5px] sm:text-[14.5px]">
-          Your weight helps us estimate your daily nutrition needs.
+          {info.description}
         </p>
       </div>
 
@@ -323,7 +325,7 @@ export default function SignupWeightStep({
             {weightKg}
           </span>
           <span className="text-[13.5px] font-bold text-[#111827] sm:text-[15px]">
-            Kg
+            {unitLabel}
           </span>
         </div>
       </div>

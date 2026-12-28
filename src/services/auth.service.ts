@@ -30,6 +30,8 @@ export async function getAuthSession(signal?: AbortSignal): Promise<AuthSession>
   return {
     isAuthenticated: Boolean(session.isAuthenticated),
     customer: session.customer ?? null,
+    // Missing flag (older server response) = nothing to force.
+    onboardingCompleted: session.onboardingCompleted !== false,
   };
 }
 

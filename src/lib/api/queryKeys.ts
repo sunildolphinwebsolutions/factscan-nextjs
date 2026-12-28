@@ -6,6 +6,11 @@ export const queryKeys = {
     all: ["auth"] as const,
     session: () => [...queryKeys.auth.all, "session"] as const,
   },
+  onboarding: {
+    all: ["onboarding"] as const,
+    info: () => [...queryKeys.onboarding.all, "info"] as const,
+    allergies: () => [...queryKeys.onboarding.all, "allergies"] as const,
+  },
   subscription: {
     all: ["subscription"] as const,
     plans: () => [...queryKeys.subscription.all, "plans"] as const,

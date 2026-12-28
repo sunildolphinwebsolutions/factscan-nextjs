@@ -146,8 +146,19 @@ export interface VerifyOtpResult {
   customer: SessionCustomer;
 }
 
+/** What `/api/auth/profile` returns after saving the name. */
+export interface UpdateProfileResult {
+  /** The updated display customer, or `null` if the cookie was missing. */
+  customer: SessionCustomer | null;
+}
+
 /** `/api/auth/session` */
 export interface AuthSession {
   isAuthenticated: boolean;
   customer: SessionCustomer | null;
+  /**
+   * `false` while a logged-in customer still has to finish onboarding (the
+   * site then reopens it on every page). Always `true` when logged out.
+   */
+  onboardingCompleted: boolean;
 }
