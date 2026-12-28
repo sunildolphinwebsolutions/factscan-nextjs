@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ROUTES } from "@/lib/routes";
 import { useExploreStore } from "@/store/useExploreStore";
 import ProductCard from "./ProductCard";
@@ -14,7 +14,9 @@ import { ProductHighlightsTabs } from "./ProductHighlightsTabs";
 import { InfoIcon } from "./StoreIcons";
 import { canShowBuyLinks, getGradeMeta } from "./storeService";
 import { StoreProduct } from "./types";
+import { mapApiProductDetailToStoreProduct } from "./exploreStoreMappers";
 import {
+  useExploreStoreProductDetailQuery,
   useProductDetailQuery,
   useRelatedProductsQuery,
 } from "./useStoreQueries";
@@ -34,15 +36,19 @@ export default function ProductDetailPageClient({
   const [copiedShare, setCopiedShare] = useState(false);
   const [showScoreInfo, setShowScoreInfo] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [initialProduct.id]);
 
+  const { data: apiProductDetail, isLoading: isApiDetailLoading } =
+    useExploreStoreProductDetailQuery(initialProduct.id);
   const { data: queriedProduct } = useProductDetailQuery(
     initialProduct.id,
     initialProduct
   );
-  const product = queriedProduct ?? initialProduct;
+  const product = apiProductDetail
+    ? mapApiProductDetailToStoreProduct(apiProductDetail)
+    : (queriedProduct ?? initialProduct);
   const { data: betterAlternative } = useProductDetailQuery(
     product.betterAlternativeId ?? ""
   );
@@ -79,6 +85,26 @@ export default function ProductDetailPageClient({
   useEffect(() => {
     recordRecent(product.id);
   }, [product.id, recordRecent]);
+
+  if (!apiProductDetail && isApiDetailLoading) {
+    return (
+      <div className="min-h-screen bg-[#f4f6f5]">
+        <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <div className="lg:col-span-5">
+              <div className="aspect-square w-full animate-pulse rounded-3xl bg-white/80" />
+            </div>
+            <div className="space-y-4 lg:col-span-7">
+              <div className="h-6 w-32 animate-pulse rounded-full bg-white/80" />
+              <div className="h-10 w-3/4 animate-pulse rounded-xl bg-white/80" />
+              <div className="h-24 w-full animate-pulse rounded-2xl bg-white/80" />
+              <div className="h-40 w-full animate-pulse rounded-2xl bg-white/80" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleShare = async () => {
     const shareUrl = window.location.href;

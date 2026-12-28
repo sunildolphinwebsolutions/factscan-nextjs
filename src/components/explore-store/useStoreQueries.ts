@@ -1,6 +1,13 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { queryKeys } from "@/lib/api";
+import {
+  getExploreStoreData,
+  getExploreStoreProductDetail,
+  getFilteredExploreStoreProducts,
+} from "@/services/exploreStore.service";
+import type { ExploreStoreFilterParams } from "@/types/exploreStore";
 import {
   filterStoreProducts,
   getAllStoreProducts,
@@ -85,3 +92,32 @@ export function useRelatedProductsQuery(product: StoreProduct, limit = 4) {
   });
 }
 
+export function useExploreStoreQuery() {
+  return useQuery({
+    queryKey: queryKeys.exploreStore.index(),
+    queryFn: ({ signal }) => getExploreStoreData(signal),
+  });
+}
+
+
+export function useExploreStoreProductFilterQuery(
+  params?: ExploreStoreFilterParams
+) {
+  return useQuery({
+    queryKey: queryKeys.exploreStore.productFilter(
+      (params ?? {}) as Record<string, unknown>
+    ),
+    queryFn: ({ signal }) => getFilteredExploreStoreProducts(params, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useExploreStoreProductDetailQuery(
+  productId: string | number
+) {
+  return useQuery({
+    queryKey: queryKeys.exploreStore.productDetail(productId),
+    queryFn: ({ signal }) => getExploreStoreProductDetail(productId, signal),
+    enabled: Boolean(productId),
+  });
+}

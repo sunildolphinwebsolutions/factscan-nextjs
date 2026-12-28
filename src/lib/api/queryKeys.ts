@@ -21,4 +21,12 @@ export const queryKeys = {
     health: () => [...queryKeys.backend.all, "health"] as const,
     items: () => [...queryKeys.backend.all, "items"] as const,
   },
+  exploreStore: {
+    all: ["explore-store"] as const,
+    index: () => [...queryKeys.exploreStore.all, "index"] as const,
+    productFilter: (params: Record<string, unknown>) =>
+      [...queryKeys.exploreStore.all, "product-filter", params] as const,
+    productDetail: (productId: string | number) =>
+      [...queryKeys.exploreStore.all, "product-detail", String(productId)] as const,
+  },
 } as const;

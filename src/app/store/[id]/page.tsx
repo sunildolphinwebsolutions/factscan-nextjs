@@ -6,6 +6,7 @@ import {
   getAllStoreProducts,
   getProductById,
 } from "@/components/explore-store/storeService";
+import type { StoreProduct } from "@/components/explore-store/types";
 import { ROUTES } from "@/lib/routes";
 import { buildAbsoluteUrl, buildProductJsonLd } from "@/lib/seo";
 
@@ -71,20 +72,43 @@ export default async function StoreProductDetailPage({
   params,
 }: ProductPageProps) {
   const { id } = await params;
-  const product = getProductById(id);
+  const mockProduct = getProductById(id);
 
-  if (!product) {
-    notFound();
-  }
+  const product: StoreProduct =
+    mockProduct ??
+    ({
+      id,
+      name: "Loading product...",
+      brand: "",
+      category: "Snacks & Bars",
+      grade: "A",
+      score: 0,
+      images: [],
+      weight: "",
+      verdict: "",
+      warnings: [],
+      positives: [],
+      tags: [],
+      nutritionPer100g: {
+        energyKcal: 0,
+        proteinG: 0,
+        sugarG: 0,
+        fibreG: 0,
+        sodiumMg: 0,
+        satFatG: 0,
+      },
+    } as unknown as StoreProduct);
 
-  const productJsonLd = buildProductJsonLd(product);
+  const productJsonLd = mockProduct ? buildProductJsonLd(mockProduct) : null;
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
-      />
+      {productJsonLd ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+        />
+      ) : null}
       <Suspense fallback={<div className="min-h-screen bg-white" />}>
         <ProductDetailPageClient product={product} />
       </Suspense>
