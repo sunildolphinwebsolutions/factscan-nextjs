@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import type { ExploreStoreFilterCategoryNode } from "@/types/exploreStore";
 import { getCategoryCounts, getGradeMeta } from "./storeService";
 import {
   AllergenKey,
@@ -24,6 +25,9 @@ interface ProductFiltersSidebarProps {
   onClearAll: () => void;
   embedded?: boolean;
   onCloseMobile?: () => void;
+  apiCategories?: ExploreStoreFilterCategoryNode[];
+  selectedCategoryId?: number;
+  onSelectCategoryId?: (categoryId: number | undefined, level?: number) => void;
 }
 
 const GRADES: HealthGrade[] = ["A", "B", "C", "D", "E"];
@@ -68,8 +72,17 @@ export default function ProductFiltersSidebar({
   onClearAll,
   embedded = false,
   onCloseMobile,
+  apiCategories,
+  selectedCategoryId,
+  onSelectCategoryId,
 }: ProductFiltersSidebarProps) {
   const [showAllCats, setShowAllCats] = useState(false);
+  const [expandedCategoryIds, setExpandedCategoryIds] = useState<
+    Record<number, boolean>
+  >({});
+  const toggleCategoryExpand = (id: number) => {
+    setExpandedCategoryIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
   const [nutritionOpen, setNutritionOpen] = useState(true);
   const [allergensOpen, setAllergensOpen] = useState(true);
 
@@ -125,7 +138,10 @@ export default function ProductFiltersSidebar({
           </b>
           <button
             type="button"
-            onClick={onClearAll}
+            onClick={() => {
+              setExpandedCategoryIds({});
+              onClearAll();
+            }}
             className="cursor-pointer rounded-lg px-1.5 py-1 text-[0.84rem] font-extrabold text-[#007A37] transition hover:bg-[#E8F5EC]"
           >
             Clear all
@@ -138,12 +154,101 @@ export default function ProductFiltersSidebar({
         <h4 className="mb-2.5 flex items-center justify-between text-[0.92rem] font-extrabold text-[#14261B]">
           <span>Categories</span>
           <span className="min-w-[26px] rounded-full bg-[#E8F5EC] px-2.5 py-0.5 text-center text-[0.74rem] font-extrabold text-[#007A37]">
-            {categoryCounts.length}
+            {apiCategories && apiCategories.length > 0 && onSelectCategoryId
+              ? apiCategories.length
+              : categoryCounts.length}
           </span>
         </h4>
 
-        <div className="grid gap-0.5">
-          {visibleCategories.map((item) => {
+        <div className="grid min-w-0 gap-0.5">
+          {apiCategories && apiCategories.length > 0 && onSelectCategoryId
+            ? (() => {
+                const renderNode = (
+                  node: ExploreStoreFilterCategoryNode,
+                  depth = 0
+                ): React.ReactNode => {
+                  const isSelected = selectedCategoryId === node.value;
+                  const hasChildren = Boolean(
+                    node.children && node.children.length > 0
+                  );
+                  const isExpanded = Boolean(expandedCategoryIds[node.value]);
+
+                  return (
+                    <div key={node.value} className="min-w-0">
+                      <div
+                        style={{ paddingLeft: `${depth * 12}px` }}
+                        className={`flex min-h-[36px] min-w-0 items-center gap-1 rounded-xl pr-1.5 transition ${
+                          isSelected
+                            ? "bg-[#E8F5EC] text-[#0D5E33]"
+                            : "text-[#14261B] hover:bg-[#F3F8F5]"
+                        }`}
+                      >
+                        {hasChildren ? (
+                          <button
+                            type="button"
+                            onClick={() => toggleCategoryExpand(node.value)}
+                            aria-label={
+                              isExpanded
+                                ? `Collapse ${node.label}`
+                                : `Expand ${node.label}`
+                            }
+                            aria-expanded={isExpanded}
+                            className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-md text-[#4A5E52] hover:bg-[#E2ECE6]"
+                          >
+                            <svg
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="2.5"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              className={`h-3.5 w-3.5 transition-transform ${
+                                isExpanded ? "rotate-90" : ""
+                              }`}
+                            >
+                              <path d="m9 18 6-6-6-6" />
+                            </svg>
+                          </button>
+                        ) : (
+                          <span className="w-6 shrink-0" aria-hidden="true" />
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onSelectCategoryId(
+                              isSelected ? undefined : node.value,
+                              node.level
+                            );
+                            if (hasChildren) {
+                              toggleCategoryExpand(node.value);
+                            }
+                          }}
+                          className={`flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 py-1 text-left text-[0.85rem] ${
+                            isSelected ? "font-black" : "font-bold"
+                          }`}
+                        >
+                          <span className="truncate">{node.label}</span>
+                          <span className="shrink-0 rounded-full bg-[#F1F4F2] px-2 py-0.5 text-[0.7rem] font-extrabold text-[#4A5E52]">
+                            {node.product_count}
+                          </span>
+                        </button>
+                      </div>
+                      {hasChildren && isExpanded ? (
+                        <div className="grid min-w-0 gap-0.5">
+                          {node.children.map((child) =>
+                            renderNode(child, depth + 1)
+                          )}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                };
+                const visibleApiCategories = showAllCats
+                  ? apiCategories
+                  : apiCategories.slice(0, CATMAX);
+                return visibleApiCategories.map((cat) => renderNode(cat, 0));
+              })()
+            : visibleCategories.map((item) => {
             const isSelected = filters.category === item.category;
             return (
               <button
@@ -196,7 +301,9 @@ export default function ProductFiltersSidebar({
           })}
         </div>
 
-        {categoryCounts.length > CATMAX && (
+        {(apiCategories && apiCategories.length > 0 && onSelectCategoryId
+          ? apiCategories.length
+          : categoryCounts.length) > CATMAX && (
           <button
             type="button"
             onClick={() => setShowAllCats((prev) => !prev)}
@@ -205,7 +312,13 @@ export default function ProductFiltersSidebar({
             <span>
               {showAllCats
                 ? "Show less"
-                : `Show all (${categoryCounts.length})`}
+                : `Show all (${
+                    apiCategories &&
+                    apiCategories.length > 0 &&
+                    onSelectCategoryId
+                      ? apiCategories.length
+                      : categoryCounts.length
+                  })`}
             </span>
             <svg
               viewBox="0 0 24 24"

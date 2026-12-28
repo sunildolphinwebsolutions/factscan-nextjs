@@ -1,6 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type {
+  ExploreStoreFilterCategoryNode,
+  ExploreStorePagination,
+} from "@/types/exploreStore";
 import { STORE_FILTER_OPTIONS } from "./mockData";
 import ProductCard from "./ProductCard";
 import ProductFiltersSidebar, {
@@ -35,9 +39,43 @@ interface ProductCatalogSectionProps {
   onClearTag: () => void;
   onClearAll: () => void;
   onSelectProduct: (product: StoreProduct) => void;
+  apiCategories?: ExploreStoreFilterCategoryNode[];
+  selectedCategoryId?: number;
+  onSelectCategoryId?: (categoryId: number | undefined, level?: number) => void;
+  pagination?: ExploreStorePagination;
+  currentPage?: number;
+  onPageChange?: (page: number) => void;
 }
 
 const PAGE_SIZE = 12;
+
+function getPaginationItems(
+  current: number,
+  total: number
+): Array<number | "ellipsis"> {
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, idx) => idx + 1);
+  }
+
+  const items: Array<number | "ellipsis"> = [1];
+  const left = Math.max(2, current - 1);
+  const right = Math.min(total - 1, current + 1);
+
+  if (left > 2) {
+    items.push("ellipsis");
+  }
+
+  for (let i = left; i <= right; i++) {
+    items.push(i);
+  }
+
+  if (right < total - 1) {
+    items.push("ellipsis");
+  }
+
+  items.push(total);
+  return items;
+}
 
 export default function ProductCatalogSection({
   products,
@@ -54,6 +92,12 @@ export default function ProductCatalogSection({
   onClearTag,
   onClearAll,
   onSelectProduct,
+  apiCategories,
+  selectedCategoryId,
+  onSelectCategoryId,
+  pagination,
+  currentPage,
+  onPageChange,
 }: ProductCatalogSectionProps) {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -66,11 +110,26 @@ export default function ProductCatalogSection({
   const filterKey = `${filters.query}|${filters.tag}|${filters.category}|${filters.grades.join(",")}|${diet}|${sMin}|${sMax}|${nutrition.join(",")}|${allergens.join(",")}|${filters.sortBy}|${products.length}`;
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
 
-  const totalPages = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
-  const rawPage = pageState.key === filterKey ? pageState.page : 1;
+  const isServerPaginated = Boolean(pagination && onPageChange);
+  const totalPages = isServerPaginated
+    ? Math.max(1, pagination!.last_page)
+    : Math.max(1, Math.ceil(products.length / PAGE_SIZE));
+  const rawPage = isServerPaginated
+    ? (currentPage ?? pagination!.current_page ?? 1)
+    : pageState.key === filterKey
+      ? pageState.page
+      : 1;
   const safePage = Math.min(rawPage, totalPages);
+  const totalProductCount = isServerPaginated
+    ? pagination!.total
+    : products.length;
 
   const setPage = (updater: number | ((prev: number) => number)) => {
+    if (isServerPaginated && onPageChange) {
+      const next = typeof updater === "function" ? updater(safePage) : updater;
+      onPageChange(next);
+      return;
+    }
     setPageState((prev) => {
       const base = prev.key === filterKey ? prev.page : 1;
       const next = typeof updater === "function" ? updater(base) : updater;
@@ -98,11 +157,37 @@ export default function ProductCatalogSection({
   );
 
   const pagedProducts = useMemo(() => {
+    if (isServerPaginated) return products;
     const start = (safePage - 1) * PAGE_SIZE;
     return products.slice(start, start + PAGE_SIZE);
-  }, [products, safePage]);
+  }, [isServerPaginated, products, safePage]);
 
   const activeChips: { id: string; label: string; onRemove: () => void }[] = [];
+
+  if (selectedCategoryId !== undefined) {
+    const findCategoryLabel = (
+      nodes: ExploreStoreFilterCategoryNode[] | undefined,
+      targetId: number
+    ): string | undefined => {
+      if (!nodes) return undefined;
+      for (const node of nodes) {
+        if (node.value === targetId) return node.label;
+        if (node.children?.length) {
+          const found = findCategoryLabel(node.children, targetId);
+          if (found) return found;
+        }
+      }
+      return undefined;
+    };
+
+    const categoryLabel =
+      findCategoryLabel(apiCategories, selectedCategoryId) ?? "Category";
+    activeChips.push({
+      id: `cat-id-${selectedCategoryId}`,
+      label: categoryLabel,
+      onRemove: () => onSelectCategoryId?.(undefined, 1),
+    });
+  }
 
   if (filters.category !== "All") {
     activeChips.push({
@@ -177,6 +262,9 @@ export default function ProductCatalogSection({
           <div className="hidden lg:sticky lg:top-[88px] lg:block">
             <ProductFiltersSidebar
               filters={filters}
+              apiCategories={apiCategories}
+              selectedCategoryId={selectedCategoryId}
+              onSelectCategoryId={onSelectCategoryId}
               filteredCount={products.length}
               unscoredCount={unscoredCount}
               onChangeCategory={onChangeCategory}
@@ -385,8 +473,8 @@ export default function ProductCatalogSection({
                 {totalPages > 1 && (
                   <div className="mt-4 flex flex-col items-center sm:mt-5">
                     <div className="mb-3 text-center text-[13px] font-black text-[#4A5E52] sm:mb-[22px] sm:text-[13.76px]">
-                      Page {safePage} of {totalPages} ({products.length}{" "}
-                      {products.length === 1 ? "product" : "products"})
+                      Page {safePage} of {totalPages} ({totalProductCount}{" "}
+                      {totalProductCount === 1 ? "product" : "products"})
                     </div>
 
                     <nav
@@ -402,19 +490,26 @@ export default function ProductCatalogSection({
                         Prev
                       </button>
 
-                      {Array.from({ length: totalPages }, (_, idx) => idx + 1).map(
-                        (num) => (
+                      {getPaginationItems(safePage, totalPages).map((item, idx) =>
+                        item === "ellipsis" ? (
+                          <span
+                            key={`ellipsis-${idx}`}
+                            className="grid h-9 min-w-[28px] place-items-center text-[13px] font-extrabold text-[#4A5E52] sm:h-10 sm:min-w-[32px] sm:text-[14.72px]"
+                          >
+                            ...
+                          </span>
+                        ) : (
                           <button
-                            key={num}
+                            key={item}
                             type="button"
-                            onClick={() => setPage(num)}
-                            aria-current={safePage === num ? "page" : undefined}
-                            className={`grid h-9 min-w-[36px] cursor-pointer place-items-center rounded-xl px-2 text-[13px] font-extrabold transition sm:h-10 sm:min-w-[40px] sm:px-[10px] sm:text-[14.72px] ${safePage === num
+                            onClick={() => setPage(item)}
+                            aria-current={safePage === item ? "page" : undefined}
+                            className={`grid h-9 min-w-[36px] cursor-pointer place-items-center rounded-xl px-2 text-[13px] font-extrabold transition sm:h-10 sm:min-w-[40px] sm:px-[10px] sm:text-[14.72px] ${safePage === item
                               ? "bg-[#00843A] text-white"
                               : "border border-[#DCE5DF] bg-white text-[#14261B] hover:bg-[#E8F5EC]"
                               }`}
                           >
-                            {num}
+                            {item}
                           </button>
                         )
                       )}
@@ -490,6 +585,9 @@ export default function ProductCatalogSection({
           <div className="flex-1 overflow-y-auto px-4 py-1">
             <ProductFiltersSidebar
               filters={filters}
+              apiCategories={apiCategories}
+              selectedCategoryId={selectedCategoryId}
+              onSelectCategoryId={onSelectCategoryId}
               filteredCount={products.length}
               unscoredCount={unscoredCount}
               onChangeCategory={onChangeCategory}

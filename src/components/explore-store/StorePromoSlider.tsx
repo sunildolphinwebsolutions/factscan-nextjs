@@ -3,6 +3,11 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ROUTES } from "@/lib/routes";
+import { normalizeStoreImageUrl } from "./exploreStoreMappers";
+import type {
+  ExploreStoreBanner,
+  ExploreStoreFeaturedCategory,
+} from "@/types/exploreStore";
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -22,6 +27,11 @@ interface StorePromoSliderProps {
   onScrollToApp: () => void;
   savedCount: number;
   onOpenMyList: () => void;
+  banners?: ExploreStoreBanner[];
+  featuredCategories?: ExploreStoreFeaturedCategory[];
+  isLoading?: boolean;
+  selectedCategoryId?: number;
+  onSelectCategoryId?: (categoryId: number | undefined) => void;
 }
 
 type CategoryVisual =
@@ -85,7 +95,14 @@ export default function StorePromoSlider({
   onScrollToApp,
   savedCount,
   onOpenMyList,
+  banners,
+  featuredCategories,
+  isLoading = false,
+  selectedCategoryId,
+  onSelectCategoryId,
 }: StorePromoSliderProps) {
+  const hasLiveBanners = Boolean(banners && banners.length > 0);
+  const slideCount = hasLiveBanners ? banners!.length : 0;
   const trackRef = useRef<HTMLDivElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
 
@@ -109,7 +126,7 @@ export default function StorePromoSlider({
     activeSlideRef.current = activeSlide;
   }, [activeSlide]);
 
-  const slideCount = 4;
+
 
   const categoryCounts = useMemo(
     () => getCategoryCounts().filter((item) => item.category !== "All"),
@@ -304,207 +321,111 @@ export default function StorePromoSlider({
                 : "cursor-grab snap-x snap-mandatory scroll-smooth"
               }`}
           >
-            {/* Slide 1: FactsScan Pro */}
-            <div
-              className="group relative grid min-h-[156px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-4 min-[500px]:min-h-[192px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-9 lg:py-8"
-              style={{
-                background: "linear-gradient(110deg, #C9F0E0 0%, #A6E3CF 100%)",
-                color: "#0A5C2B",
-              }}
-              aria-label="1 of 4"
-            >
+            {isLoading ? (
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-10 -right-8 h-[140px] w-[140px] rounded-full bg-white/25 min-[500px]:bottom-auto min-[500px]:right-4 min-[500px]:-top-14 min-[500px]:h-[190px] min-[500px]:w-[190px] sm:-top-16 sm:right-6 sm:h-[210px] sm:w-[210px] md:right-14 md:h-[240px] md:w-[240px] lg:-top-[70px] lg:right-[110px] lg:h-[270px] lg:w-[270px]"
-              />
-              <div className="relative z-10 col-[1/span_2] row-start-1 min-w-0 max-w-[680px] min-[500px]:col-[1/2] min-[500px]:self-end">
-                <span className="mb-2 inline-flex h-[24px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[10px] font-black uppercase tracking-[0.06em] sm:mb-2.5 sm:h-[26px] sm:text-[11px]">
-                  <CrownIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                  FactsScan Pro
-                </span>
-                <h1 className="text-balance text-[clamp(1.125rem,3.3vw,2.3rem)] font-black uppercase leading-[1.06] tracking-[-0.015em]">
-                  Eat smarter with Pro
-                </h1>
-                <p className="mt-1.5 max-w-[60ch] text-[12.5px] font-bold leading-[1.4] opacity-90 min-[380px]:text-[13px] sm:mt-2 sm:text-[14.5px] sm:leading-[1.45] lg:text-[16px]">
-                  Unlock better alternatives, full ingredient insights and scores made for you.
-                </p>
-              </div>
-              <Link
-                href="/#pro"
-                className="relative z-10 col-start-1 row-start-2 inline-flex h-[38px] shrink-0 items-center gap-1.5 self-center justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
-              >
-                <span>Get Pro at ₹30</span>
-                <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </Link>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none relative col-start-2 row-start-2 h-[96px] w-[104px] shrink-0 self-end justify-self-end min-[380px]:h-[108px] min-[380px]:w-[126px] min-[440px]:h-[118px] min-[440px]:w-[146px] min-[500px]:row-[1/span_2] min-[500px]:h-[144px] min-[500px]:w-[152px] min-[500px]:self-center sm:h-[156px] sm:w-[170px] md:h-[172px] md:w-[216px] lg:h-[192px] lg:w-[260px]"
+                aria-label="Loading banners"
+                className="flex min-h-[156px] w-full flex-none items-center justify-center rounded-2xl bg-[#F3F5F4] min-[500px]:min-h-[192px] sm:min-h-[210px] sm:rounded-[24px] md:min-h-[224px] lg:min-h-[240px]"
               >
                 <img
-                  src="/images/51jz+l8ve3L._SL1080_.jpg"
-                  alt=""
-                  draggable={false}
-                  className="absolute bottom-0 left-[34%] h-[104%] w-auto max-w-none -translate-x-1/2 -rotate-6 object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 group-hover:-rotate-2 sm:h-[108%]"
-                />
-                <img
-                  src="/images/61rrIhK0vNL._SL1500_.jpg"
-                  alt=""
-                  draggable={false}
-                  className="absolute bottom-0 left-[68%] h-[88%] w-auto max-w-none -translate-x-1/2 rotate-[8deg] object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:rotate-[4deg] sm:h-[90%]"
+                  src="/data/loader.gif"
+                  alt="Loading..."
+                  className="h-12 w-12 object-contain"
                 />
               </div>
-            </div>
+            ) : hasLiveBanners ? (
+              banners!.map((banner, idx) => {
+                const themes = [
+                  {
+                    background:
+                      "linear-gradient(110deg, #C9F0E0 0%, #A6E3CF 100%)",
+                    color: "#0A5C2B",
+                  },
+                  {
+                    background:
+                      "linear-gradient(110deg, #FFF1D6 0%, #FFE0A3 100%)",
+                    color: "#7C2D12",
+                  },
+                  {
+                    background:
+                      "linear-gradient(110deg, #E0F2FE 0%, #BAE6FD 100%)",
+                    color: "#0C4A6E",
+                  },
+                  {
+                    background:
+                      "linear-gradient(110deg, #F3E8FF 0%, #E9D5FF 100%)",
+                    color: "#4C1D95",
+                  },
+                ];
+                const theme = themes[idx % themes.length];
+                const isExternal = banner.cta_url.startsWith("http");
 
-            {/* Slide 2: High Protein Picks */}
-            <div
-              className="group relative grid min-h-[156px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-4 min-[500px]:min-h-[192px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-9 lg:py-8"
-              style={{
-                background: "linear-gradient(110deg, #FFE9B8 0%, #FFD48A 100%)",
-                color: "#7A4A00",
-              }}
-              aria-label="2 of 4"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-10 -right-8 h-[140px] w-[140px] rounded-full bg-white/25 min-[500px]:bottom-auto min-[500px]:right-4 min-[500px]:-top-14 min-[500px]:h-[190px] min-[500px]:w-[190px] sm:-top-16 sm:right-6 sm:h-[210px] sm:w-[210px] md:right-14 md:h-[240px] md:w-[240px] lg:-top-[70px] lg:right-[110px] lg:h-[270px] lg:w-[270px]"
-              />
-              <div className="relative z-10 col-[1/span_2] row-start-1 min-w-0 max-w-[680px] min-[500px]:col-[1/2] min-[500px]:self-end">
-                <span className="mb-2 inline-flex h-[24px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[10px] font-black uppercase tracking-[0.06em] sm:mb-2.5 sm:h-[26px] sm:text-[11px]">
-                  <DumbbellIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                  Collection
-                </span>
-                <h2 className="text-balance text-[clamp(1.125rem,3.3vw,2.3rem)] font-black uppercase leading-[1.06] tracking-[-0.015em]">
-                  High protein picks
-                </h2>
-                <p className="mt-1.5 max-w-[60ch] text-[12.5px] font-bold leading-[1.4] opacity-90 min-[380px]:text-[13px] sm:mt-2 sm:text-[14.5px] sm:leading-[1.45] lg:text-[16px]">
-                  Bars, spreads and snacks graded A or B. No paid rankings, ever.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onExploreHighProtein}
-                className="relative z-10 col-start-1 row-start-2 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-center justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
-              >
-                <span>Explore picks</span>
-                <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </button>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none relative col-start-2 row-start-2 h-[96px] w-[104px] shrink-0 self-end justify-self-end min-[380px]:h-[108px] min-[380px]:w-[126px] min-[440px]:h-[118px] min-[440px]:w-[146px] min-[500px]:row-[1/span_2] min-[500px]:h-[144px] min-[500px]:w-[152px] min-[500px]:self-center sm:h-[156px] sm:w-[170px] md:h-[172px] md:w-[216px] lg:h-[192px] lg:w-[260px]"
-              >
-                <img
-                  src="/images/61b+Op2zquL._SL1080_.jpg"
-                  alt=""
-                  draggable={false}
-                  className="absolute bottom-0.5 left-[32%] h-[86%] w-auto max-w-none -translate-x-1/2 -rotate-6 object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 group-hover:-rotate-2 min-[500px]:bottom-1 min-[500px]:left-[34%] sm:h-[92%]"
-                />
-                <img
-                  src="/images/51jz+l8ve3L._SL1080_.jpg"
-                  alt=""
-                  draggable={false}
-                  className="absolute bottom-0 left-[76%] h-[88%] w-auto max-w-none -translate-x-1/2 rotate-[8deg] object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-0.5 group-hover:rotate-[4deg] min-[500px]:left-[74%] sm:h-[92%]"
-                />
-              </div>
-            </div>
-
-            {/* Slide 3: Sponsored Saffola Oats */}
-            <div
-              className="group relative grid min-h-[156px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-4 min-[500px]:min-h-[192px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-9 lg:py-8"
-              style={{
-                background: "linear-gradient(110deg, #CDEFF3 0%, #9FDCE6 100%)",
-                color: "#0E5A66",
-              }}
-              aria-label="3 of 4"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-10 -right-8 h-[140px] w-[140px] rounded-full bg-white/25 min-[500px]:bottom-auto min-[500px]:right-4 min-[500px]:-top-14 min-[500px]:h-[190px] min-[500px]:w-[190px] sm:-top-16 sm:right-6 sm:h-[210px] sm:w-[210px] md:right-14 md:h-[240px] md:w-[240px] lg:-top-[70px] lg:right-[110px] lg:h-[270px] lg:w-[270px]"
-              />
-              <div className="relative z-10 col-[1/span_2] row-start-1 min-w-0 max-w-[680px] min-[500px]:col-[1/2] min-[500px]:self-end">
-                <span className="mb-2 inline-flex h-[24px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[10px] font-black uppercase tracking-[0.06em] sm:mb-2.5 sm:h-[26px] sm:text-[11px]">
-                  <MegaphoneIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                  Sponsored
-                </span>
-                <h2 className="text-balance text-[clamp(1.125rem,3.3vw,2.3rem)] font-black uppercase leading-[1.06] tracking-[-0.015em]">
-                  {oatsProduct?.name ?? "Rolled Oats 1kg"}
-                </h2>
-                <p className="mt-1.5 max-w-[60ch] text-[12.5px] font-bold leading-[1.4] opacity-90 min-[380px]:text-[13px] sm:mt-2 sm:text-[14.5px] sm:leading-[1.45] lg:text-[16px]">
-                  Grade A breakfast, {oatsProduct?.score ?? 88}/100. Sponsored slots are open to A and B grade products only.
-                </p>
-              </div>
-              {oatsProduct && (
-                <button
-                  type="button"
-                  onClick={() => onSelectProduct(oatsProduct)}
-                  className="relative z-10 col-start-1 row-start-2 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-center justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
-                >
-                  <span>View product</span>
-                  <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                </button>
-              )}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none relative col-start-2 row-start-2 flex h-[92px] w-[92px] shrink-0 items-center justify-center self-end justify-self-end min-[380px]:h-[104px] min-[380px]:w-[104px] min-[440px]:h-[114px] min-[440px]:w-[114px] min-[500px]:row-[1/span_2] min-[500px]:h-[144px] min-[500px]:w-[144px] min-[500px]:self-center sm:h-[156px] sm:w-[156px] md:h-[172px] md:w-[180px] lg:h-[192px] lg:w-[210px]"
-              >
-                <img
-                  src="/images/categories/ab241d87-da5b-4830-b38f-1a6cd30d0d41.webp"
-                  alt=""
-                  draggable={false}
-                  className="h-full w-full rounded-2xl object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 sm:rounded-[24px]"
-                />
-              </div>
-            </div>
-
-            {/* Slide 4: Scan any pack */}
-            <div
-              className="group relative grid min-h-[156px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-4 min-[500px]:min-h-[192px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-9 lg:py-8"
-              style={{
-                background: "linear-gradient(110deg, #E6DCFF 0%, #CDBDFB 100%)",
-                color: "#43237A",
-              }}
-              aria-label="4 of 4"
-            >
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute -bottom-10 -right-8 h-[140px] w-[140px] rounded-full bg-white/25 min-[500px]:bottom-auto min-[500px]:right-4 min-[500px]:-top-14 min-[500px]:h-[190px] min-[500px]:w-[190px] sm:-top-16 sm:right-6 sm:h-[210px] sm:w-[210px] md:right-14 md:h-[240px] md:w-[240px] lg:-top-[70px] lg:right-[110px] lg:h-[270px] lg:w-[270px]"
-              />
-              <div className="relative z-10 col-[1/span_2] row-start-1 min-w-0 max-w-[680px] min-[500px]:col-[1/2] min-[500px]:self-end">
-                <span className="mb-2 inline-flex h-[24px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[10px] font-black uppercase tracking-[0.06em] sm:mb-2.5 sm:h-[26px] sm:text-[11px]">
-                  <ScanLineIcon className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
-                  New on FactsScan
-                </span>
-                <h2 className="text-balance text-[clamp(1.125rem,3.3vw,2.3rem)] font-black uppercase leading-[1.06] tracking-[-0.015em]">
-                  Scan any pack
-                </h2>
-                <p className="mt-1.5 max-w-[60ch] text-[12.5px] font-bold leading-[1.4] opacity-90 min-[380px]:text-[13px] sm:mt-2 sm:text-[14.5px] sm:leading-[1.45] lg:text-[16px]">
-                  Point your camera at a label and get its grade in seconds. Free on Android and iOS.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={onScrollToApp}
-                className="relative z-10 col-start-1 row-start-2 inline-flex h-[38px] shrink-0 cursor-pointer items-center gap-1.5 self-center justify-self-start whitespace-nowrap rounded-xl bg-[#14261B] px-3.5 text-[12.5px] font-extrabold text-white transition hover:-translate-y-0.5 hover:shadow-[0_10px_22px_rgba(0,0,0,0.2)] min-[380px]:h-[40px] min-[380px]:px-4 min-[380px]:text-[13px] min-[500px]:self-start sm:h-[42px] sm:gap-2 sm:px-5 sm:text-[14px] lg:h-[46px] lg:text-[15px]"
-              >
-                <span>Get the app</span>
-                <ChevronRightIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </button>
-              <div
-                aria-hidden="true"
-                className="pointer-events-none relative col-start-2 row-start-2 flex h-[92px] w-[92px] shrink-0 items-center justify-center self-end justify-self-end min-[380px]:h-[104px] min-[380px]:w-[104px] min-[440px]:h-[114px] min-[440px]:w-[114px] min-[500px]:row-[1/span_2] min-[500px]:h-[144px] min-[500px]:w-[144px] min-[500px]:self-center sm:h-[156px] sm:w-[156px] md:h-[172px] md:w-[180px] lg:h-[192px] lg:w-[210px]"
-              >
-                <img
-                  src="/images/categories/image.png"
-                  alt=""
-                  draggable={false}
-                  className="h-full w-full rounded-2xl object-contain mix-blend-multiply transition-transform duration-500 group-hover:-translate-y-1 sm:rounded-[24px]"
-                />
-              </div>
-            </div>
+                return (
+                  <div
+                    key={banner.id}
+                    className="group relative grid min-h-[156px] w-full flex-none snap-start grid-cols-[minmax(0,1fr)_auto] gap-x-2 gap-y-2 overflow-hidden rounded-2xl px-4 pb-3 pt-4 min-[380px]:gap-x-3 min-[380px]:gap-y-2.5 min-[380px]:px-5 min-[380px]:pb-3.5 min-[380px]:pt-4 min-[500px]:min-h-[192px] min-[500px]:grid-rows-[auto_auto] min-[500px]:gap-x-4 min-[500px]:gap-y-3.5 min-[500px]:px-6 min-[500px]:py-5 sm:min-h-[210px] sm:gap-x-5 sm:gap-y-4 sm:rounded-[24px] sm:px-7 sm:py-6 md:min-h-[224px] md:gap-x-6 md:px-9 md:py-7 lg:min-h-[240px] lg:gap-x-8 lg:gap-y-[18px] lg:px-9 lg:py-8"
+                    style={theme}
+                    aria-label={`${idx + 1} of ${banners!.length}`}
+                  >
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -bottom-10 -right-8 h-[140px] w-[140px] rounded-full bg-white/25 min-[500px]:bottom-auto min-[500px]:right-4 min-[500px]:-top-14 min-[500px]:h-[190px] min-[500px]:w-[190px] sm:-top-16 sm:right-6 sm:h-[210px] sm:w-[210px] md:right-14 md:h-[240px] md:w-[240px] lg:-top-[70px] lg:right-[110px] lg:h-[270px] lg:w-[270px]"
+                    />
+                    <div className="relative z-10 col-[1/span_2] row-start-1 min-w-0 max-w-[680px] min-[500px]:col-[1/2] min-[500px]:self-end">
+                      <span className="mb-2 inline-flex h-[24px] items-center gap-1.5 rounded-full bg-white/60 px-2.5 text-[10px] font-black uppercase tracking-[0.06em] sm:mb-2.5 sm:h-[26px] sm:text-[11px]">
+                        {banner.badge}
+                      </span>
+                      <h2 className="text-balance text-[clamp(1.125rem,3.3vw,2.3rem)] font-black uppercase leading-[1.06] tracking-[-0.015em]">
+                        {banner.title}
+                      </h2>
+                      <p className="mt-1.5 max-w-[520px] text-[13px] font-semibold leading-snug opacity-85 sm:mt-2 sm:text-[15px]">
+                        {banner.description}
+                      </p>
+                    </div>
+                    <div className="relative z-10 col-[1/2] row-start-2 self-center min-[500px]:self-start">
+                      {isExternal ? (
+                        <a
+                          href={banner.cta_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#14261B] px-4 text-[12.5px] font-extrabold text-white transition-transform hover:scale-[1.02] sm:h-10 sm:px-5 sm:text-[13.5px]"
+                        >
+                          {banner.cta_text}
+                          <ChevronRightIcon className="h-3.5 w-3.5" />
+                        </a>
+                      ) : (
+                        <Link
+                          href={banner.cta_url}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#14261B] px-4 text-[12.5px] font-extrabold text-white transition-transform hover:scale-[1.02] sm:h-10 sm:px-5 sm:text-[13.5px]"
+                        >
+                          {banner.cta_text}
+                          <ChevronRightIcon className="h-3.5 w-3.5" />
+                        </Link>
+                      )}
+                    </div>
+                    {banner.image ? (
+                      <div className="relative z-10 col-[2/3] row-start-2 flex items-center justify-end min-[500px]:row-span-2 min-[500px]:row-start-1">
+                        <img
+                          src={normalizeStoreImageUrl(banner.image)}
+                          alt={banner.title}
+                          style={{
+                            transitionProperty: "transform, scale, rotate",
+                            transitionDuration: "0.4s",
+                            transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+                          }}
+                          className="h-[90px] w-[90px] rounded-xl object-contain group-hover:-rotate-2 group-hover:scale-[1.07] sm:h-[140px] sm:w-[140px] md:h-[165px] md:w-[165px]"
+                          loading="lazy"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })
+            ) : null}
           </div>
 
           {/* Dots */}
           <div className="mt-2.5 flex justify-center gap-1.5">
-            {[0, 1, 2, 3].map((idx) => (
+            {Array.from({ length: slideCount }).map((_, idx) => (
               <button
                 key={idx}
                 type="button"
@@ -564,64 +485,75 @@ export default function StorePromoSlider({
             aria-label="Categories"
             className="grid auto-cols-[92px] grid-flow-col gap-2.5 overflow-x-auto scroll-smooth px-1 pb-1.5 pt-1 [scroll-padding-left:4px] [scroll-snap-type:x_proximity] [scrollbar-width:none] sm:auto-cols-[128px] sm:gap-3.5 sm:pb-2.5 [&::-webkit-scrollbar]:hidden"
           >
-            {categoryCounts.map((item) => {
-              const cat = item.category as Exclude<StoreCategory, "All">;
-              const visual = CATEGORY_VISUALS[cat];
-              const isSelected = selectedCategory === item.category;
-
-              return (
-                <button
-                  key={item.category}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() =>
-                    onSelectCategory(isSelected ? "All" : item.category)
-                  }
-                  className="group flex cursor-pointer snap-start flex-col items-center gap-2 bg-transparent p-0 text-center text-[#14261B]"
+            {isLoading ? (
+              Array.from({ length: 8 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  aria-hidden="true"
+                  className="flex snap-start flex-col items-center gap-2"
                 >
-                  <span
-                    className={`relative grid h-[92px] w-[92px] place-items-center overflow-hidden rounded-[14px] bg-[#F3F5F4] transition-all duration-200 group-hover:-translate-y-0.5 group-hover:shadow-[0_12px_24px_rgba(10,92,43,0.13)] sm:h-[128px] sm:w-[128px] sm:rounded-[18px] ${isSelected
-                        ? "ring-[2.5px] ring-[#007A37]"
-                        : "ring-1 ring-inset ring-[#14261B]/5"
-                      }`}
-                  >
-                    {visual.kind === "single" ? (
-                      <img
-                        src={visual.src}
-                        alt={item.category}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <span className="relative block h-full w-full">
+                  <div className="flex h-[92px] w-[92px] items-center justify-center rounded-[14px] bg-[#F3F5F4] sm:h-[128px] sm:w-[128px] sm:rounded-[18px]">
+                    <img
+                      src="/data/loader.gif"
+                      alt="Loading..."
+                      className="h-8 w-8 object-contain"
+                    />
+                  </div>
+                  <div className="h-3.5 w-16 animate-pulse rounded bg-[#F3F5F4]" />
+                </div>
+              ))
+            ) : featuredCategories && featuredCategories.length > 0
+              ? featuredCategories.map((item) => {
+                  const isSelected =
+                    selectedCategoryId === item.id ||
+                    selectedCategory === item.name;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isSelected}
+                      onClick={() => {
+                        if (onSelectCategoryId) {
+                          onSelectCategoryId(isSelected ? undefined : item.id);
+                        } else {
+                          onSelectCategory(
+                            isSelected ? "All" : (item.name as StoreCategory)
+                          );
+                        }
+                      }}
+                      className="group flex cursor-pointer snap-start flex-col items-center gap-2 bg-transparent p-0 text-center text-[#14261B]"
+                    >
+                      <span
+                        className={`relative grid h-[92px] w-[92px] place-items-center overflow-hidden rounded-[14px] bg-[#F3F5F4] transition-shadow duration-200 group-hover:shadow-[0_12px_24px_rgba(10,92,43,0.13)] sm:h-[128px] sm:w-[128px] sm:rounded-[18px] ${
+                          isSelected
+                            ? "ring-[2.5px] ring-[#007A37]"
+                            : "ring-1 ring-inset ring-[#14261B]/5"
+                        }`}
+                      >
                         <img
-                          src={visual.srcs[0]}
-                          alt={item.category}
-                          className="absolute left-[2%] top-[6%] h-[82%] w-auto max-w-[62%] -rotate-6 object-contain mix-blend-multiply transition-transform duration-300 group-hover:rotate-0"
-                          loading="lazy"
-                        />
-                        <img
-                          src={visual.srcs[1]}
-                          alt=""
-                          className="absolute bottom-[4%] right-[2%] h-[80%] w-auto max-w-[56%] rotate-[5deg] object-contain mix-blend-multiply transition-transform duration-300 group-hover:rotate-0"
+                          src={normalizeStoreImageUrl(item.image)}
+                          alt={item.name}
+                          style={{
+                            transitionProperty: "transform, scale, rotate",
+                            transitionDuration: "0.4s",
+                            transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+                          }}
+                          className="h-full w-full object-cover group-hover:-rotate-2 group-hover:scale-[1.07]"
                           loading="lazy"
                         />
                       </span>
-                    )}
-                  </span>
-                  <b
-                    className={`line-clamp-2 max-w-[92px] text-[0.8rem] font-extrabold leading-[1.25] sm:max-w-[128px] sm:text-[14.72px] ${isSelected ? "text-[#007A37]" : "text-[#14261B]"
-                      }`}
-                  >
-                    {item.category}
-                  </b>
-                  <small className="-mt-[5px] text-[12.16px] font-bold text-[#4A5E52]">
-                    {item.count} {item.count === 1 ? "item" : "items"}
-                  </small>
-                </button>
-              );
-            })}
+                      <b
+                        className={`line-clamp-2 max-w-[92px] text-[0.8rem] font-extrabold leading-[1.25] sm:max-w-[128px] sm:text-[14.72px] ${
+                          isSelected ? "text-[#007A37]" : "text-[#14261B]"
+                        }`}
+                      >
+                        {item.name}
+                      </b>
+                    </button>
+                  );
+                })
+              : null}
           </div>
           </div>
         </div>

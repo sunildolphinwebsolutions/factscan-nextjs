@@ -1,0 +1,269 @@
+export interface ExploreStoreBanner {
+  id: number;
+  badge: string;
+  title: string;
+  description: string;
+  cta_text: string;
+  cta_url: string;
+  image: string;
+}
+
+export interface ExploreStoreFeaturedCategory {
+  id: number;
+  name: string;
+  level: number;
+  product_count: number;
+  image: string;
+}
+
+export interface ExploreStoreMostScannedCategory {
+  rank: number;
+  id: number;
+  name: string;
+  level: number;
+  product_count: number;
+  scan_count: number;
+  image: string;
+}
+
+export interface ExploreStoreMostScannedProduct {
+  rank: number;
+  id: number;
+  name: string;
+  barcode: string;
+  brand: string;
+  image: string | null;
+  weight: string | null;
+  score: number | null;
+  grade: string | null;
+  quality: string | null;
+  scan_count: number;
+  growth_percent: number | null;
+}
+
+export interface ExploreStoreData {
+  banners: ExploreStoreBanner[];
+  featured_categories: ExploreStoreFeaturedCategory[];
+  most_scanned_last_month: ExploreStoreMostScannedProduct[];
+  most_scanned_categories: ExploreStoreMostScannedCategory[];
+}
+
+
+export interface ExploreStoreFilterParams {
+  search?: string;
+  sort_by?: string;
+  category_level_1?: number[];
+  category_level_2?: number[];
+  category_level_3?: number[];
+  category_level_4?: number[];
+  grade?: string[];
+  nutrition?: string[];
+  allergies?: string[];
+  diet?: string[];
+  min_score?: number;
+  max_score?: number;
+  page?: number;
+  per_page?: number;
+}
+
+export interface ExploreStoreFilterCategoryNode {
+  value: number;
+  label: string;
+  parent_id: number | null;
+  level: number;
+  product_count: number;
+  children: ExploreStoreFilterCategoryNode[];
+}
+
+export interface ExploreStoreFilterOption {
+  value: string;
+  label: string;
+  product_count: number;
+}
+
+export interface ExploreStoreFilterSortingOption {
+  value: string;
+  label: string;
+  is_default: boolean;
+}
+
+export interface ExploreStoreFilterAllergyOption {
+  id: number;
+  value: string;
+  label: string;
+  detail: string | null;
+  icon: string;
+}
+
+export interface ExploreStoreFilterNutritionOption {
+  value: string;
+  label: string;
+  product_count: number;
+  comparison: {
+    operator: string;
+    solid: number | null;
+    liquid: number | null;
+    unit: string;
+  };
+}
+
+export interface ExploreStoreFilterProductItem {
+  id: number;
+  name: string;
+  barcode: string;
+  brand: string;
+  image: string;
+  weight: string;
+  score: number;
+  grade: string;
+  quality: string;
+  diet: {
+    value: string;
+    label: string;
+  } | null;
+  food_category: string;
+  processing_level: string;
+  categories: {
+    category_level_id: number;
+    level_1?: string;
+    level_2?: string;
+    level_3?: string;
+    level_4?: string;
+  };
+  nutrition: Record<string, number>;
+  allergens: {
+    text: string | null;
+    items: string[];
+  };
+  ingredients: {
+    text: string | null;
+    items: string[];
+  };
+  tags: string[];
+}
+
+export interface ExploreStorePagination {
+  current_page: number;
+  per_page: number;
+  total: number;
+  last_page: number;
+  has_next_page: boolean;
+  has_prev_page: boolean;
+}
+
+export interface ExploreStoreFilterResponse {
+  filters: {
+    search: {
+      value: string | null;
+      placeholder: string;
+    };
+    sorting: ExploreStoreFilterSortingOption[];
+    categories: ExploreStoreFilterCategoryNode[];
+    grades: ExploreStoreFilterOption[];
+    score_range: {
+      min: number;
+      max: number;
+      buckets: Array<{
+        value: string;
+        label: string;
+        min: number;
+        max: number;
+        product_count: number;
+      }>;
+    };
+    diets: ExploreStoreFilterOption[];
+    nutrition: ExploreStoreFilterNutritionOption[];
+    allergies: ExploreStoreFilterAllergyOption[];
+  };
+  products: {
+    items: ExploreStoreFilterProductItem[];
+    pagination: ExploreStorePagination;
+  };
+}
+
+export interface ExploreStoreHighlightNutrientItem {
+  id: number;
+  name: string;
+  formatted_name: string;
+  key: string;
+  is_top_nutrients: boolean;
+  weightage: number;
+  unit: string;
+  sort_index: number;
+  percentage: string;
+  type: string;
+  baselinePoints: number[];
+  label: string;
+}
+
+export interface ExploreStoreProductDetailResponse {
+  product: {
+    id: number;
+    name: string;
+    description: string | null;
+    barcode: string;
+    brand: string;
+    weight: string;
+    net_weight: string;
+    mass_measurement_unit: string;
+    image: string;
+    medium_images: string[];
+    large_images: string[];
+    score: number;
+    grade: string;
+    quality: string;
+    status: string;
+    diet: {
+      value: string;
+      label: string;
+    } | null;
+    food_category: string;
+    processing_level: string;
+    categories: {
+      category_level_id: number;
+      level_1?: string;
+      level_2?: string;
+      level_3?: string;
+      level_4?: string;
+    };
+    tags: string[];
+  };
+  fopl_warning: unknown | null;
+  highlights: {
+    nutrition: {
+      title: string;
+      per: string;
+      serving_size: string | null;
+      items: ExploreStoreHighlightNutrientItem[];
+    };
+    ingredients: {
+      title: string;
+      order: string;
+      text: string | null;
+      items: string[];
+      additives: unknown[];
+      allergens: {
+        text: string | null;
+        items: string[];
+      };
+    };
+    negatives: {
+      title: string;
+      per: string;
+      items: ExploreStoreHighlightNutrientItem[];
+    };
+    positives: {
+      title: string;
+      per: string;
+      items: ExploreStoreHighlightNutrientItem[];
+    };
+  };
+  faq: {
+    title: string;
+    items: Array<{
+      question: string;
+      answer: string;
+    }>;
+  };
+  recommended_products: unknown[];
+}
