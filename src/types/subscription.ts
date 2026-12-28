@@ -85,3 +85,49 @@ export interface ProContent {
 export interface CheckoutRequestPayload {
   plan_id: number;
 }
+
+/**
+ * Razorpay Checkout options for a subscription, exactly as the backend returns
+ * them. Pass to Razorpay unchanged; never edit `key` or `subscription_id`.
+ */
+export interface RazorpaySubscriptionCheckout {
+  key: string;
+  subscription_id: string;
+  name: string;
+  description?: string;
+  prefill?: {
+    name?: string;
+    email?: string;
+    contact?: string;
+  };
+  notes?: Record<string, string>;
+}
+
+export interface CheckoutSession {
+  /** `true` when an unpaid checkout for the same plan was returned again. */
+  reused: boolean;
+  expiresAt: string;
+  plan: SubscriptionPlan;
+  checkout: RazorpaySubscriptionCheckout;
+}
+
+/** The 3 values Razorpay's success handler returns, sent to verify-payment unchanged. */
+export interface VerifyPaymentPayload {
+  razorpay_payment_id: string;
+  razorpay_subscription_id: string;
+  razorpay_signature: string;
+}
+
+export interface SubscriptionStatus {
+  isPremium: boolean;
+  status: string;
+  platform: string;
+  purchaseDate: string;
+  expiryDate: string;
+  autoRenewing: boolean;
+  plan: {
+    title: string;
+    badge: string | null;
+    durationDays: number;
+  };
+}

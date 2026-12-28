@@ -2,6 +2,10 @@
  * Central React Query key factory grouped by feature domain.
  */
 export const queryKeys = {
+  auth: {
+    all: ["auth"] as const,
+    session: () => [...queryKeys.auth.all, "session"] as const,
+  },
   subscription: {
     all: ["subscription"] as const,
     plans: () => [...queryKeys.subscription.all, "plans"] as const,

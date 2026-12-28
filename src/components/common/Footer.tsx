@@ -50,9 +50,11 @@ const LEGAL_LINKS = [
 
 export default function Footer() {
   return (
-    <footer className="w-full border-t border-[#E6EFE9] bg-white px-6 pt-16 pb-10 sm:px-10 lg:px-16">
+    <footer className="w-full border-t border-[#E6EFE9] bg-white px-5 pt-12 pb-8 sm:px-10 sm:pt-14 sm:pb-10 lg:px-16 lg:pt-16">
       <div className="mx-auto max-w-[1200px]">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-[1.8fr_1fr_1fr_1fr_1fr]">
+        {/* Brand on its own row until xl, then beside the links. Link columns:
+            2 per row on phones, 4 from md, so labels never get squeezed. */}
+        <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(280px,1.4fr)_3fr] xl:gap-12">
           {/* Brand Column */}
           <div>
             <Link
@@ -69,14 +71,14 @@ export default function Footer() {
               />
             </Link>
 
-            <p className="fs-p-body mt-[14px] max-w-[306px] text-[#4A5E52]">
+            <p className="fs-p-body mt-[14px] max-w-[420px] text-[#4A5E52] xl:max-w-[306px]">
               FactsScan is India&apos;s 1st AI-powered food intelligence
               platform, helping you understand ingredients, nutrition, and
               processing levels.
             </p>
 
             {/* Social Icons */}
-            <div className="mt-5 flex items-center gap-2.5">
+            <div className="mt-5 flex flex-wrap items-center gap-2.5">
               <a
                 href="https://www.instagram.com/facts_scan/"
                 target="_blank"
@@ -183,12 +185,16 @@ export default function Footer() {
             </div>
           </div>
 
+          <nav
+            aria-label="Footer"
+            className="grid grid-cols-2 gap-x-6 gap-y-9 md:grid-cols-4 md:gap-x-8"
+          >
           {/* Explore */}
           <div>
-            <h4 className="mb-[12px] text-[16px] font-bold text-[#14261B]">
+            <h4 className="mb-3 text-[15px] font-bold text-[#14261B] sm:text-[16px]">
               Explore
             </h4>
-            <ul className="space-y-3 text-[17px] leading-[1.3] text-[#4A5E52]">
+            <ul className="space-y-2.5 text-[15px] leading-[1.35] text-[#4A5E52] sm:space-y-3 sm:text-[16px]">
               {EXPLORE_LINKS.map((link) => (
                 <li key={link.label}>
                   {link.external ? (
@@ -215,10 +221,10 @@ export default function Footer() {
 
           {/* Company */}
           <div>
-            <h4 className="mb-[12px] text-[16px] font-bold text-[#14261B]">
+            <h4 className="mb-3 text-[15px] font-bold text-[#14261B] sm:text-[16px]">
               Company
             </h4>
-            <ul className="space-y-3 text-[17px] leading-[1.3] text-[#4A5E52]">
+            <ul className="space-y-2.5 text-[15px] leading-[1.35] text-[#4A5E52] sm:space-y-3 sm:text-[16px]">
               {COMPANY_LINKS.map((link) => (
                 <li key={link.label}>
                   <a
@@ -236,10 +242,10 @@ export default function Footer() {
 
           {/* Resources */}
           <div>
-            <h4 className="mb-[12px] text-[16px] font-bold text-[#14261B]">
+            <h4 className="mb-3 text-[15px] font-bold text-[#14261B] sm:text-[16px]">
               Resources
             </h4>
-            <ul className="space-y-3 text-[17px] leading-[1.3] text-[#4A5E52]">
+            <ul className="space-y-2.5 text-[15px] leading-[1.35] text-[#4A5E52] sm:space-y-3 sm:text-[16px]">
               {RESOURCE_LINKS.map((link) => (
                 <li key={link.label}>
                   <a
@@ -257,10 +263,10 @@ export default function Footer() {
 
           {/* Legal & Trust */}
           <div>
-            <h4 className="mb-[12px] text-[16px] font-bold text-[#14261B]">
+            <h4 className="mb-3 text-[15px] font-bold text-[#14261B] sm:text-[16px]">
               Legal &amp; Trust
             </h4>
-            <ul className="space-y-3 text-[17px] leading-[1.3] text-[#4A5E52]">
+            <ul className="space-y-2.5 text-[15px] leading-[1.35] text-[#4A5E52] sm:space-y-3 sm:text-[16px]">
               {LEGAL_LINKS.map((link) => (
                 <li key={link.label}>
                   <a
@@ -275,10 +281,11 @@ export default function Footer() {
               ))}
             </ul>
           </div>
+          </nav>
         </div>
 
         {/* Bottom Legal Bar */}
-        <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-[#E6EFE9] pt-6 text-[14.08px] text-[#4A5E52] sm:flex-row sm:items-center">
+        <div className="mt-10 flex flex-col items-start justify-between gap-2 border-t border-[#E6EFE9] pt-6 text-[13.5px] text-[#4A5E52] sm:mt-12 sm:text-[14.08px] md:flex-row md:items-center md:gap-6">
           <span>© 2026 FactsScan. All Rights Reserved.</span>
           <span>
             Made in India. Products in the story and examples are made up.

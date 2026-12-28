@@ -194,3 +194,11 @@ body {
     line-height: 1.55;
   }
 }
+
+/* react-toastify brand colours (higher specificity than its injected :root vars). */
+html:root {
+  --toastify-color-success: #00b249;
+  --toastify-color-error: #dc2626;
+  --toastify-color-info: #0d6e3d;
+  --toastify-color-warning: #d97706;
+}

@@ -2,7 +2,6 @@
 
 import { useMemo } from "react";
 import {
-  ArrowRightIcon,
   FlameIcon,
   TrendingDownIcon,
   TrendingUpIcon,
@@ -155,10 +154,9 @@ export default function MostScannedSection({
           id="trendAll"
           type="button"
           onClick={onSeeAllMostScanned}
-          className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border border-[#DCE5DF] bg-white px-4 py-2.5 text-[16px] font-extrabold text-[#00843A] transition hover:bg-[#E8F5EC]"
+          className="inline-flex cursor-pointer items-center whitespace-nowrap rounded-full border border-[#DCE5DF] bg-white px-4 py-2.5 text-[16px] font-extrabold text-[#00843A] transition hover:bg-[#E8F5EC]"
         >
-          <span>See all most scanned</span>
-          <ArrowRightIcon className="h-4 w-4" />
+          See all most scanned
         </button>
       </div>
 

@@ -5,6 +5,7 @@ import {
   formatCurrencyAmount,
   formatDisplayPrice,
 } from "@/lib/subscription";
+import Spinner from "@/components/common/Spinner";
 import type { SubscriptionPlan, SummaryContent } from "@/types/subscription";
 import { ArrowRightIcon, ShieldIcon } from "./SubscriptionIcons";
 
@@ -13,7 +14,6 @@ interface PlanSummaryProps {
   selectedPlan: SubscriptionPlan | null;
   isCheckingOut?: boolean;
   checkoutError?: string | null;
-  checkoutNotice?: string | null;
   onCheckout: () => void;
 }
 
@@ -22,7 +22,6 @@ export default function PlanSummary({
   selectedPlan,
   isCheckingOut = false,
   checkoutError,
-  checkoutNotice,
   onCheckout,
 }: PlanSummaryProps) {
   if (!selectedPlan) {
@@ -103,11 +102,13 @@ export default function PlanSummary({
           type="button"
           onClick={onCheckout}
           disabled={!selectedPlan || isCheckingOut}
+          aria-busy={isCheckingOut}
           className="group mt-5 w-full inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm sm:text-base font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(0,132,58,0.28)] hover:brightness-105 active:translate-y-0 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:translate-y-0 cursor-pointer"
           style={{
             background: "linear-gradient(160deg, #00B249, #00843A)",
           }}
         >
+          {isCheckingOut && <Spinner className="w-4 h-4" label="Processing" />}
           <span>{isCheckingOut ? "Processing..." : ctaText}</span>
           {!isCheckingOut && (
             <ArrowRightIcon className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -120,15 +121,6 @@ export default function PlanSummary({
             className="mt-3 rounded-xl bg-[#fef2f2] border border-[#fecaca] px-3 py-2 text-xs font-medium text-[#991b1b]"
           >
             {checkoutError}
-          </p>
-        )}
-
-        {checkoutNotice && !checkoutError && (
-          <p
-            role="status"
-            className="mt-3 rounded-xl bg-[#edfbf2] border border-[#bbf7d0] px-3 py-2 text-xs font-medium text-[#0d5e33]"
-          >
-            {checkoutNotice}
           </p>
         )}
 

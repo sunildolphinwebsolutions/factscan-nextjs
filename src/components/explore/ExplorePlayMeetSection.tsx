@@ -207,8 +207,8 @@ export default function ExplorePlayMeetSection() {
               </div>
             </div>
 
-            <span className="mt-6 inline-flex items-center gap-1 text-sm font-bold text-white group-hover:underline">
-              See all brands <span aria-hidden="true">›</span>
+            <span className="mt-6 inline-flex items-center text-sm font-bold text-white group-hover:underline">
+              See all brands
             </span>
           </a>
         </div>

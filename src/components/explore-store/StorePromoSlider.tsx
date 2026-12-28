@@ -526,27 +526,36 @@ export default function StorePromoSlider({
             <h2 className="text-[1.08rem] font-extrabold tracking-[-0.01em] text-[#14261B] sm:text-[20px]">
               Browse by category
             </h2>
-            <div className="hidden gap-2 md:flex">
-              <button
-                type="button"
-                onClick={() => scrollStrip(-1)}
-                disabled={!canScrollLeft}
-                aria-label="Scroll categories left"
-                className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white text-[#14261B] transition hover:bg-[#E8F5EC] disabled:cursor-default disabled:opacity-35 disabled:hover:bg-white"
-              >
-                <ChevronLeftIcon className="h-[18px] w-[18px]" />
-              </button>
-              <button
-                type="button"
-                onClick={() => scrollStrip(1)}
-                disabled={!canScrollRight}
-                aria-label="Scroll categories right"
-                className="grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white text-[#14261B] transition hover:bg-[#E8F5EC] disabled:cursor-default disabled:opacity-35 disabled:hover:bg-white"
-              >
-                <ChevronRightIcon className="h-[18px] w-[18px]" />
-              </button>
-            </div>
           </div>
+
+          {/* Strip with prev/next arrows on its edges, centred on the tiles
+              (shown only when there is more to scroll in that direction).
+              Same pattern as "Recommended Products" on the product page. */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => scrollStrip(-1)}
+              aria-label="Scroll categories left"
+              tabIndex={canScrollLeft ? 0 : -1}
+              aria-hidden={!canScrollLeft}
+              className={`absolute left-1 top-[50px] z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] sm:-left-5 sm:top-[68px] ${
+                canScrollLeft ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            >
+              <ChevronLeftIcon className="h-[18px] w-[18px]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollStrip(1)}
+              aria-label="Scroll categories right"
+              tabIndex={canScrollRight ? 0 : -1}
+              aria-hidden={!canScrollRight}
+              className={`absolute right-1 top-[50px] z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] sm:-right-5 sm:top-[68px] ${
+                canScrollRight ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
+            >
+              <ChevronRightIcon className="h-[18px] w-[18px]" />
+            </button>
 
           <div
             ref={stripRef}
@@ -613,6 +622,7 @@ export default function StorePromoSlider({
                 </button>
               );
             })}
+          </div>
           </div>
         </div>
       </div>

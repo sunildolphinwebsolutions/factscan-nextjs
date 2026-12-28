@@ -56,7 +56,3 @@ export function buildCtaText(
     .replaceAll("{duration}", durationText)
     .replaceAll("{price}", priceValue);
 }
-
-export function buildCheckoutPayload(planId: number): { plan_id: number } {
-  return { plan_id: planId };
-}

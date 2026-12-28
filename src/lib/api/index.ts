@@ -8,7 +8,7 @@ export {
   shouldUseSameOriginProxy,
 } from "./config";
 export { API_ENDPOINTS } from "./endpoints";
-export { ApiError, normalizeApiError } from "./errors";
+export { ApiError, isForceLogoutError, normalizeApiError } from "./errors";
 export {
   apiDelete,
   apiGet,

@@ -7,6 +7,9 @@ export const API_ENDPOINTS = {
   subscription: {
     plans: "/api/web/subscription/plans",
     proContent: "/api/web/subscription/pro-content",
+    createCheckoutSession: "/api/web/subscription/create-checkout-session",
+    verifyPayment: "/api/web/subscription/verify-payment",
+    cancel: "/api/web/subscription/cancel",
   },
   backend: {
     health: "/health",

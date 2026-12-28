@@ -3,17 +3,38 @@ import {
   DEFAULT_API_TIMEOUT_MS,
   getUpstreamApiBaseUrl,
   isNgrokUrl,
+  UPSTREAM_CONFIG_HINT,
 } from "@/lib/api/config";
+import { getRequestAuthToken } from "@/lib/auth/server";
 
-const FORWARDED_REQUEST_HEADERS = [
-  "accept",
-  "accept-language",
-  "authorization",
-  "content-type",
-  "cookie",
-];
+// `authorization` and `cookie` are deliberately not forwarded: the proxy sets
+// the Bearer token itself from the httpOnly auth cookie (see buildUpstreamHeaders),
+// and the site's own cookies are never sent to the backend.
+const FORWARDED_REQUEST_HEADERS = ["accept", "accept-language", "content-type"];
 
 const EMPTY_BODY_STATUSES = new Set([204, 205, 304]);
+
+const IS_DEV = process.env.NODE_ENV !== "production";
+let hasLoggedUpstream = false;
+
+/**
+ * Dev only: the browser only ever sees /api/proxy/... on this app, so expose
+ * the real upstream target in a response header and log it once per server
+ * start. Never in production, to keep the backend URL private.
+ */
+function withUpstreamDebug(headers: Headers, upstreamUrl: string): Headers {
+  if (IS_DEV) {
+    headers.set("x-proxy-upstream", upstreamUrl);
+  }
+  return headers;
+}
+
+function logUpstreamOnce(baseUrl: string): void {
+  if (IS_DEV && !hasLoggedUpstream) {
+    hasLoggedUpstream = true;
+    console.info(`[api/proxy] forwarding /api/proxy/* -> ${baseUrl}/*`);
+  }
+}
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -44,6 +65,11 @@ function buildUpstreamHeaders(request: NextRequest, baseUrl: string): Headers {
 
   if (!headers.has("accept")) {
     headers.set("accept", "application/json");
+  }
+
+  const authToken = getRequestAuthToken(request);
+  if (authToken) {
+    headers.set("authorization", `Bearer ${authToken}`);
   }
 
   // Only add ngrok header when the configured upstream is actually ngrok.
@@ -83,8 +109,7 @@ async function handleProxyRequest(
     return NextResponse.json(
       {
         status: false,
-        message:
-          "API base URL is not configured. Please set API_BASE_URL in .env.local.",
+        message: `API base URL is not configured or invalid. ${UPSTREAM_CONFIG_HINT}`,
         data: null,
       },
       { status: 500 }
@@ -95,6 +120,7 @@ async function handleProxyRequest(
   const upstreamUrl = `${baseUrl}/${targetPath}${request.nextUrl.search}`;
   const method = request.method.toUpperCase();
   const hasBody = method !== "GET" && method !== "HEAD";
+  logUpstreamOnce(baseUrl);
 
   try {
     const upstreamResponse = await fetch(upstreamUrl, {
@@ -106,7 +132,10 @@ async function handleProxyRequest(
     });
 
     if (EMPTY_BODY_STATUSES.has(upstreamResponse.status)) {
-      return new NextResponse(null, { status: upstreamResponse.status });
+      return new NextResponse(null, {
+        status: upstreamResponse.status,
+        headers: withUpstreamDebug(new Headers(), upstreamUrl),
+      });
     }
 
     const contentType = upstreamResponse.headers.get("content-type") ?? "";
@@ -122,7 +151,10 @@ async function handleProxyRequest(
             "Received an unexpected HTML response from the upstream API. Make sure the backend server is reachable.",
           data: null,
         },
-        { status: upstreamResponse.ok ? 502 : upstreamResponse.status }
+        {
+          status: upstreamResponse.ok ? 502 : upstreamResponse.status,
+          headers: withUpstreamDebug(new Headers(), upstreamUrl),
+        }
       );
     }
 
@@ -131,6 +163,7 @@ async function handleProxyRequest(
       responseHeaders.set("content-type", contentType);
     }
     responseHeaders.set("cache-control", "no-store");
+    withUpstreamDebug(responseHeaders, upstreamUrl);
 
     const setCookies =
       typeof upstreamResponse.headers.getSetCookie === "function"
@@ -159,7 +192,10 @@ async function handleProxyRequest(
             : "Failed to reach upstream API.",
         data: null,
       },
-      { status: isTimeout ? 504 : 502 }
+      {
+        status: isTimeout ? 504 : 502,
+        headers: withUpstreamDebug(new Headers(), upstreamUrl),
+      }
     );
   }
 }
