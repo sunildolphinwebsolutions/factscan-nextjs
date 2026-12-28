@@ -5,9 +5,18 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import FactsScanLogo from "./FactsScanLogo";
 import HeaderSearch from "./HeaderSearch";
-import LoginModal, { AuthModalMode } from "../LoginModal";
+import LoginModal from "../LoginModal";
+import { useAuthSession } from "@/hooks/useAuthSession";
+import { useLogout } from "@/hooks/useLogout";
+import { formatMobileForDisplay } from "@/lib/auth/validation";
 import { ROUTES } from "@/lib/routes";
-import { useAuthStore } from "@/store/useAuthStore";
+import {
+  useAuthModalStore,
+  type AuthModalMode,
+} from "@/store/useAuthModalStore";
+
+/** localStorage key of the old mock auth store, which kept the profile there. */
+const LEGACY_AUTH_STORAGE_KEY = "factscan-auth-store";
 
 export interface HeaderNavItem {
   id: string;
@@ -181,8 +190,6 @@ export default function Header() {
   const config = DEFAULT_HEADER_CONFIG;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [authMode, setAuthMode] = useState<AuthModalMode>("login");
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -191,13 +198,22 @@ export default function Header() {
   const inlineSearchRef = useRef<HTMLInputElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
-  const user = useAuthStore((s) => s.user);
-  const login = useAuthStore((s) => s.login);
-  const logout = useAuthStore((s) => s.logout);
+  const { isAuthenticated, customer } = useAuthSession();
+  const { logout, isLoggingOut } = useLogout();
+  const authModalOpen = useAuthModalStore((s) => s.isOpen);
+  const authMode = useAuthModalStore((s) => s.mode);
+  const onAuthenticated = useAuthModalStore((s) => s.onAuthenticated);
+  const openAuthModalStore = useAuthModalStore((s) => s.open);
+  const closeAuthModal = useAuthModalStore((s) => s.close);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => setMounted(true));
-    void useAuthStore.persist.rehydrate();
+    // The profile now lives in an httpOnly cookie; drop the old local copy.
+    try {
+      window.localStorage.removeItem(LEGACY_AUTH_STORAGE_KEY);
+    } catch {
+      // Storage unavailable (e.g. privacy mode): nothing to clean up.
+    }
     return () => window.cancelAnimationFrame(rafId);
   }, []);
 
@@ -278,20 +294,22 @@ export default function Header() {
   };
 
   const openAuthModal = (mode: AuthModalMode) => {
-    setAuthMode(mode);
     setMobileMenuOpen(false);
     setSearchOpen(false);
     setProfileMenuOpen(false);
-    setAuthModalOpen(true);
+    openAuthModalStore(mode);
   };
 
   const handleLogout = () => {
-    logout();
-    setProfileMenuOpen(false);
-    setMobileMenuOpen(false);
+    logout(() => {
+      setProfileMenuOpen(false);
+      setMobileMenuOpen(false);
+    });
   };
 
-  const isLoggedIn = mounted && Boolean(user);
+  const isLoggedIn = mounted && isAuthenticated;
+  const mobileLabel = customer ? formatMobileForDisplay(customer.mobile) : "";
+  const displayName = customer?.name || mobileLabel || "My account";
 
   return (
     <>
@@ -421,7 +439,7 @@ export default function Header() {
             </button>
 
             {/* Authenticated Profile Dropdown OR Log in / Sign up Buttons */}
-            {isLoggedIn && user ? (
+            {isLoggedIn ? (
               <div ref={profileRef} className="relative">
                 <button
                   type="button"
@@ -435,10 +453,10 @@ export default function Header() {
                   className="flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[#DCE8E0] bg-[#F5FAF7] pr-1 pl-1 text-[13px] font-semibold text-[#14261B] transition-colors hover:border-[#007A37]/40 hover:bg-[#EDF8F1] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none sm:pr-3"
                 >
                   <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#007A37] text-[12px] font-bold text-white">
-                    {user.name ? user.name.charAt(0).toUpperCase() : "F"}
+                    {customer?.name ? customer.name.charAt(0).toUpperCase() : "F"}
                   </span>
                   <span className="hidden max-w-[116px] truncate sm:inline">
-                    {user.name ?? user.phone.slice(-4).padStart(10, "•")}
+                    {displayName}
                   </span>
                   <svg
                     width="12"
@@ -467,11 +485,11 @@ export default function Header() {
                         </span>
                       </div>
                       <p className="mt-0.5 text-[13.5px] font-bold text-[#14261B]">
-                        {user.name ?? user.label}
+                        {displayName}
                       </p>
-                      {user.name && (
+                      {customer?.name && mobileLabel && (
                         <p className="text-[12px] text-[#6B7D72]">
-                          {user.label}
+                          {mobileLabel}
                         </p>
                       )}
                     </div>
@@ -479,9 +497,10 @@ export default function Header() {
                       <button
                         type="button"
                         onClick={handleLogout}
-                        className="flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-[13.5px] font-semibold text-[#DC2626] transition hover:bg-[#FEF2F2]"
+                        disabled={isLoggingOut}
+                        className="flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-[13.5px] font-semibold text-[#DC2626] transition hover:bg-[#FEF2F2] disabled:cursor-wait disabled:opacity-60"
                       >
-                        Log out
+                        {isLoggingOut ? "Logging out…" : "Log out"}
                       </button>
                     </div>
                   </div>
@@ -647,27 +666,9 @@ export default function Header() {
       </header>
       <LoginModal
         isOpen={authModalOpen}
-        onClose={() => setAuthModalOpen(false)}
+        onClose={closeAuthModal}
         mode={authMode}
-        onSuccess={(phone, details) =>
-          login(phone, {
-            name: details?.name,
-            gender: details?.gender,
-            age: details?.age,
-            dob: details?.dob,
-            heightCm: details?.heightCm,
-            heightUnit: details?.heightUnit,
-            weightKg: details?.weightKg,
-            activityLevel: details?.activityLevel,
-            healthPriority: details?.healthPriority,
-            dietPreference: details?.dietPreference,
-            allergies: details?.allergies,
-            locationPermission: details?.locationPermission,
-            locationCoords: details?.locationCoords,
-            dailyNutrition: details?.dailyNutrition,
-            referralCode: details?.referralCode,
-          })
-        }
+        onAuthenticated={onAuthenticated ?? undefined}
       />
     </>
   );

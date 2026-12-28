@@ -7,7 +7,7 @@ export {
   isNgrokUrl,
   shouldUseSameOriginProxy,
 } from "./config";
-export { API_ENDPOINTS } from "./endpoints";
+export { API_ENDPOINTS, APP_API_ROUTES } from "./endpoints";
 export { ApiError, isForceLogoutError, normalizeApiError } from "./errors";
 export {
   apiDelete,

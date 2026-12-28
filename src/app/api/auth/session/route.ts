@@ -1,17 +1,20 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getRequestAuthToken } from "@/lib/auth/server";
+import type { NextRequest } from "next/server";
+import { apiSuccess } from "@/lib/api/response";
+import {
+  getRequestAuthToken,
+  getRequestSessionCustomer,
+} from "@/lib/auth/server";
+import type { AuthSession } from "@/types/auth";
 
 /**
- * Tells the browser whether the user is authenticated, without exposing the
- * token itself (it lives in an httpOnly cookie, or in the temporary dev env).
+ * Tells the browser whether the user is logged in and who they are, without
+ * exposing the token (it stays in the httpOnly cookie).
  */
 export function GET(request: NextRequest) {
-  return NextResponse.json(
-    {
-      status: true,
-      message: "Session fetched successfully",
-      data: { isAuthenticated: getRequestAuthToken(request) !== null },
-    },
-    { headers: { "cache-control": "no-store" } }
-  );
+  const isAuthenticated = getRequestAuthToken(request) !== null;
+  const session: AuthSession = {
+    isAuthenticated,
+    customer: isAuthenticated ? getRequestSessionCustomer(request) : null,
+  };
+  return apiSuccess(session, "Session fetched successfully.");
 }

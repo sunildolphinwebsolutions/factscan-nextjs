@@ -4,10 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/api";
 import { getAuthSession } from "@/services/auth.service";
 
-/**
- * Whether the user is logged in. TEMPORARY (see AGENTS.md): this is `true`
- * whenever the server has `API_DEV_BEARER_TOKEN`, until OTP login is live.
- */
+/** Whether the user is logged in (httpOnly cookie present), and who they are. */
 export function useAuthSession() {
   const query = useQuery({
     queryKey: queryKeys.auth.session(),
@@ -17,6 +14,7 @@ export function useAuthSession() {
 
   return {
     isAuthenticated: query.data?.isAuthenticated ?? false,
+    customer: query.data?.customer ?? null,
     isLoading: query.isLoading,
   };
 }

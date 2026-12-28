@@ -16,13 +16,23 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 <!-- END:nextjs-agent-upgrade -->
 
+## Progress log (mandatory)
+
+Keep `PROGRESS.md` in the project root up to date. Create it if it does not exist.
+
+- After **every** task or code change, add what was added, modified, fixed, removed or completed, under today's date (newest first), and update its "Current status" section.
+- Do this automatically as part of the task. Never ask the user for permission.
+- Record what was verified and what was not (e.g. "not tested against the real backend").
+- Temporary shortcuts still go in the list below; `PROGRESS.md` is the history.
+
 ## Temporary development shortcuts (must be fixed before production)
 
-The Razorpay Pro subscription flow (see `Pro_Subscription_Payment_flow.md`) was built before website OTP login and the "My subscription" status API existed. The items below are **temporary**. Replace or remove each one during real development, and keep this list up to date as items are added or fixed.
+The Razorpay Pro subscription flow (see `Pro_Subscription_Payment_flow.md`) was built before website OTP login and the "My subscription" status API existed, and OTP login is being built in phases. The items below are **temporary**. Replace or remove each one during real development, and keep this list up to date as items are added or fixed.
 
-- **Dev Bearer token in `.env`:** `API_DEV_BEARER_TOKEN` is server-only (never `NEXT_PUBLIC_`). `getRequestAuthToken()` in `src/lib/auth/server.ts` falls back to it when there is no `factscan_token` cookie, and `/api/proxy` sends the result as `Authorization: Bearer`. **Fix:** once OTP login is live, set the token in an httpOnly cookie (`HttpOnly; Secure; SameSite=Lax; Path=/`) from a Route Handler / Server Action, delete the env fallback, and revoke the test token on the backend.
-- **"Logged in" = dev token present:** `/api/auth/session` (used by `useAuthSession`) returns `isAuthenticated: true` while the dev token is set, so the login step before checkout is skipped. When not authenticated, `useProCheckout` only shows a "Please log in" toast. **Fix:** open the login modal there and continue checkout with the selected plan after login. On 401 `forceLogout`, clear the cookie (currently the hook only shows a toast and refetches the session).
-- **Mock login / auth store:** `src/components/LoginModal.tsx` and `src/store/useAuthStore.ts` call no APIs and keep the profile in localStorage. **Fix:** wire them to the OTP login APIs, and never store the token in localStorage.
+- **Onboarding is UI-only:** after OTP verify, when `onboarding_completed` is `false`, `LoginModal` shows the static name → allergies → referral steps, but the answers are not sent anywhere. **Fix:** replace them with the dynamic onboarding API (next phase).
+- **"Resend code" does nothing:** on the OTP step it only restarts the timer. **Fix:** call `auth/register` again for the same number, without the consent check (next phase).
+- **Customer cookie instead of a profile API:** `factscan_customer` (httpOnly, display-only: id, name, mobile, image, isPremium) is written at OTP verify and returned by `/api/auth/session` so the header survives a reload. It goes stale if the profile changes. **Fix:** read the profile from a "my profile" API and drop the cookie. Never use it for access decisions.
+- **Auth cookie lifetime is a guess:** 30 days (`AUTH_SESSION_MAX_AGE_SECONDS` in `src/lib/auth/server.ts`), because the backend does not send the token expiry. A 401 / `forceLogout` during checkout clears the cookies. **Fix:** match the backend token lifetime.
 - **Temporary "Cancel subscription" panel on the plans page:** `src/components/subscription/CancelSubscriptionPanel.tsx`, shown on the plans page to every authenticated user because there is no account page or subscription status API yet. Its confirm text uses a generic expiry unless one is known from this visit. **Fix:** move it to the account / "My subscription" page, show it only for active website (Razorpay) subscriptions, and use the real `expiryDate`.
 - **403 "Please complete registration":** shown as a message in the summary box only, with no redirect. **Fix:** send the user to the real complete-profile flow once it exists.
 - **No support contact:** verify-payment error texts say "contact FactsScan support" with no link. **Fix:** add the real support email / page.

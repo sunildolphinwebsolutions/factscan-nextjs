@@ -1,7 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   type ApiError,
   isForceLogoutError,
@@ -14,11 +14,14 @@ import {
   createCheckoutSession,
   verifyPayment,
 } from "@/services/subscription.service";
+import type { AuthSession } from "@/types/auth";
 import type {
   SubscriptionPlan,
   SubscriptionStatus,
   VerifyPaymentPayload,
 } from "@/types/subscription";
+import { useAuthModalStore } from "@/store/useAuthModalStore";
+import { clearExpiredSession } from "./useLogout";
 import { usePreventUnload } from "./usePreventUnload";
 
 /**
@@ -95,10 +98,10 @@ export function useProCheckout({ isAuthenticated }: UseProCheckoutOptions) {
       if (error.isCanceled) return;
 
       if (isForceLogoutError(error)) {
-        notify.error(error.message, { id: "session-expired" });
-        void queryClient.invalidateQueries({
-          queryKey: queryKeys.auth.session(),
+        notify.error("Your session has expired. Please log in again.", {
+          id: "session-expired",
         });
+        void clearExpiredSession(queryClient);
         return;
       }
 
@@ -145,6 +148,12 @@ export function useProCheckout({ isAuthenticated }: UseProCheckoutOptions) {
     [verify]
   );
 
+  const openAuthModal = useAuthModalStore((s) => s.open);
+  /** Latest `startCheckout`, so checkout can resume after login with fresh auth state. */
+  const startCheckoutRef = useRef<(plan: SubscriptionPlan | null) => void>(
+    () => {}
+  );
+
   const startCheckout = useCallback(
     async (plan: SubscriptionPlan | null) => {
       if (inFlightRef.current) return;
@@ -153,9 +162,18 @@ export function useProCheckout({ isAuthenticated }: UseProCheckoutOptions) {
         setInlineError("Please select a subscription plan to continue.");
         return;
       }
-      if (!isAuthenticated) {
-        // TEMPORARY (see AGENTS.md): open the login modal here once OTP login is live.
-        notify.info("Please log in to continue.", { id: "login-required" });
+      // The cache is updated the moment the OTP is verified, before this
+      // component re-renders with the new `isAuthenticated`.
+      const isLoggedIn =
+        isAuthenticated ||
+        queryClient.getQueryData<AuthSession>(queryKeys.auth.session())
+          ?.isAuthenticated === true;
+      if (!isLoggedIn) {
+        notify.info("Please log in to continue with your Pro plan.", {
+          id: "login-required",
+        });
+        // Continue with the same plan once the user has logged in.
+        openAuthModal("login", () => void startCheckoutRef.current(plan));
         return;
       }
 
@@ -204,8 +222,19 @@ export function useProCheckout({ isAuthenticated }: UseProCheckoutOptions) {
         handleCreateError(err);
       }
     },
-    [createSession, handleCreateError, handlePaymentSuccess, isAuthenticated]
+    [
+      createSession,
+      handleCreateError,
+      handlePaymentSuccess,
+      isAuthenticated,
+      openAuthModal,
+      queryClient,
+    ]
   );
+
+  useEffect(() => {
+    startCheckoutRef.current = startCheckout;
+  }, [startCheckout]);
 
   const reset = useCallback(() => {
     if (inFlightRef.current) return;

@@ -2,7 +2,11 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import SignupConsentStep, { ConsentId } from "./auth/SignupConsentStep";
+import { Loader2 } from "lucide-react";
+import { useOtpLogin } from "@/hooks/useOtpLogin";
+import type { AuthModalMode } from "@/store/useAuthModalStore";
+import { OTP_LENGTH } from "@/types/auth";
+import SignupConsentStep from "./auth/SignupConsentStep";
 import SignupNameStep from "./auth/SignupNameStep";
 import SignupGenderStep, { GenderOption } from "./auth/SignupGenderStep";
 import SignupAgeStep from "./auth/SignupAgeStep";
@@ -16,16 +20,9 @@ import SignupDietStep, { DietPreference } from "./auth/SignupDietStep";
 import SignupAllergiesStep, {
   FoodAllergyOption,
 } from "./auth/SignupAllergiesStep";
-import LocationPermissionPopup, {
-  LocationPermissionChoice,
-  LocationPermissionResult,
-} from "./auth/LocationPermissionPopup";
-import SignupCompleteStep, {
-  DailyNutritionTargets,
-} from "./auth/SignupCompleteStep";
+import LocationPermissionPopup from "./auth/LocationPermissionPopup";
+import SignupCompleteStep from "./auth/SignupCompleteStep";
 import ReferralCodePopup from "./auth/ReferralCodePopup";
-
-export type AuthModalMode = "login" | "signup";
 
 export type AuthModalStep =
   | "phone"
@@ -42,35 +39,16 @@ export type AuthModalStep =
   | "allergies"
   | "complete";
 
-export interface AuthSuccessDetails {
-  name?: string;
-  gender?: GenderOption;
-  age?: number;
-  dob?: string;
-  heightCm?: number;
-  heightUnit?: HeightUnit;
-  weightKg?: number;
-  activityLevel?: ActivityLevel;
-  healthPriority?: HealthPriorityOption;
-  dietPreference?: DietPreference;
-  allergies?: FoodAllergyOption[];
-  locationPermission?: LocationPermissionChoice;
-  locationCoords?: {
-    latitude: number;
-    longitude: number;
-  };
-  dailyNutrition?: DailyNutritionTargets;
-  referralCode?: string;
-  consentsAccepted?: boolean;
-  ageConfirmed?: boolean;
-}
-
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Only changes the wording; the API decides login vs. signup. */
   mode?: AuthModalMode;
-  onSuccess?: (phoneDigits: string, details?: AuthSuccessDetails) => void;
+  /** Runs when the modal closes after a successful login. */
+  onAuthenticated?: () => void;
 }
+
+const EMPTY_OTP = Array.from({ length: OTP_LENGTH }, () => "");
 
 function formatIndianPhone(digits: string): string {
   const clean = digits.replace(/\D/g, "").slice(0, 10);
@@ -82,20 +60,18 @@ export default function LoginModal({
   isOpen,
   onClose,
   mode = "login",
-  onSuccess,
+  onAuthenticated,
 }: LoginModalProps) {
   const isSignup = mode === "signup";
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
   const [step, setStep] = useState<AuthModalStep>("phone");
   const [phoneDigits, setPhoneDigits] = useState("");
-  const [otp, setOtp] = useState(["", "", "", ""]);
+  const [otp, setOtp] = useState<string[]>(EMPTY_OTP);
   const [resendSeconds, setResendSeconds] = useState(29);
   const [expandedConsents, setExpandedConsents] = useState<
-    Partial<Record<ConsentId, boolean>>
+    Record<string, boolean>
   >({});
-  const [agreedToConsents, setAgreedToConsents] = useState(false);
-  const [confirmedAge, setConfirmedAge] = useState(false);
   const [fullName, setFullName] = useState("");
   const [gender, setGender] = useState<GenderOption | null>(null);
   const [age, setAge] = useState(25);
@@ -113,11 +89,21 @@ export default function LoginModal({
   );
   const [allergies, setAllergies] = useState<FoodAllergyOption[]>([]);
   const [showLocationPopup, setShowLocationPopup] = useState(false);
-  const [locationResult, setLocationResult] =
-    useState<LocationPermissionResult | null>(null);
   const [showReferralPopup, setShowReferralPopup] = useState(false);
-  const [pendingDailyNutrition, setPendingDailyNutrition] =
-    useState<DailyNutritionTargets | null>(null);
+
+  const otpLogin = useOtpLogin();
+  const { reset: resetOtpLogin, isRequestingOtp, isVerifying } = otpLogin;
+  /** Set once the OTP is verified (the auth cookie exists from then on). */
+  const authenticatedRef = useRef(false);
+
+  // Closing after a successful login (even mid-onboarding) continues the
+  // action that opened the modal, e.g. checkout.
+  const handleClose = () => {
+    if (isVerifying) return;
+    const wasAuthenticated = authenticatedRef.current;
+    onClose();
+    if (wasAuthenticated) onAuthenticated?.();
+  };
 
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
@@ -135,10 +121,10 @@ export default function LoginModal({
       const timer = setTimeout(() => {
         setMounted(false);
         setStep("phone");
-        setOtp(["", "", "", ""]);
+        setOtp(EMPTY_OTP);
         setExpandedConsents({});
-        setAgreedToConsents(false);
-        setConfirmedAge(false);
+        resetOtpLogin();
+        authenticatedRef.current = false;
         setFullName("");
         setGender(null);
         setAge(25);
@@ -151,13 +137,11 @@ export default function LoginModal({
         setDietPreference(null);
         setAllergies([]);
         setShowLocationPopup(false);
-        setLocationResult(null);
         setShowReferralPopup(false);
-        setPendingDailyNutrition(null);
       }, 450);
       return () => clearTimeout(timer);
     }
-  }, [isOpen]);
+  }, [isOpen, resetOtpLogin]);
 
   // Focus input when modal opens or step changes
   useEffect(() => {
@@ -174,61 +158,25 @@ export default function LoginModal({
   }, [visible, step]);
 
   // Close on Escape (dismisses active overlay popup cleanly)
+  const handleCloseRef = useRef(handleClose);
+  useEffect(() => {
+    handleCloseRef.current = handleClose;
+  });
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (showLocationPopup) {
-          setShowLocationPopup(false);
-        } else if (showReferralPopup) {
-          setShowReferralPopup(false);
-          onSuccess?.(phoneDigits, {
-            name: fullName.trim(),
-            gender: gender ?? undefined,
-            age,
-            dob: dob || undefined,
-            heightCm,
-            heightUnit,
-            weightKg,
-            activityLevel: activityLevel ?? undefined,
-            healthPriority: healthPriority ?? undefined,
-            dietPreference: dietPreference ?? undefined,
-            allergies,
-            locationPermission: locationResult?.permission,
-            locationCoords: locationResult?.coords,
-            dailyNutrition: pendingDailyNutrition ?? undefined,
-            consentsAccepted: true,
-            ageConfirmed: true,
-          });
-          onClose();
-        } else {
-          onClose();
-        }
+      if (e.key !== "Escape") return;
+      if (showLocationPopup) {
+        setShowLocationPopup(false);
+      } else {
+        // Also covers the referral popup: skipping it finishes signup.
+        setShowReferralPopup(false);
+        handleCloseRef.current();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    isOpen,
-    onClose,
-    onSuccess,
-    showLocationPopup,
-    showReferralPopup,
-    phoneDigits,
-    fullName,
-    gender,
-    age,
-    dob,
-    heightCm,
-    heightUnit,
-    weightKg,
-    activityLevel,
-    healthPriority,
-    dietPreference,
-    allergies,
-    locationResult,
-    pendingDailyNutrition,
-  ]);
+  }, [isOpen, showLocationPopup]);
 
   // Lock body scroll while open
   useEffect(() => {
@@ -253,18 +201,31 @@ export default function LoginModal({
 
   const isPhoneValid = phoneDigits.length === 10;
   const isOtpValid = otp.every((d) => d.length === 1);
+  const canSendOtp = isPhoneValid && !isRequestingOtp;
+  const canVerify = isOtpValid && !isVerifying;
+
+  const goToOtpStep = () => {
+    setResendSeconds(29);
+    setOtp(EMPTY_OTP);
+    setStep("otp");
+  };
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (isRequestingOtp) return;
     const digits = e.target.value.replace(/\D/g, "").slice(0, 10);
     setPhoneDigits(digits);
   };
 
-  const handleSendOtp = (e: React.FormEvent) => {
+  const handleSendOtp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isPhoneValid) return;
-    setResendSeconds(29);
-    setOtp(["", "", "", ""]);
-    setStep("otp");
+    if (!canSendOtp) return;
+    const next = await otpLogin.start(phoneDigits);
+    if (next === "consent") {
+      setExpandedConsents({});
+      setStep("consent");
+    } else if (next === "otp") {
+      goToOtpStep();
+    }
   };
 
   const handleOtpChange = (index: number, value: string) => {
@@ -272,7 +233,7 @@ export default function LoginModal({
     const next = [...otp];
     next[index] = digit;
     setOtp(next);
-    if (digit && index < 3) {
+    if (digit && index < OTP_LENGTH - 1) {
       otpRefs.current[index + 1]?.focus();
     }
   };
@@ -291,35 +252,45 @@ export default function LoginModal({
     const pasted = e.clipboardData
       .getData("text")
       .replace(/\D/g, "")
-      .slice(0, 4);
+      .slice(0, OTP_LENGTH);
     if (!pasted) return;
-    const next = ["", "", "", ""];
+    const next = [...EMPTY_OTP];
     for (let i = 0; i < pasted.length; i++) {
       next[i] = pasted[i];
     }
     setOtp(next);
-    const focusIdx = Math.min(pasted.length, 3);
+    const focusIdx = Math.min(pasted.length, OTP_LENGTH - 1);
     otpRefs.current[focusIdx]?.focus();
   };
 
-  const handleVerify = (e: React.FormEvent) => {
+  const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!isOtpValid) return;
-    if (isSignup) {
-      setStep("consent");
+    if (!canVerify) return;
+    const result = await otpLogin.verify(phoneDigits, otp);
+    if (!result) {
+      setOtp(EMPTY_OTP);
+      otpRefs.current[0]?.focus();
       return;
     }
-    onSuccess?.(phoneDigits);
-    onClose();
-  };
-
-  const handleToggleConsent = (id: ConsentId) => {
-    setExpandedConsents((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
-
-  const handleConsentContinue = () => {
-    if (!agreedToConsents || !confirmedAge) return;
+    authenticatedRef.current = true;
+    if (result.onboarding_completed) {
+      onClose();
+      onAuthenticated?.();
+      return;
+    }
+    // TEMPORARY (see AGENTS.md): UI-only onboarding until the dynamic onboarding API.
     setStep("name");
+  };
+
+  const handleToggleConsent = (key: string) => {
+    setExpandedConsents((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
+
+  const handleConsentContinue = async () => {
+    if (!otpLogin.canAcceptConsents || isRequestingOtp) return;
+    if (await otpLogin.acceptConsents(phoneDigits)) {
+      goToOtpStep();
+    }
   };
 
   const handleNameSubmit = () => {
@@ -371,38 +342,19 @@ export default function LoginModal({
     setShowLocationPopup(true);
   };
 
-  const handleLocationSelect = (result: LocationPermissionResult) => {
-    setLocationResult(result);
+  const handleLocationSelect = () => {
     setShowLocationPopup(false);
     setStep("complete");
   };
 
-  const finalizeSignup = (referralCode?: string) => {
+  // TEMPORARY (see AGENTS.md): onboarding answers are not saved yet; the
+  // dynamic onboarding API comes in the next phase.
+  const finalizeSignup = () => {
     setShowReferralPopup(false);
-    onSuccess?.(phoneDigits, {
-      name: fullName.trim(),
-      gender: gender ?? undefined,
-      age,
-      dob: dob || undefined,
-      heightCm,
-      heightUnit,
-      weightKg,
-      activityLevel: activityLevel ?? undefined,
-      healthPriority: healthPriority ?? undefined,
-      dietPreference: dietPreference ?? undefined,
-      allergies,
-      locationPermission: locationResult?.permission,
-      locationCoords: locationResult?.coords,
-      dailyNutrition: pendingDailyNutrition ?? undefined,
-      ...(referralCode ? { referralCode } : {}),
-      consentsAccepted: true,
-      ageConfirmed: true,
-    });
-    onClose();
+    handleClose();
   };
 
-  const handleCompleteStart = (dailyNutrition: DailyNutritionTargets) => {
-    setPendingDailyNutrition(dailyNutrition);
+  const handleCompleteStart = () => {
     setShowReferralPopup(true);
   };
 
@@ -463,7 +415,7 @@ export default function LoginModal({
       {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
-        onClick={onClose}
+        onClick={handleClose}
       />
 
       {/* Modal Card - zooms out from deep center of the screen */}
@@ -472,16 +424,18 @@ export default function LoginModal({
         className={`relative z-10 flex max-h-[94dvh] w-full origin-center flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_24px_60px_rgba(0,0,0,0.18)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:max-h-[90dvh] sm:rounded-[26px] ${modalMaxWidthClass} ${visible ? "scale-100 opacity-100" : "scale-[0.15] opacity-0"
           }`}
       >
-        {step === "consent" ? (
+        {step === "consent" && otpLogin.consentSettings ? (
           <SignupConsentStep
-            expandedIds={expandedConsents}
+            settings={otpLogin.consentSettings}
+            expandedKeys={expandedConsents}
             onToggleExpand={handleToggleConsent}
-            agreedToConsents={agreedToConsents}
-            onChangeAgreedToConsents={setAgreedToConsents}
-            confirmedAge={confirmedAge}
-            onChangeConfirmedAge={setConfirmedAge}
-            onCancel={onClose}
-            onContinue={handleConsentContinue}
+            checks={otpLogin.consentChecks}
+            onChangeCheck={otpLogin.setConsentCheck}
+            canContinue={otpLogin.canAcceptConsents}
+            isSubmitting={isRequestingOtp}
+            onCancel={() => setStep("phone")}
+            onClose={handleClose}
+            onContinue={() => void handleConsentContinue()}
           />
         ) : step === "name" ? (
           <div className="min-h-0 overflow-y-auto overscroll-contain">
@@ -490,7 +444,7 @@ export default function LoginModal({
               onChangeName={setFullName}
               onBack={() => setStep("consent")}
               onSubmit={handleNameSubmit}
-              onClose={onClose}
+              onClose={handleClose}
               autoFocus={visible}
             />
           </div>
@@ -501,7 +455,7 @@ export default function LoginModal({
               onChangeGender={setGender}
               onBack={() => setStep("name")}
               onNext={handleGenderNext}
-              onClose={onClose}
+              onClose={handleClose}
               currentStep={1}
               totalSteps={7}
             />
@@ -515,7 +469,7 @@ export default function LoginModal({
               onChangeDob={setDob}
               onBack={() => setStep("gender")}
               onNext={handleAgeNext}
-              onClose={onClose}
+              onClose={handleClose}
               currentStep={2}
               totalSteps={7}
             />
@@ -529,7 +483,7 @@ export default function LoginModal({
               onChangeUnit={setHeightUnit}
               onBack={() => setStep("age")}
               onNext={handleHeightNext}
-              onClose={onClose}
+              onClose={handleClose}
               currentStep={3}
               totalSteps={7}
             />
@@ -541,7 +495,7 @@ export default function LoginModal({
               onChangeWeightKg={setWeightKg}
               onBack={() => setStep("height")}
               onNext={handleWeightNext}
-              onClose={onClose}
+              onClose={handleClose}
               currentStep={4}
               totalSteps={7}
             />
@@ -553,7 +507,7 @@ export default function LoginModal({
               onChangeActivityLevel={setActivityLevel}
               onBack={() => setStep("weight")}
               onNext={handleActivityNext}
-              onClose={onClose}
+              onClose={handleClose}
               currentStep={5}
               totalSteps={7}
             />
@@ -565,7 +519,7 @@ export default function LoginModal({
               onChangeHealthPriority={setHealthPriority}
               onBack={() => setStep("activity")}
               onNext={handleHealthPriorityNext}
-              onClose={onClose}
+              onClose={handleClose}
               currentStep={6}
               totalSteps={7}
             />
@@ -577,7 +531,7 @@ export default function LoginModal({
               onChangeDietPreference={setDietPreference}
               onBack={() => setStep("health-priority")}
               onNext={handleDietNext}
-              onClose={onClose}
+              onClose={handleClose}
               currentStep={7}
               totalSteps={7}
             />
@@ -588,7 +542,7 @@ export default function LoginModal({
             onToggleAllergy={handleToggleAllergy}
             onBack={() => setStep("diet")}
             onFinish={handleAllergiesFinish}
-            onClose={onClose}
+            onClose={handleClose}
           />
         ) : step === "complete" ? (
           <div className="min-h-0 overflow-y-auto overscroll-contain">
@@ -600,13 +554,13 @@ export default function LoginModal({
               activityLevel={activityLevel}
               healthPriority={healthPriority}
               onStart={handleCompleteStart}
-              onClose={onClose}
+              onClose={handleClose}
             />
           </div>
         ) : (
           <div className="relative z-10 min-h-0 overflow-y-auto overscroll-contain px-3.5 pt-3.5 pb-6 min-[400px]:px-5 min-[400px]:pt-4 min-[400px]:pb-7 sm:px-6 sm:pt-6 sm:pb-9">
             {step === "phone" ? (
-              <form onSubmit={handleSendOtp} noValidate>
+              <form onSubmit={(e) => void handleSendOtp(e)} noValidate>
                 {/* Top Bar: Welcome text + Close */}
                 <div className="flex items-center justify-between gap-2">
                   <p className="min-w-0 truncate text-[12px] font-medium text-[#4B5563] min-[400px]:text-[13px] sm:text-[14px]">
@@ -615,7 +569,7 @@ export default function LoginModal({
                   </p>
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={handleClose}
                     aria-label={isSignup ? "Close signup modal" : "Close login modal"}
                     className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#374151] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
                   >
@@ -723,6 +677,7 @@ export default function LoginModal({
                       placeholder="Enter mobile number"
                       value={formatIndianPhone(phoneDigits)}
                       onChange={handlePhoneChange}
+                      readOnly={isRequestingOtp}
                       className="min-w-0 flex-1 bg-transparent pl-2.5 text-[16px] font-medium tracking-wide text-black placeholder:text-[13px] placeholder:tracking-normal placeholder:text-[#9CA3AF] focus:outline-none min-[400px]:pl-3 min-[400px]:placeholder:text-[14.5px] sm:placeholder:text-[15.5px]"
                     />
                   </div>
@@ -731,14 +686,26 @@ export default function LoginModal({
                 {/* Send OTP Button */}
                 <button
                   type="submit"
-                  disabled={!isPhoneValid}
-                  className={`mt-3 flex h-[42px] w-full items-center justify-center gap-2 rounded-[12px] text-[14px] font-semibold transition min-[400px]:mt-4 min-[400px]:h-[48px] min-[400px]:rounded-[13px] min-[400px]:text-[15px] sm:h-[54px] sm:rounded-[14px] sm:text-[16px] ${isPhoneValid
+                  disabled={!canSendOtp}
+                  aria-busy={isRequestingOtp}
+                  className={`mt-3 flex h-[42px] w-full items-center justify-center gap-2 rounded-[12px] text-[14px] font-semibold transition min-[400px]:mt-4 min-[400px]:h-[48px] min-[400px]:rounded-[13px] min-[400px]:text-[15px] sm:h-[54px] sm:rounded-[14px] sm:text-[16px] ${canSendOtp
                     ? "cursor-pointer bg-[#006B2E] text-white hover:bg-[#005825]"
-                    : "cursor-not-allowed bg-[#E5EBE7] text-[#7D9186]"
+                    : isRequestingOtp
+                      ? "cursor-wait bg-[#006B2E]/80 text-white"
+                      : "cursor-not-allowed bg-[#E5EBE7] text-[#7D9186]"
                     }`}
                 >
-                  <span>Send OTP</span>
-                  <span aria-hidden="true">&rarr;</span>
+                  {isRequestingOtp ? (
+                    <>
+                      <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                      <span>Please wait…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Send OTP</span>
+                      <span aria-hidden="true">&rarr;</span>
+                    </>
+                  )}
                 </button>
 
                 {/* "or" Divider */}
@@ -772,7 +739,7 @@ export default function LoginModal({
 
                   <Link
                     href="/#download"
-                    onClick={onClose}
+                    onClick={handleClose}
                     className="inline-flex shrink-0 items-center justify-center gap-1 rounded-[9px] border border-[#E5E7EB] bg-white px-2.5 py-1.5 text-[11px] font-bold whitespace-nowrap text-[#006B2E] shadow-xs transition hover:border-[#006B2E]/40 hover:bg-[#F0FDF4] min-[400px]:gap-1.5 min-[400px]:rounded-[10px] min-[400px]:px-3 min-[400px]:text-[12px]"
                   >
                     <svg
@@ -801,7 +768,7 @@ export default function LoginModal({
                   By continuing, you agree to our{" "}
                   <Link
                     href="/terms"
-                    onClick={onClose}
+                    onClick={handleClose}
                     className="font-bold text-[#111827] hover:underline"
                   >
                     Terms of use
@@ -809,7 +776,7 @@ export default function LoginModal({
                   and{" "}
                   <Link
                     href="/privacy"
-                    onClick={onClose}
+                    onClick={handleClose}
                     className="font-bold text-[#111827] hover:underline"
                   >
                     Privacy Policy
@@ -818,12 +785,13 @@ export default function LoginModal({
                 </p>
               </form>
             ) : (
-              <form onSubmit={handleVerify} noValidate>
+              <form onSubmit={(e) => void handleVerify(e)} noValidate>
                 {/* Top Bar: Back Button + 2-Step Indicator + Close */}
                 <div className="flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => setStep("phone")}
+                    disabled={isVerifying}
                     aria-label="Back to mobile number"
                     className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-[9px] bg-[#ECFDF5] text-[#111827] transition hover:bg-[#D1FAE5] sm:h-9 sm:w-9 sm:rounded-[10px]"
                   >
@@ -857,7 +825,7 @@ export default function LoginModal({
 
                   <button
                     type="button"
-                    onClick={onClose}
+                    onClick={handleClose}
                     aria-label={isSignup ? "Close signup modal" : "Close login modal"}
                     className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#374151] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
                   >
@@ -915,6 +883,7 @@ export default function LoginModal({
                       maxLength={1}
                       aria-label={`Digit ${idx + 1}`}
                       value={digit}
+                      disabled={isVerifying}
                       onChange={(e) => handleOtpChange(idx, e.target.value)}
                       onKeyDown={(e) => handleOtpKeyDown(idx, e)}
                       onPaste={handleOtpPaste}
@@ -949,27 +918,37 @@ export default function LoginModal({
                 {/* Verify and Log in / Create account button */}
                 <button
                   type="submit"
-                  disabled={!isOtpValid}
-                  className={`mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] px-3 py-2 text-center text-[14px] leading-tight font-semibold transition min-[400px]:min-h-[48px] min-[400px]:text-[15px] sm:mt-5 sm:min-h-[52px] sm:text-[16px] ${isOtpValid
+                  disabled={!canVerify}
+                  aria-busy={isVerifying}
+                  className={`mt-4 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[12px] px-3 py-2 text-center text-[14px] leading-tight font-semibold transition min-[400px]:min-h-[48px] min-[400px]:text-[15px] sm:mt-5 sm:min-h-[52px] sm:text-[16px] ${canVerify
                     ? "cursor-pointer bg-[#006B2E] text-white hover:bg-[#005825]"
                     : "cursor-not-allowed bg-[#006B2E]/65 text-white/90"
                     }`}
                 >
-                  <span>{isSignup ? "Verify and Create account" : "Verify and Log in"}</span>
-                  <svg
-                    width="15"
-                    height="15"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className="sm:h-4 sm:w-4"
-                  >
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
+                  {isVerifying ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" aria-hidden="true" />
+                      <span>Verifying…</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>{isSignup ? "Verify and Create account" : "Verify and Log in"}</span>
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="sm:h-4 sm:w-4"
+                      >
+                        <path d="M20 6 9 17l-5-5" />
+                      </svg>
+                    </>
+                  )}
                 </button>
               </form>
             )}
@@ -1003,7 +982,7 @@ export default function LoginModal({
       {/* Referral Code Overlay Popup (shown after Health Profile Complete) */}
       {showReferralPopup && (
         <ReferralCodePopup
-          onSubmit={(code) => finalizeSignup(code)}
+          onSubmit={() => finalizeSignup()}
           onSkip={() => finalizeSignup()}
         />
       )}

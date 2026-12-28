@@ -1,0 +1,116 @@
+# Progress
+
+A running log of what changed in this project, newest first. Every agent and
+developer updates it after each task or code change (see `AGENTS.md`).
+Open temporary shortcuts that must be fixed before production are listed in
+`AGENTS.md`, not here.
+
+## Current status
+
+- **Website OTP login (phase 1): done.** Consent check → send OTP → verify OTP,
+  with the token in an httpOnly cookie.
+- **Logout: done.** Revokes the token on the backend
+  (`POST /api/web/auth/logout`), clears the auth cookies and cached data, and
+  goes to the home page.
+- **Next phase:** dynamic onboarding API, "Resend code".
+- **Razorpay Pro subscription:** built (see `Pro_Subscription_Payment_flow.md`);
+  now uses the real login instead of the dev token.
+
+---
+
+## 2026-12-28
+
+### Added: backend logout
+- `/api/auth/logout` now calls `POST /api/web/auth/logout` with the Bearer
+  token from the httpOnly cookie (no body, 5 s timeout), then clears the
+  `factscan_token` / `factscan_customer` cookies.
+- Decision: the cookies are always cleared, whatever the backend answers. A
+  401 (token already invalid) counts as success; other failures are logged on
+  the server only.
+- `API_ENDPOINTS.auth.logout`; the proxy now refuses that path too, so logout
+  always goes through `/api/auth/logout` and the cookies are cleared with it.
+- `useLogout`: after logout, drops every cached React Query result except the
+  (now logged-out) session, and redirects to `/` with `router.replace`.
+  `clearExpiredSession` (401 / `forceLogout` during checkout) also drops the
+  cached data, without redirecting.
+- Decision: the basket and explore stores in localStorage are left as they are
+  (demo data, not linked to the account).
+- Removed the "No backend logout" item from the `AGENTS.md` shortcuts list.
+
+### Verified (logout)
+- `tsc` passes; eslint clean on the changed files.
+- curl against the dev server: logout with no cookie and with a fake token
+  both return 200 and clear both cookies; the session then reports logged
+  out; `POST /api/proxy/api/web/auth/logout` returns 404.
+- The real backend endpoint returns 401 `{ forceLogout: true }` for an invalid
+  token (handled as success).
+- Not yet tested: logout with a real logged-in token (that the backend
+  actually revokes it), and the redirect / cache clearing in the browser.
+
+### Added
+- `PROGRESS.md` (this file), plus a rule in `AGENTS.md` that it must be updated
+  after every task or code change.
+- `WEB_API` constant (`/api/web`) in `src/lib/api/endpoints.ts`; all backend
+  web endpoints are built from it.
+
+### Added: OTP login and consent (phase 1)
+- **Consent check** (`POST /api/web/customer/consents`): runs before every OTP
+  request. When `isvisibleconsentpopup` is `true`, the consent dialog is shown,
+  built from the API response (title, subtitle, icons, cards, checkboxes,
+  sorted by `sortOrder`). Checkboxes always start unticked; every required box
+  must be ticked before the OTP is sent. Checkbox values are never sent to any
+  API.
+- **Send OTP** (`POST /api/web/auth/register`) with
+  `privacy_policy: "yes"`, `otp_type: "loginOrCreate"`.
+- **Verify OTP** through this site's `/api/auth/verify-otp` route, which calls
+  `POST /api/web/auth/verify-otp` (`is_notification: "1"`, 4-digit numeric
+  OTP), stores the token in the httpOnly `factscan_token` cookie and a
+  display-only customer in `factscan_customer`, and returns the customer
+  without the token.
+- **Logout** route `/api/auth/logout` (clears both cookies).
+- Types for all auth payloads and responses: `src/types/auth.ts`.
+- Global response envelope helpers `apiSuccess` / `apiFailure` /
+  `apiFailureFromError` in `src/lib/api/response.ts`, used by every Route
+  Handler.
+- Hooks: `useOtpLogin`, `useLogout`; store `useAuthModalStore` (open the login
+  modal from anywhere).
+- Helpers: `src/lib/auth/consent.ts`, `src/lib/auth/validation.ts`.
+- Toasts for OTP sent, login success, logout and every API error; loading
+  states on Send OTP, Continue and Verify.
+- Dependency: `lucide-react` (consent icons, spinners).
+
+### Modified
+- `LoginModal`: one flow for login and signup; after verify, shows the
+  existing onboarding steps only when `onboarding_completed` is `false`.
+- `SignupConsentStep`: renders from the API instead of static data.
+- `Header`: user comes from `/api/auth/session` (`useAuthSession`); real
+  logout.
+- `/api/auth/session`: returns `{ isAuthenticated, customer }`.
+- `/api/proxy`: uses the shared envelope helpers; refuses the verify-otp path
+  so the token never reaches browser JavaScript.
+- `useProCheckout`: opens the login modal when logged out and resumes checkout
+  with the selected plan after login; on 401 / `forceLogout` clears the
+  session.
+- `.env.example`, `AGENTS.md` temporary-shortcuts list.
+
+### Removed
+- `API_DEV_BEARER_TOKEN` fallback in `src/lib/auth/server.ts`
+  (remove it from `.env` and revoke the test token on the backend).
+- `src/store/useAuthStore.ts` (mock login that kept the profile in
+  localStorage); the old localStorage copy is cleared on page load.
+
+### Verified
+- `tsc` passes; no new lint errors.
+- Route checks: session, verify-otp input validation (400/422), proxy block
+  (404), logout cookie clearing.
+- Browser test (mocked APIs): the consent dialog cannot be bypassed via
+  DevTools (removing `disabled`, setting `checked`, fake events, direct form
+  submit, Enter key); ticking both boxes normally sends the OTP exactly once.
+- Not yet tested end to end with a real number and the real backend.
+
+## Earlier (from git history)
+
+- 2026-12-24: Razorpay Pro subscription checkout and cancellation; layout
+  refinements on product detail, store and home sections.
+- 2026-12-23: Diet and allergen icons; backend service hooks.
+- 2026-12-22: Header with responsive navigation and search.
