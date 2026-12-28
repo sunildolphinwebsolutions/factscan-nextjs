@@ -21,7 +21,14 @@ import {
   StoreProduct,
   StoreSortOption,
 } from "./types";
-import { useFilteredProductsQuery } from "./useStoreQueries";
+import {
+  mapApiProductToStoreProduct,
+  mapFiltersToApiParams,
+} from "./exploreStoreMappers";
+import {
+  useExploreStoreProductFilterQuery,
+  useExploreStoreQuery,
+} from "./useStoreQueries";
 
 export default function ExploreStorePageClient() {
   const router = useRouter();
@@ -47,7 +54,36 @@ export default function ExploreStorePageClient() {
     "All"
   > | null>(null);
 
-  const { data: filteredProducts } = useFilteredProductsQuery(filters);
+  const [selectedCategoryId, setSelectedCategoryId] = useState<
+    number | undefined
+  >(undefined);
+  const [selectedCategoryLevel, setSelectedCategoryLevel] = useState<number>(1);
+  const [currentPage, setCurrentPage] = useState<number>(1);
+  const { data: exploreStoreData, isLoading: isExploreStoreLoading } =
+    useExploreStoreQuery();
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filters, selectedCategoryId, selectedCategoryLevel]);
+
+  const apiFilterParams = useMemo(
+    () =>
+      mapFiltersToApiParams(
+        filters,
+        selectedCategoryId,
+        selectedCategoryLevel,
+        currentPage
+      ),
+    [filters, selectedCategoryId, selectedCategoryLevel, currentPage]
+  );
+  const { data: apiFilterData } =
+    useExploreStoreProductFilterQuery(apiFilterParams);
+  const displayProducts = useMemo(() => {
+    if (apiFilterData?.products?.items) {
+      return apiFilterData.products.items.map(mapApiProductToStoreProduct);
+    }
+    return [];
+  }, [apiFilterData]);
 
   const savedProducts = useMemo(
     () =>
@@ -74,7 +110,17 @@ export default function ExploreStorePageClient() {
   const handleOpenProduct = (product: StoreProduct) => {
     setMyListOpen(false);
     recordRecentProduct(product.id);
+    window.scrollTo({ top: 0, behavior: "instant" });
     router.push(ROUTES.store.product(product.id));
+  };
+
+  const handleSelectCategoryId = (
+    categoryId: number | undefined,
+    level = 1
+  ) => {
+    setSelectedCategoryId(categoryId);
+    setSelectedCategoryLevel(level);
+    scrollToListing();
   };
 
   const handleSelectCategory = (category: StoreCategory) => {
@@ -141,6 +187,11 @@ export default function ExploreStorePageClient() {
             onScrollToApp={handleScrollToApp}
             savedCount={savedProducts.length}
             onOpenMyList={() => setMyListOpen(true)}
+            banners={exploreStoreData?.banners}
+            featuredCategories={exploreStoreData?.featured_categories}
+            isLoading={isExploreStoreLoading}
+            selectedCategoryId={selectedCategoryId}
+            onSelectCategoryId={handleSelectCategoryId}
           />
 
           <div
@@ -149,8 +200,20 @@ export default function ExploreStorePageClient() {
             className="scroll-mt-24"
           >
             <ProductCatalogSection
-              products={filteredProducts}
+              products={displayProducts}
+              pagination={apiFilterData?.products?.pagination}
+              currentPage={currentPage}
+              onPageChange={(page) => {
+                setCurrentPage(page);
+                scrollToListing();
+              }}
               filters={filters}
+              apiCategories={apiFilterData?.filters?.categories}
+              selectedCategoryId={selectedCategoryId}
+              onSelectCategoryId={(id, level = 1) => {
+                setSelectedCategoryId(id);
+                setSelectedCategoryLevel(level);
+              }}
               onChangeQuery={(query: string) =>
                 setFilters((prev) => ({ ...prev, query }))
               }
@@ -195,7 +258,10 @@ export default function ExploreStorePageClient() {
               onClearTag={() =>
                 setFilters((prev) => ({ ...prev, tag: "all" }))
               }
-              onClearAll={handleClearAll}
+              onClearAll={() => {
+                setSelectedCategoryId(undefined);
+                handleClearAll();
+              }}
               onSelectProduct={handleOpenProduct}
             />
           </div>
@@ -203,9 +269,14 @@ export default function ExploreStorePageClient() {
           <MostScannedSection
             onSelectProduct={handleOpenProduct}
             onSeeAllMostScanned={handleSeeAllMostScanned}
+            mostScannedProducts={exploreStoreData?.most_scanned_last_month}
           />
 
-          <TopCategoriesSection onSelectCategory={handleSelectCategory} />
+          <TopCategoriesSection
+            onSelectCategory={handleSelectCategory}
+            mostScannedCategories={exploreStoreData?.most_scanned_categories}
+            onSelectCategoryId={handleSelectCategoryId}
+          />
 
           <StoreTrustStrip />
 

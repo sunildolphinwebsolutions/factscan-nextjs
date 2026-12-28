@@ -15,4 +15,10 @@ export const API_ENDPOINTS = {
     health: "/health",
     items: "/api/items",
   },
+  exploreStore: {
+    index: "/api/web/explore-store",
+    productFilter: "/api/web/explore-store/product/filter",
+    productDetail: (productId: string | number) =>
+      `/api/web/explore-store/products/${productId}`,
+  },
 } as const;

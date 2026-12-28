@@ -14,11 +14,14 @@ import {
   getProductImage,
   RankedScannedProduct,
 } from "./storeService";
-import { HealthGrade, StoreProduct } from "./types";
+import type { ExploreStoreMostScannedProduct } from "@/types/exploreStore";
+import { normalizeStoreImageUrl } from "./exploreStoreMappers";
+import { HealthGrade, ScoreVerdict, StoreProduct } from "./types";
 
 interface MostScannedSectionProps {
   onSelectProduct: (product: StoreProduct) => void;
   onSeeAllMostScanned: () => void;
+  mostScannedProducts?: ExploreStoreMostScannedProduct[];
 }
 
 const GRADE_TINT: Record<HealthGrade, string> = {
@@ -29,12 +32,74 @@ const GRADE_TINT: Record<HealthGrade, string> = {
   E: "#FDECEC",
 };
 
+const VALID_GRADES = new Set<HealthGrade>(["A", "B", "C", "D", "E"]);
+
+function toHealthGrade(grade: string | null | undefined): HealthGrade {
+  const upper = grade?.toUpperCase() as HealthGrade | undefined;
+  return upper && VALID_GRADES.has(upper) ? upper : "C";
+}
+
+function mapApiMostScannedToRanked(
+  item: ExploreStoreMostScannedProduct
+): RankedScannedProduct {
+  const grade = toHealthGrade(item.grade);
+  const verdict = (item.quality ??
+    (grade === "A"
+      ? "Excellent"
+      : grade === "B"
+        ? "Good"
+        : grade === "C"
+          ? "Average"
+          : "Poor")) as ScoreVerdict;
+
+  const product: StoreProduct = {
+    id: String(item.id),
+    name: item.name,
+    brand: item.brand,
+    weight: item.weight ?? "",
+    category: "Snacks & Bars",
+    grade,
+    score: item.score ?? 0,
+    verdict,
+    images: [normalizeStoreImageUrl(item.image)],
+    tags: [],
+    warnings: [],
+    positives: [],
+    scanCount: item.scan_count,
+    price: 0,
+    packBg: "#F4F7F5",
+    packAccent: "#00843A",
+    packTextColor: "#14261B",
+    nutritionPer100g: {
+      energyKcal: 0,
+      proteinG: 0,
+      sugarG: 0,
+      fibreG: 0,
+      sodiumMg: 0,
+      satFatG: 0,
+    },
+  };
+
+  return {
+    product,
+    rank: item.rank,
+    scans: item.scan_count,
+    trendPercent: item.growth_percent ?? 0,
+  };
+}
+
 export default function MostScannedSection({
   onSelectProduct,
   onSeeAllMostScanned,
+  mostScannedProducts,
 }: MostScannedSectionProps) {
   const monthLabel = useMemo(() => getPreviousMonthLabel(), []);
-  const topProducts = useMemo(() => getMostScannedProducts(10), []);
+  const topProducts = useMemo(() => {
+    if (mostScannedProducts && mostScannedProducts.length > 0) {
+      return mostScannedProducts.slice(0, 10).map(mapApiMostScannedToRanked);
+    }
+    return getMostScannedProducts(10);
+  }, [mostScannedProducts]);
 
   const leftCol = topProducts.slice(0, 5);
   const rightCol = topProducts.slice(5, 10);
