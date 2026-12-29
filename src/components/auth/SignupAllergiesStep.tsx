@@ -19,7 +19,8 @@ interface SignupAllergiesStepProps {
   /** Allergies the user typed in ("Write Other Allergies"). */
   customNames: string[];
   onRemoveCustomName: (name: string) => void;
-  onOpenCustomAllergies: () => void;
+  /** Leave out to hide "Other". */
+  onOpenCustomAllergies?: () => void;
   onBack: () => void;
   onFinish: () => void;
   /** Saving (allergies + health profile) is in progress. */
@@ -179,17 +180,19 @@ export default function SignupAllergiesStep({
           ))}
 
           {/* Write Other Allergies */}
-          <button
-            type="button"
-            onClick={onOpenCustomAllergies}
-            disabled={isSubmitting}
-            className={`${CARD_BASE} border-[#E6E6EA] bg-white hover:border-[#C5D5CA] disabled:cursor-not-allowed`}
-          >
-            <span className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full bg-fs-app-mint text-fs-app-green sm:h-16 sm:w-16">
-              <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
-            </span>
-            <span className={`${CARD_LABEL} text-[#0A0A0A]`}>Other</span>
-          </button>
+          {onOpenCustomAllergies && (
+            <button
+              type="button"
+              onClick={onOpenCustomAllergies}
+              disabled={isSubmitting}
+              className={`${CARD_BASE} border-[#E6E6EA] bg-white hover:border-[#C5D5CA] disabled:cursor-not-allowed`}
+            >
+              <span className="flex h-[54px] w-[54px] shrink-0 items-center justify-center rounded-full bg-fs-app-mint text-fs-app-green sm:h-16 sm:w-16">
+                <Plus size={24} strokeWidth={2.4} aria-hidden="true" />
+              </span>
+              <span className={`${CARD_LABEL} text-[#0A0A0A]`}>Other</span>
+            </button>
+          )}
         </div>
       )}
     </OnboardingStepShell>

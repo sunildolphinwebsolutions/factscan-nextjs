@@ -2,6 +2,7 @@ import { API_ENDPOINTS, APP_API_ROUTES, apiGet, apiPost } from "@/lib/api";
 import {
   isAllergiesResponse,
   isOnboardingInfoResponse,
+  isPersonalisationSummary,
   isSavePersonalisationResponse,
 } from "@/lib/onboarding/validation";
 import type { UpdateProfileResult } from "@/types/auth";
@@ -9,9 +10,12 @@ import type {
   AllergiesResponse,
   EditProfileRequest,
   OnboardingInfoResponse,
+  PersonalisationChanges,
+  PersonalisationSummary,
   SaveAllergiesRequest,
   SavePersonalisationRequest,
   SavePersonalisationResponse,
+  UpdatePersonalisationRequest,
 } from "@/types/onboarding";
 
 /**
@@ -89,6 +93,31 @@ export async function savePersonalisation(
       baseURL: "",
       fallbackMessage: "We couldn't save your health profile. Please try again.",
       validate: isSavePersonalisationResponse,
+    }
+  );
+}
+
+/** The saved health profile, for the edit page. */
+export async function getPersonalisationSummary(
+  signal?: AbortSignal
+): Promise<PersonalisationSummary> {
+  return apiGet<PersonalisationSummary>(API_ENDPOINTS.onboarding.summary, {
+    signal,
+    fallbackMessage: "We couldn't load your details. Please try again.",
+    validate: isPersonalisationSummary,
+  });
+}
+
+/** Changes only the given fields of the saved health profile. */
+export async function updatePersonalisation(
+  changes: PersonalisationChanges
+): Promise<void> {
+  await apiPost<unknown, UpdatePersonalisationRequest>(
+    APP_API_ROUTES.onboarding.save,
+    { action: "update", ...changes },
+    {
+      baseURL: "",
+      fallbackMessage: "We couldn't save your changes. Please try again.",
     }
   );
 }

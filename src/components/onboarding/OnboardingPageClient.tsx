@@ -105,7 +105,6 @@ function OnboardingScreen({ customer }: { customer: SessionCustomer | null }) {
         step={step}
         onStepChange={setStep}
         customerId={customer?.id ?? null}
-        initialName={customer?.name ?? ""}
         draft={draft}
         onFinished={handleFinished}
       />

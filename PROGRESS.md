@@ -18,6 +18,9 @@ Open temporary shortcuts that must be fixed before production are listed in
 - **Dynamic onboarding: done.** Mandatory after login until saved: name
   (edit/profile) → 8 API-driven steps → location or state → save → complete
   screen from the save response. Custom allergies included.
+- **Edit personalisation: done, not tested on the real backend.**
+  `/profile/personalisation`, opened from the account menu; each detail is
+  saved on its own with `action: "update"`.
 - **Header name after onboarding: done.** The name step saves through
   `/api/auth/profile`, which also rewrites the customer cookie.
 - **Explore Store API: partly done.** Store page, product filter and product
@@ -34,6 +37,52 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-29
+
+### Added: typed-in allergies on "Update Allergens"
+- The onboarding "Other" card and popup are reused. Saved typed-in names (in the
+  summary, but not a selected allergy of the list) are shown as removable cards
+  and in the list row. Replaces the earlier empty `NewAllergyNames`.
+- Saving sends all typed-in names, old and new, so none are lost if the backend
+  replaces the list. **To be confirmed: sending a saved name again must not
+  create a duplicate.**
+- Verified: `tsc`, eslint and, in headless Chrome at 390x844 with a mock
+  backend: saving unchanged, adding, removing, listed and duplicate names,
+  reload. Not tested against the real backend or on a real phone.
+### Open: health priority keeps the old option after an edit
+- Reported: Hypertension saved, only Muscle Gain selected and saved, and both
+  come back (same with Muscle Gain → Obesity).
+- Checked in headless Chrome with a mock backend: the page sends the cleared
+  field as `""`, the same format as onboarding. The reported result appears
+  only when the mock ignores `""`. Likely a backend problem; not confirmed on
+  the real backend. No code changed.
+
+### Added: "Edit Personalisation Details" page
+- `/profile/personalisation` (link in the account menu): the disclaimer and 8
+  details with their saved values from `customer/personalisation/summary`. Guests
+  are sent to login first. Name and location are left out.
+- Each detail opens its onboarding step with the saved value and a "Save"
+  button (`StepEditContext` hides the step's heading, progress and Back).
+  After saving, the list opens again with a success message.
+- `/api/onboarding/save` also accepts `action: "update"` with only the changed
+  fields. Health priority always sends both id fields, so switching from a
+  condition to a goal clears the first.
+- Allergens use `customer/allergies` with the full id list and an empty
+  `NewAllergyNames`. **The backend must keep typed-in allergies then (to be
+  confirmed).**
+- Changed: the expired-login handling of `useOnboarding` moved to
+  `useSessionErrors`, shared with the new `usePersonalisation`.
+- Verified: `tsc`, eslint on the changed folders, production build, and all 8
+  edits, a failed save, browser Back and the redirects in headless Chrome
+  (1280x800; screens also at 390x844) with a mock backend using the sample JSON.
+  Not tested against the real backend, on a real phone, or the full onboarding
+  flow again (only its name step and the save route).
+
+### Changed: onboarding name step starts empty
+- The input is no longer pre-filled with the account name, because the backend
+  gives new users a generated "guest_..." name. A name the user typed is still
+  kept when the page is refreshed.
+- Verified with `tsc` and eslint; not checked in a browser or against the real
+  backend.
 
 ### Changed: health profile (complete) screen and referral popup UI
 - Complete screen: uses `OnboardingStepShell` like the other steps; Energy is

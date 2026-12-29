@@ -8,6 +8,7 @@ import HeaderSearch from "./HeaderSearch";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { buildLoginPath, buildOnboardingPath } from "@/lib/auth/returnPath";
 import { useLogout } from "@/hooks/useLogout";
+import { ROUTES } from "@/lib/routes";
 import { formatMobileForDisplay } from "@/lib/auth/validation";
 
 /** localStorage key of the old mock auth store, which kept the profile there. */
@@ -508,7 +509,14 @@ export default function Header() {
                         </p>
                       )}
                     </div>
-                    <div className="border-t border-[#F0F5F2] pt-1">
+                    <div className="pt-1">
+                      <Link
+                        href={ROUTES.personalisation}
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex w-full items-center rounded-xl px-3 py-2 text-[13.5px] font-semibold text-[#14261B] transition hover:bg-[#EDF8F1] hover:text-[#007A37]"
+                      >
+                        Edit Personalisation Details
+                      </Link>
                       <button
                         type="button"
                         onClick={handleLogout}

@@ -21,6 +21,8 @@ export const API_ENDPOINTS = {
     /** Called only by this site's `/api/onboarding/save` route (it also completes the login). */
     save: `${WEB_API}/customer/personalisation/save`,
     allergies: `${WEB_API}/customer/allergies`,
+    /** The saved health profile, for the edit page. */
+    summary: `${WEB_API}/customer/personalisation/summary`,
     /** Called only by this site's `/api/auth/profile` route (it also updates the customer cookie). */
     editProfile: `${WEB_API}/customer/edit/profile`,
   },

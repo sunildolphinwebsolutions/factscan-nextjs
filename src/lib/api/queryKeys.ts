@@ -12,6 +12,7 @@ export const queryKeys = {
     all: ["onboarding"] as const,
     info: () => [...queryKeys.onboarding.all, "info"] as const,
     allergies: () => [...queryKeys.onboarding.all, "allergies"] as const,
+    summary: () => [...queryKeys.onboarding.all, "summary"] as const,
   },
   subscription: {
     all: ["subscription"] as const,

@@ -73,8 +73,6 @@ interface OnboardingFlowProps {
   onStepChange: (step: OnboardingStep) => void;
   /** Owner of the draft; `null` = unknown, so no draft is kept. */
   customerId: number | null;
-  /** Pre-fills the name step (the customer's current name, if any). */
-  initialName: string;
   /** Answers from before a page refresh. */
   draft: OnboardingDraft | null;
   /** Everything is saved and the user left the complete screen. */
@@ -105,14 +103,14 @@ export default function OnboardingFlow({
   step,
   onStepChange,
   customerId,
-  initialName,
   draft,
   onFinished,
 }: OnboardingFlowProps) {
   const onboarding = useOnboarding({ enabled: true });
   const { info } = onboarding;
 
-  const [name, setName] = useState(draft?.name ?? initialName);
+  // Not pre-filled from the account: the backend gives new users a "guest_…" name.
+  const [name, setName] = useState(draft?.name ?? "");
   const [gender, setGender] = useState<string | null>(draft?.gender ?? null);
   const [age, setAge] = useState(draft?.age ?? DEFAULT_AGE);
   const [dob, setDob] = useState(draft?.dob ?? "");

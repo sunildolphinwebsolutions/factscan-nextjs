@@ -1,0 +1,56 @@
+// Get: /api/web/customer/personalisation/summary
+
+// - response
+
+{
+  "status": true,
+  "message": "Edit personalisation data retrieved successfully",
+  "data": {
+    "general_disclaimer": "Changing these details will impact the personalised product data for you",
+    "condition_goal_disclaimer": "Please select one option below if you have a health condition or health goal. If skipped, we'll show general wellness recommendations.",
+    "future_goal_disclaimer": "More health options will be added in future updates.",
+    "gender": "male",
+    "gender_text": "Male",
+    "age": 32,
+    "dob": null,
+    "height_cm": 244,
+    "height_unit": "cm",
+    "weight_kg": 250,
+    "weight_unit": "kg",
+    "activity_level": {
+      "id": 3,
+      "name": "Moderately Active"
+    },
+    "health_conditions": [
+      {
+        "id": 1,
+        "name": "Diabetes"
+      }
+    ],
+    "health_goals": [
+      {
+        "id": 3,
+        "name": "Muscle Gain"
+      }
+    ],
+    "diet": "vg",
+    "diet_text": "Veg",
+    "sub_diet": null,
+    "latitude": 19.0748,
+    "longitude": 72.8856,
+    "allergens": [
+      "Milk",
+      "Sesame Seeds",
+      "Celery",
+      "Seeds",
+      "Coconut",
+      "Mint",
+      "Sulphites"
+    ]
+  }
+}
+
+// post : same api as on boarding, but action will be update instead of create
+// /api/web/customer/personalisation/save
+
+// on edit page we will set the default data based on summary response.
