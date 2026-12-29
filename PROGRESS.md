@@ -22,6 +22,10 @@ Open temporary shortcuts that must be fixed before production are listed in
   `/api/auth/profile`, which also rewrites the customer cookie.
 - **Explore Store API: partly done.** Store page, product filter and product
   detail use the API; some sections still use mock data (see `AGENTS.md`).
+- **Login page: done.** Full-page `/login` in the same layout as onboarding;
+  the login modal is gone. An interrupted checkout resumes afterwards.
+- **Onboarding layout like the mobile app: done.** Mascot artwork with the scale
+  and podium is still missing (see `AGENTS.md`).
 - **Next phase:** "Resend code", referral API.
 - **Razorpay Pro subscription:** built (see `Pro_Subscription_Payment_flow.md`);
   now uses the real login instead of the dev token.
@@ -29,6 +33,122 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-29
+
+### Changed: onboarding screens fill the screen like the mobile app
+- New `OnboardingStepShell`, used by the name, 8 question and state steps:
+  progress and heading on top, content filling the space between, Back / Next
+  pinned to the bottom. The complete screen has the same structure.
+- Content sizes itself to the free height (mascots, height ruler, activity
+  cards); longer lists scroll above the buttons. Male / Female cards are
+  stacked on phones and side by side from 640px.
+- App look: brighter green (`--fs-app-green` tokens in `globals.css`), boxed
+  age, app-style rulers, 3-column health and allergy cards. The location,
+  custom allergy and referral popups use the same green. Login keeps its green.
+- Removed: "Scroll the ruler" hints and the numbers on the height ruler (the
+  app has neither).
+- Fixed: "Red Hat Display" was named but never loaded, so login and onboarding
+  showed a fallback font. Now loaded with `next/font`.
+- Verified: `tsc`, eslint, and the whole flow (name to complete, location
+  denied) in headless Chrome on the dev server with faked API answers, at
+  320x568, 360x640, 390x844, 768x1024, 1366x768, 1440x900 and 844x390.
+- Not verified: the real backend, a real phone, Safari / Firefox, a production
+  build, and the location-allowed, custom allergy and referral popups.
+
+### Checked: sharing the site with QA through ngrok (no code changed)
+- Cause of the broken tunnel: ngrok pointed at `next dev`, whose live-reload
+  WebSocket (`/_next/hmr`) is refused for the ngrok host, so React never
+  starts and no button works. Fix: tunnel a production build
+  (`npm run build`, `npx next start -p 3001`, `ngrok http 3001`).
+- Verified: build passes; `/store` and `/login` are interactive and the store
+  and plans API calls return 200 on the local production server.
+- Verified through the ngrok link too: `/store` and `/login` are interactive;
+  store, product filter and plans API calls return 200 in about 2-3 s.
+- Not tested: OTP login, payment.
+- Found: `/terms`, `/privacy` and `/get-app` are linked but return 404.
+
+### Added: design for app-like onboarding screens (no code changed)
+- Design canvas: https://claude.ai/artifact/Sd2tGfk7uGQMvE3pNGvEYZ (private to
+  its owner until shared). All 8 steps for phone and desktop, plus samples for
+  small phone, tablet and laptop.
+- Each step fills the screen: progress and heading on top, content in the space
+  between, Back / Next at the bottom. Colours and proportions follow the app.
+- Checked as static pages in headless Chrome at 360x640, 390x844, 768x1024,
+  1366x768 and 1440x900. Not checked: the published canvas itself.
+- Not designed: name, state and complete steps (no app screenshots).
+
+### Added: "Get the app" box on the login page
+- The old modal's app box is back on the mobile number step, reworded ("Scan
+  products on the go"), because new users can now sign up on the website.
+- Verified with `tsc`, eslint and headless Chrome on the dev server (desktop,
+  360px, link to the download section).
+
+### Changed: login is a full page, not a modal
+- New `/login` (`LoginPageClient`, `LoginPhoneStep`, `LoginOtpStep`): number →
+  consents if needed → OTP. Log in and Sign up open the same page, because the
+  API decides which one it is.
+- `/login` and `/onboarding` share `AuthSplitLayout`; going from one to the
+  other no longer reloads the page. Onboarding is still mandatory.
+- `src/proxy.ts`: logged-in users are sent away from `/login`; pending users go
+  from `/login` to `/onboarding` and keep their return page.
+- After login the user returns to the page they came from, filters included.
+- The name step says how many questions follow.
+- The session is checked again whenever the tab gets focus, so a login or
+  logout in another tab is noticed.
+- Moved: `lib/onboarding/returnPath.ts` → `lib/auth/returnPath.ts`,
+  `HideOnOnboarding` → `HideOnAuthPages`, side panel texts → `stepMessages.ts`.
+
+### Added: checkout resumes after login and onboarding
+- The chosen plan travels in the return URL (`/plans?checkout=<planId>`,
+  `CheckoutResume`) and the payment opens once. A guest who goes back only gets
+  the plan selected again. Item removed from `AGENTS.md`.
+
+### Removed
+- `LoginModal`, `useAuthModalStore`, `OnboardingSidePanel`, `shield-check.jpg`
+  (only the modal used it), and the "OTP sent" toast (it covered "Change
+  number" on phones; the page already says so).
+
+### Verified (login page)
+- `tsc`, eslint (no errors in the changed files), `next build`, and headless
+  Chrome against a production build with a mocked backend and Razorpay:
+  returning and new users, consents, wrong OTP, changing the number, Back,
+  return page, checkout with and without onboarding, logout, two tabs, unsafe
+  `next` values, desktop / 360px / short screens.
+- Not tested: the real OTP API, a real Razorpay payment, SMS autofill.
+
+### Design only: login to onboarding options (no code changed)
+- Mocked up four ways to fix the jump from the login modal to the full-screen
+  onboarding: https://claude.ai/artifact/DLedU8TtrEErGJ7PJZSwz5 (private).
+- Option 1 (one full page throughout) was chosen, see above. The mockups were checked by
+  reading their source, not in a browser.
+
+### Changed: OTP button
+- Removed the tick mark from "Verify and Log in" / "Verify and Create account".
+
+### Fixed: OTP digits lost when entered very quickly
+- `LoginModal`: the OTP step moved the cursor to the first box 120 ms after it
+  opened, even when the user was already typing in another box. It no longer
+  does.
+- A full code autofilled into the first box now fills all four boxes; only its
+  last digit used to be kept.
+- Verified in headless Chrome (mocked backend): both problems were reproduced
+  before the fix; fast entry, autofill, typing, Backspace, paste and login pass. Not
+  tested with real SMS autofill on a phone.
+
+### Added: lemon mascots on the onboarding page
+- Artwork in `public/images/onboarding/` (`mascot-default`, `-female`,
+  `-height`, `-weight`), moved from `temp_mascot/`, which is removed.
+- New `OnboardingMascot` (`next/image`, so small optimised files are served).
+- Default: left panel, age step, "Male" card. Female: "Female" card. Height and
+  weight steps have their own mascot, which still scales with the ruler.
+- Height step: the mascot and ruler are sized from the free screen height
+  (`--stage`), because the first version looked too small.
+- Height step: FT / CM tabs next to the value (the active one is highlighted)
+  replace the button that showed the unit you would switch to.
+- Weight step: removed the balance scale icon; larger mascot with a shadow.
+- The gender emoji are gone (item removed from `AGENTS.md`).
+- Verified with `tsc`, eslint, `next build` and headless Chrome (mocked
+  backend): images load, desktop and 360px, lowest / highest height and
+  highest weight; the earlier onboarding checks still pass.
 
 ### Changed: onboarding is a page enforced by the server, not a modal
 - Hiding the modal in DevTools (`display: none`) used to open the whole site.

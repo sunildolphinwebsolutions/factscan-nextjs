@@ -2,8 +2,9 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getRequestAuthState } from "@/lib/auth/cookies";
 import {
   buildOnboardingPath,
-  getOnboardingReturnPath,
-} from "@/lib/onboarding/returnPath";
+  getReturnPath,
+  isAuthPage,
+} from "@/lib/auth/returnPath";
 import { ROUTES } from "@/lib/routes";
 
 function redirectTo(path: string, request: NextRequest): NextResponse {
@@ -16,20 +17,26 @@ function redirectTo(path: string, request: NextRequest): NextResponse {
 /**
  * Makes onboarding mandatory on the server: while it is pending, every page
  * redirects to `/onboarding`, so there is nothing to reveal by editing the
- * page in DevTools. Guests and fully logged-in customers browse normally.
+ * page in DevTools. Guests and fully logged-in customers browse normally, but
+ * `/login` is for guests only and `/onboarding` for pending customers only.
  * API calls are checked in `/api/proxy`, not here.
  */
 export function proxy(request: NextRequest) {
   const { pathname, search, searchParams } = request.nextUrl;
-  const isPending = getRequestAuthState(request).status === "onboarding";
-  const isOnboardingPage = pathname === ROUTES.onboarding;
+  const { status } = getRequestAuthState(request);
 
-  if (isPending && !isOnboardingPage) {
-    return redirectTo(buildOnboardingPath(`${pathname}${search}`), request);
+  if (status === "onboarding") {
+    if (pathname === ROUTES.onboarding) return NextResponse.next();
+    const returnPath = isAuthPage(pathname)
+      ? getReturnPath(searchParams)
+      : `${pathname}${search}`;
+    return redirectTo(buildOnboardingPath(returnPath), request);
   }
-  if (!isPending && isOnboardingPage) {
-    return redirectTo(getOnboardingReturnPath(searchParams), request);
-  }
+
+  const isWrongAuthPage =
+    status === "guest" ? pathname === ROUTES.onboarding : isAuthPage(pathname);
+  if (isWrongAuthPage) return redirectTo(getReturnPath(searchParams), request);
+
   return NextResponse.next();
 }
 

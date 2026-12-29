@@ -1,26 +1,27 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { useCallback, useRef, useState } from "react";
 import {
   type ApiError,
   isForceLogoutError,
   normalizeApiError,
   queryKeys,
 } from "@/lib/api";
+import { buildLoginPath } from "@/lib/auth/returnPath";
+import { buildCheckoutResumePath } from "@/lib/checkoutResume";
 import { notify } from "@/lib/notify";
 import { loadRazorpay, RAZORPAY_THEME_COLOR } from "@/lib/razorpay";
 import {
   createCheckoutSession,
   verifyPayment,
 } from "@/services/subscription.service";
-import type { AuthSession } from "@/types/auth";
 import type {
   SubscriptionPlan,
   SubscriptionStatus,
   VerifyPaymentPayload,
 } from "@/types/subscription";
-import { useAuthModalStore } from "@/store/useAuthModalStore";
 import { clearExpiredSession } from "./useLogout";
 import { usePreventUnload } from "./usePreventUnload";
 
@@ -148,11 +149,8 @@ export function useProCheckout({ isAuthenticated }: UseProCheckoutOptions) {
     [verify]
   );
 
-  const openAuthModal = useAuthModalStore((s) => s.open);
-  /** Latest `startCheckout`, so checkout can resume after login with fresh auth state. */
-  const startCheckoutRef = useRef<(plan: SubscriptionPlan | null) => void>(
-    () => {}
-  );
+  const router = useRouter();
+  const pathname = usePathname();
 
   const startCheckout = useCallback(
     async (plan: SubscriptionPlan | null) => {
@@ -162,18 +160,14 @@ export function useProCheckout({ isAuthenticated }: UseProCheckoutOptions) {
         setInlineError("Please select a subscription plan to continue.");
         return;
       }
-      // The cache is updated the moment the OTP is verified, before this
-      // component re-renders with the new `isAuthenticated`.
-      const isLoggedIn =
-        isAuthenticated ||
-        queryClient.getQueryData<AuthSession>(queryKeys.auth.session())
-          ?.isAuthenticated === true;
-      if (!isLoggedIn) {
+      if (!isAuthenticated) {
         notify.info("Please log in to continue with your Pro plan.", {
           id: "login-required",
         });
-        // Continue with the same plan once the user has logged in.
-        openAuthModal("login", () => void startCheckoutRef.current(plan));
+        // `CheckoutResume` continues with this plan after login / onboarding.
+        router.push(
+          buildLoginPath(buildCheckoutResumePath(pathname, plan.planId))
+        );
         return;
       }
 
@@ -227,14 +221,10 @@ export function useProCheckout({ isAuthenticated }: UseProCheckoutOptions) {
       handleCreateError,
       handlePaymentSuccess,
       isAuthenticated,
-      openAuthModal,
-      queryClient,
+      pathname,
+      router,
     ]
   );
-
-  useEffect(() => {
-    startCheckoutRef.current = startCheckout;
-  }, [startCheckout]);
 
   const reset = useCallback(() => {
     if (inFlightRef.current) return;

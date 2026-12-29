@@ -43,7 +43,7 @@ export default function ReferralCodePopup({
       <form
         onSubmit={handleFormSubmit}
         noValidate
-        style={{ fontFamily: '"Red Hat Display", system-ui, sans-serif' }}
+        style={{ fontFamily: "var(--font-red-hat-display), system-ui, sans-serif" }}
         className="relative max-h-[92dvh] w-full max-w-[356px] overflow-y-auto overscroll-contain rounded-[20px] bg-[#FEF8D1] px-5 pt-7 pb-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.22)] min-[400px]:max-w-[404px] min-[400px]:rounded-[22px] min-[400px]:px-6 sm:max-w-[440px] sm:rounded-[24px] sm:px-7 sm:pt-8 sm:pb-7 [@media(max-height:500px)]:pt-5 [@media(max-height:500px)]:pb-4"
       >
         {/* Close / Skip Button */}
@@ -51,7 +51,7 @@ export default function ReferralCodePopup({
           type="button"
           onClick={onSkip}
           aria-label="Skip referral code"
-          className="absolute top-3 right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#6B7280] transition hover:bg-black/5 hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none sm:top-4 sm:right-4"
+          className="absolute top-3 right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#6B7280] transition hover:bg-black/5 hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-fs-app-green/35 focus-visible:outline-none sm:top-4 sm:right-4"
         >
           <svg
             width="16"
@@ -90,7 +90,7 @@ export default function ReferralCodePopup({
             maxLength={20}
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
-            className="h-[46px] w-full rounded-[12px] border-[1.5px] border-[#111827]/75 bg-white px-4 text-[16px] font-semibold tracking-wide text-[#111827] placeholder:text-[14.5px] placeholder:font-medium placeholder:tracking-normal placeholder:text-[#8E959C] transition focus:border-[#006B2E] focus:shadow-[0_0_0_3px_rgba(0,168,89,0.16)] focus:outline-none min-[400px]:h-[48px] sm:h-[50px] sm:text-[15.5px]"
+            className="h-[46px] w-full rounded-[12px] border-[1.5px] border-[#111827]/75 bg-white px-4 text-[16px] font-semibold tracking-wide text-[#111827] placeholder:text-[14.5px] placeholder:font-medium placeholder:tracking-normal placeholder:text-[#8E959C] transition focus:border-fs-app-green focus:shadow-[0_0_0_3px_rgba(0,168,89,0.16)] focus:outline-none min-[400px]:h-[48px] sm:h-[50px] sm:text-[15.5px]"
           />
         </div>
 
@@ -105,7 +105,7 @@ export default function ReferralCodePopup({
           disabled={!isCodeValid}
           className={`mt-4 flex h-[46px] w-full items-center justify-center rounded-[12px] text-[14.5px] font-bold transition min-[400px]:h-[48px] sm:mt-5 sm:h-[50px] sm:rounded-[13px] sm:text-[15.5px] ${
             isCodeValid
-              ? "cursor-pointer bg-[#006B2E] text-white shadow-[0_4px_12px_rgba(0,107,46,0.18)] hover:bg-[#005825]"
+              ? "cursor-pointer bg-fs-app-green text-white shadow-[0_4px_12px_rgba(0,107,46,0.18)] hover:bg-fs-app-green-hover"
               : "cursor-not-allowed bg-[#E5EBE7] text-[#7D9186]"
           }`}
         >

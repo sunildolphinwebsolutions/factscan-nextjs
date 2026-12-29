@@ -4,10 +4,11 @@ import {
   Noto_Serif_Devanagari,
   Playfair_Display,
   Plus_Jakarta_Sans,
+  Red_Hat_Display,
 } from "next/font/google";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
-import HideOnOnboarding from "@/components/common/HideOnOnboarding";
+import HideOnAuthPages from "@/components/common/HideOnAuthPages";
 import QueryProvider from "@/components/providers/QueryProvider";
 import ToastProvider from "@/components/providers/ToastProvider";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -34,6 +35,13 @@ const notoSerifDevanagari = Noto_Serif_Devanagari({
   variable: "--font-devanagari-serif",
   subsets: ["devanagari"],
   weight: ["700", "800"],
+});
+
+/** The mobile app's font: login and onboarding only, so not preloaded. */
+const redHatDisplay = Red_Hat_Display({
+  variable: "--font-red-hat-display",
+  subsets: ["latin"],
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -81,17 +89,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakartaSans.variable} ${playfairDisplay.variable} ${geistMono.variable} ${notoSerifDevanagari.variable} h-full antialiased`}
+      className={`${plusJakartaSans.variable} ${playfairDisplay.variable} ${geistMono.variable} ${notoSerifDevanagari.variable} ${redHatDisplay.variable} h-full antialiased`}
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col font-sans">
         <QueryProvider>
-          <HideOnOnboarding>
+          <HideOnAuthPages>
             <Header />
-          </HideOnOnboarding>
+          </HideOnAuthPages>
           {children}
-          <HideOnOnboarding>
+          <HideOnAuthPages>
             <Footer />
-          </HideOnOnboarding>
+          </HideOnAuthPages>
           <ToastProvider />
         </QueryProvider>
       </body>

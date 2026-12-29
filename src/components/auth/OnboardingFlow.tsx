@@ -89,13 +89,6 @@ function progressIndex(step: OnboardingStep): number {
   return PROGRESS_STEPS.indexOf(step) + 1;
 }
 
-/** Shared scroll wrapper for the steps that do not manage their own scrolling. */
-function Scroll({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
-  );
-}
-
 /**
  * The mandatory onboarding after login (rendered by `/onboarding`):
  *
@@ -335,56 +328,51 @@ export default function OnboardingFlow({
   // --------------------------------------------------------------- render ---
 
   const renderInfoFallback = () => (
-    <Scroll>
-      <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-        {onboarding.infoError && !onboarding.isLoadingInfo ? (
-          <>
-            <p role="alert" className="text-[14px] font-semibold text-[#B91C1C]">
-              {onboarding.infoError}
-            </p>
-            <button
-              type="button"
-              onClick={() => void onboarding.retryInfo()}
-              className="cursor-pointer rounded-[10px] border border-[#006B2E] px-4 py-2 text-[13.5px] font-bold text-[#006B2E] transition hover:bg-[#F2FBF5]"
-            >
-              Try again
-            </button>
-          </>
-        ) : (
-          <>
-            <Loader2 size={26} className="animate-spin text-[#006B2E]" aria-hidden="true" />
-            <p className="text-[13.5px] font-semibold text-[#374151]">
-              Loading your personalisation…
-            </p>
-          </>
-        )}
-      </div>
-    </Scroll>
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+      {onboarding.infoError && !onboarding.isLoadingInfo ? (
+        <>
+          <p role="alert" className="text-[14px] font-semibold text-[#B91C1C]">
+            {onboarding.infoError}
+          </p>
+          <button
+            type="button"
+            onClick={() => void onboarding.retryInfo()}
+            className="cursor-pointer rounded-[10px] border border-fs-app-green px-4 py-2 text-[13.5px] font-bold text-fs-app-green transition hover:bg-fs-app-mint"
+          >
+            Try again
+          </button>
+        </>
+      ) : (
+        <>
+          <Loader2 size={26} className="animate-spin text-fs-app-green" aria-hidden="true" />
+          <p className="text-[13.5px] font-semibold text-[#374151]">
+            Loading your personalisation…
+          </p>
+        </>
+      )}
+    </div>
   );
 
   const renderStep = () => {
     if (step === "name") {
       return (
-        <Scroll>
-          <SignupNameStep
-            name={name}
-            onChangeName={setName}
-            onSubmit={() => void handleNameSubmit()}
-            isSubmitting={onboarding.isSavingName}
-          />
-        </Scroll>
+        <SignupNameStep
+          name={name}
+          onChangeName={setName}
+          onSubmit={() => void handleNameSubmit()}
+          questionCount={TOTAL_PROGRESS_STEPS}
+          isSubmitting={onboarding.isSavingName}
+        />
       );
     }
 
     if (step === "complete") {
       return saveResult ? (
-        <Scroll>
-          <SignupCompleteStep
-            result={saveResult}
-            onStart={() => setShowReferral(true)}
-            onClose={onFinished}
-          />
-        </Scroll>
+        <SignupCompleteStep
+          result={saveResult}
+          onStart={() => setShowReferral(true)}
+          onClose={onFinished}
+        />
       ) : null;
     }
 
@@ -393,76 +381,66 @@ export default function OnboardingFlow({
     switch (step) {
       case "gender":
         return (
-          <Scroll>
-            <SignupGenderStep
-              info={info.gender}
-              gender={gender}
-              onChangeGender={setGender}
-              onBack={() => onStepChange("name")}
-              onNext={() => gender && onStepChange("age")}
-              {...progress("gender")}
-            />
-          </Scroll>
+          <SignupGenderStep
+            info={info.gender}
+            gender={gender}
+            onChangeGender={setGender}
+            onBack={() => onStepChange("name")}
+            onNext={() => gender && onStepChange("age")}
+            {...progress("gender")}
+          />
         );
       case "age":
         return (
-          <Scroll>
-            <SignupAgeStep
-              info={info.age}
-              age={clamp(age, info.age.min, info.age.max)}
-              dob={dob}
-              onChangeAge={setAge}
-              onChangeDob={setDob}
-              onBack={() => onStepChange("gender")}
-              onNext={() => onStepChange("height")}
-              {...progress("age")}
-            />
-          </Scroll>
+          <SignupAgeStep
+            info={info.age}
+            age={clamp(age, info.age.min, info.age.max)}
+            dob={dob}
+            onChangeAge={setAge}
+            onChangeDob={setDob}
+            onBack={() => onStepChange("gender")}
+            onNext={() => onStepChange("height")}
+            {...progress("age")}
+          />
         );
       case "height": {
         const limits = getHeightCmLimits(info.height);
         return (
-          <Scroll>
-            <SignupHeightStep
-              info={info.height}
-              heightCm={clamp(heightCm, limits.min, limits.max)}
-              unit={heightUnit}
-              onChangeHeightCm={setHeightCm}
-              onChangeUnit={setHeightUnit}
-              onBack={() => onStepChange("age")}
-              onNext={() => onStepChange("weight")}
-              {...progress("height")}
-            />
-          </Scroll>
+          <SignupHeightStep
+            info={info.height}
+            heightCm={clamp(heightCm, limits.min, limits.max)}
+            unit={heightUnit}
+            onChangeHeightCm={setHeightCm}
+            onChangeUnit={setHeightUnit}
+            onBack={() => onStepChange("age")}
+            onNext={() => onStepChange("weight")}
+            {...progress("height")}
+          />
         );
       }
       case "weight": {
         const limits = getWeightKgLimits(info.weight);
         return (
-          <Scroll>
-            <SignupWeightStep
-              info={info.weight}
-              weightKg={clamp(weightKg, limits.min, limits.max)}
-              onChangeWeightKg={setWeightKg}
-              onBack={() => onStepChange("height")}
-              onNext={() => onStepChange("activity")}
-              {...progress("weight")}
-            />
-          </Scroll>
+          <SignupWeightStep
+            info={info.weight}
+            weightKg={clamp(weightKg, limits.min, limits.max)}
+            onChangeWeightKg={setWeightKg}
+            onBack={() => onStepChange("height")}
+            onNext={() => onStepChange("activity")}
+            {...progress("weight")}
+          />
         );
       }
       case "activity":
         return (
-          <Scroll>
-            <SignupActivityStep
-              info={info.activity_levels}
-              activityLevelId={activityLevelId}
-              onChangeActivityLevel={setActivityLevelId}
-              onBack={() => onStepChange("weight")}
-              onNext={() => activityLevelId !== null && onStepChange("health-priority")}
-              {...progress("activity")}
-            />
-          </Scroll>
+          <SignupActivityStep
+            info={info.activity_levels}
+            activityLevelId={activityLevelId}
+            onChangeActivityLevel={setActivityLevelId}
+            onBack={() => onStepChange("weight")}
+            onNext={() => activityLevelId !== null && onStepChange("health-priority")}
+            {...progress("activity")}
+          />
         );
       case "health-priority": {
         const allHealthOptions: HealthOptionInfo[] = [
@@ -470,39 +448,35 @@ export default function OnboardingFlow({
           ...info.health_goals.options,
         ];
         return (
-          <Scroll>
-            <SignupHealthPriorityStep
-              conditions={info.health_conditions}
-              goals={info.health_goals}
-              description={
-                info.condition_goal_disclaimer || info.health_conditions.description
-              }
-              footnote={info.future_goal_disclaimer}
-              selection={health}
-              onToggle={(group, option) =>
-                setHealth((current) =>
-                  toggleHealthOption(current, group, option, allHealthOptions)
-                )
-              }
-              onBack={() => onStepChange("activity")}
-              onNext={() => onStepChange("diet")}
-              {...progress("health-priority")}
-            />
-          </Scroll>
+          <SignupHealthPriorityStep
+            conditions={info.health_conditions}
+            goals={info.health_goals}
+            description={
+              info.condition_goal_disclaimer || info.health_conditions.description
+            }
+            footnote={info.future_goal_disclaimer}
+            selection={health}
+            onToggle={(group, option) =>
+              setHealth((current) =>
+                toggleHealthOption(current, group, option, allHealthOptions)
+              )
+            }
+            onBack={() => onStepChange("activity")}
+            onNext={() => onStepChange("diet")}
+            {...progress("health-priority")}
+          />
         );
       }
       case "diet":
         return (
-          <Scroll>
-            <SignupDietStep
-              info={info.diet_preferences}
-              diet={diet}
-              onChangeDiet={setDiet}
-              onBack={() => onStepChange("health-priority")}
-              onNext={() => diet && onStepChange("allergies")}
-              {...progress("diet")}
-            />
-          </Scroll>
+          <SignupDietStep
+            info={info.diet_preferences}
+            diet={diet}
+            onChangeDiet={setDiet}
+            onBack={() => onStepChange("health-priority")}
+            onNext={() => diet && onStepChange("allergies")}
+            {...progress("diet")}
+          />
         );
       case "allergies":
         return (
@@ -529,22 +503,20 @@ export default function OnboardingFlow({
         );
       case "state":
         return (
-          <Scroll>
-            <SignupStateStep
-              info={info.state}
-              state={stateLabel}
-              onChangeState={(label) => {
-                setHasSaveError(false);
-                setStateLabel(label);
-              }}
-              onBack={() => onStepChange("allergies")}
-              onContinue={handleStateContinue}
-              isSubmitting={onboarding.isSavingProfile}
-              hasSaveError={hasSaveError}
-              currentStep={TOTAL_PROGRESS_STEPS}
-              totalSteps={TOTAL_PROGRESS_STEPS}
-            />
-          </Scroll>
+          <SignupStateStep
+            info={info.state}
+            state={stateLabel}
+            onChangeState={(label) => {
+              setHasSaveError(false);
+              setStateLabel(label);
+            }}
+            onBack={() => onStepChange("allergies")}
+            onContinue={handleStateContinue}
+            isSubmitting={onboarding.isSavingProfile}
+            hasSaveError={hasSaveError}
+            currentStep={TOTAL_PROGRESS_STEPS}
+            totalSteps={TOTAL_PROGRESS_STEPS}
+          />
         );
       default:
         return null;

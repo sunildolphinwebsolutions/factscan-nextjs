@@ -13,7 +13,7 @@ export default function OnboardingProgressBar({
 }: OnboardingProgressBarProps) {
   return (
     <div
-      className="flex w-full items-center justify-center gap-1.5 sm:gap-2"
+      className="flex w-full items-center justify-center gap-[5px]"
       role="progressbar"
       aria-valuenow={currentStep}
       aria-valuemin={1}
@@ -25,8 +25,8 @@ export default function OnboardingProgressBar({
         return (
           <span
             key={idx}
-            className={`h-[4px] flex-1 max-w-[44px] rounded-full transition-colors duration-300 sm:h-[4.5px] ${
-              isFilled ? "bg-[#006B2E]" : "bg-[#E2E9E5]"
+            className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
+              isFilled ? "bg-fs-app-green" : "bg-[#EEEDF2]"
             }`}
           />
         );

@@ -10,6 +10,8 @@ export function useAuthSession() {
     queryKey: queryKeys.auth.session(),
     queryFn: ({ signal }) => getAuthSession(signal),
     staleTime: 5 * 60 * 1000,
+    // Notice a login or logout in another tab as soon as the user comes back.
+    refetchOnWindowFocus: "always",
   });
 
   return {

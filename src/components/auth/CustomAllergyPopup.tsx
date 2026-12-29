@@ -167,7 +167,7 @@ export default function CustomAllergyPopup({
           onKeyDown={handleKeyDown}
           aria-invalid={Boolean(error)}
           aria-describedby="custom-allergy-hint"
-          className="mt-3 h-[48px] w-full rounded-[12px] border-[1.5px] border-[#CFDDD4] bg-white px-3.5 text-[16px] font-medium text-[#111827] placeholder:text-[14.5px] placeholder:text-[#9CA3AF] focus:border-[#006B2E] focus:shadow-[0_0_0_3px_rgba(0,168,89,0.14)] focus:outline-none"
+          className="mt-3 h-[48px] w-full rounded-[12px] border-[1.5px] border-[#CFDDD4] bg-white px-3.5 text-[16px] font-medium text-[#111827] placeholder:text-[14.5px] placeholder:text-[#9CA3AF] focus:border-fs-app-green focus:shadow-[0_0_0_3px_rgba(0,168,89,0.14)] focus:outline-none"
         />
         <p
           id="custom-allergy-hint"
@@ -179,7 +179,7 @@ export default function CustomAllergyPopup({
 
         <button
           type="submit"
-          className="mt-2 flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-[#006B2E] text-[15px] font-bold text-white transition hover:bg-[#005825]"
+          className="mt-2 flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-fs-app-green text-[15px] font-bold text-white transition hover:bg-fs-app-green-hover"
         >
           Submit
         </button>

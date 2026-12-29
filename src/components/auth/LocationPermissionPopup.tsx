@@ -80,7 +80,7 @@ export default function LocationPermissionPopup({
       }}
     >
       <div
-        style={{ fontFamily: '"Red Hat Display", system-ui, sans-serif' }}
+        style={{ fontFamily: "var(--font-red-hat-display), system-ui, sans-serif" }}
         className="max-h-[92dvh] w-full max-w-[356px] overflow-y-auto overscroll-contain rounded-[22px] bg-white px-5 pt-7 pb-6 text-center shadow-[0_24px_60px_rgba(0,0,0,0.22)] min-[400px]:max-w-[384px] min-[400px]:rounded-[24px] min-[400px]:px-6 sm:max-w-[400px] sm:pt-8 sm:pb-7 [@media(max-height:520px)]:pt-5 [@media(max-height:520px)]:pb-4"
       >
         {/* Blue Circular Location Pin Icon */}
@@ -125,7 +125,7 @@ export default function LocationPermissionPopup({
             type="button"
             disabled={requesting !== null}
             onClick={() => handleAllow("while-using")}
-            className="flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-[#006B2E] px-4 text-[13.5px] font-bold text-white shadow-[0_4px_12px_rgba(0,107,46,0.18)] transition hover:bg-[#005825] disabled:cursor-wait disabled:opacity-75 min-[400px]:h-[48px] min-[400px]:text-[14.5px]"
+            className="flex h-[46px] w-full cursor-pointer items-center justify-center gap-2 rounded-full bg-fs-app-green px-4 text-[13.5px] font-bold text-white shadow-[0_4px_12px_rgba(0,107,46,0.18)] transition hover:bg-fs-app-green-hover disabled:cursor-wait disabled:opacity-75 min-[400px]:h-[48px] min-[400px]:text-[14.5px]"
           >
             {requesting === "while-using" ? (
               <>
@@ -150,7 +150,7 @@ export default function LocationPermissionPopup({
               <>
                 <span
                   aria-hidden="true"
-                  className="h-4 w-4 animate-spin rounded-full border-2 border-[#006B2E]/30 border-t-[#006B2E]"
+                  className="h-4 w-4 animate-spin rounded-full border-2 border-fs-app-green/30 border-t-fs-app-green"
                 />
                 <span>Requesting location...</span>
               </>
