@@ -1,8 +1,11 @@
 import type {
   AllergiesResponse,
   OnboardingInfoResponse,
+  PersonalisationChanges,
+  PersonalisationSummary,
   SavePersonalisationRequest,
   SavePersonalisationResponse,
+  UpdatePersonalisationRequest,
 } from "@/types/onboarding";
 import { ageFromDob, parseDob } from "./dob";
 import { isKnownStateLabel } from "./states";
@@ -53,6 +56,17 @@ export function isSavePersonalisationResponse(
   return isObject(data) && typeof data.onboarding_completed === "boolean";
 }
 
+export function isPersonalisationSummary(
+  data: unknown
+): data is PersonalisationSummary {
+  return (
+    isObject(data) &&
+    "gender" in data &&
+    Array.isArray(data.health_conditions) &&
+    Array.isArray(data.health_goals)
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Personalisation save payload (checked again by `/api/onboarding/save`)
 // ---------------------------------------------------------------------------
@@ -89,9 +103,106 @@ function isCoordinate(value: unknown, maxAbs: number): value is string {
   );
 }
 
-export type SavePayloadCheck =
-  | { ok: true; payload: SavePersonalisationRequest }
+type PayloadCheck<T> =
+  | { ok: true; payload: T }
   | { ok: false; message: string };
+
+export type SavePayloadCheck = PayloadCheck<SavePersonalisationRequest>;
+export type UpdatePayloadCheck = PayloadCheck<UpdatePersonalisationRequest>;
+
+const isIdList = (value: unknown) =>
+  typeof value === "string" && ID_LIST_PATTERN.test(value);
+
+/** Every profile field: whether a value is valid, and the message if not. */
+const PROFILE_FIELDS: readonly {
+  key: Exclude<keyof PersonalisationChanges, "dob">;
+  isValid: (value: unknown) => boolean;
+  message: string;
+}[] = [
+  {
+    key: "gender",
+    isValid: isNonEmptyString,
+    message: "Please select your gender.",
+  },
+  {
+    key: "age",
+    isValid: (value) =>
+      isNumberInRange(value, AGE_LIMITS) && Number.isInteger(value),
+    message: "Please enter your age or birthdate.",
+  },
+  {
+    key: "height",
+    isValid: (value) => isNumberInRange(value, HEIGHT_CM_LIMITS),
+    message: "Please select your height.",
+  },
+  {
+    key: "weight",
+    isValid: (value) => isNumberInRange(value, WEIGHT_KG_LIMITS),
+    message: "Please select your weight.",
+  },
+  {
+    key: "activity_level_id",
+    isValid: (value) => Number.isInteger(value) && Number(value) > 0,
+    message: "Please select your activity level.",
+  },
+  {
+    key: "health_condition_ids",
+    isValid: isIdList,
+    message: "Invalid health priority.",
+  },
+  {
+    key: "health_goal_ids",
+    isValid: isIdList,
+    message: "Invalid health priority.",
+  },
+  {
+    key: "diet",
+    isValid: isNonEmptyString,
+    message: "Please select your diet preference.",
+  },
+];
+
+/**
+ * Checks the profile fields and returns a copy with only those. With
+ * `isPartial`, fields that are left out are skipped instead of refused.
+ */
+function checkProfileFields(
+  body: Record<string, unknown>,
+  isPartial: boolean
+): PayloadCheck<PersonalisationChanges> {
+  const fields: Record<string, unknown> = {};
+  for (const { key, isValid, message } of PROFILE_FIELDS) {
+    if (isPartial && body[key] === undefined) continue;
+    if (!isValid(body[key])) return { ok: false, message };
+    fields[key] = body[key];
+  }
+  if (body.dob !== undefined) {
+    const parsed = typeof body.dob === "string" ? parseDob(body.dob) : null;
+    if (!parsed || ageFromDob(parsed) !== body.age) {
+      return {
+        ok: false,
+        message: "Please enter a valid birthdate (DD/MM/YYYY).",
+      };
+    }
+    fields.dob = body.dob;
+  }
+  return { ok: true, payload: fields as PersonalisationChanges };
+}
+
+/** Validates an edit: at least one profile field, and nothing else is kept. */
+export function checkUpdatePersonalisationPayload(
+  body: unknown
+): UpdatePayloadCheck {
+  if (!isObject(body) || body.action !== "update") {
+    return { ok: false, message: "Invalid request body." };
+  }
+  const check = checkProfileFields(body, true);
+  if (!check.ok) return check;
+  if (Object.keys(check.payload).length === 0) {
+    return { ok: false, message: "There is nothing to update." };
+  }
+  return { ok: true, payload: { action: "update", ...check.payload } };
+}
 
 /**
  * Validates a personalisation save body and returns a clean copy with only
@@ -106,61 +217,17 @@ export function checkSavePersonalisationPayload(
   const fail = (message: string): SavePayloadCheck => ({ ok: false, message });
 
   if (body.action !== "create") return fail("Invalid action.");
-  if (!isNonEmptyString(body.gender)) return fail("Please select your gender.");
-  if (!isNumberInRange(body.age, AGE_LIMITS) || !Number.isInteger(body.age)) {
-    return fail("Please enter your age or birthdate.");
-  }
-
-  let dob: string | undefined;
-  if (body.dob !== undefined) {
-    const parsed = typeof body.dob === "string" ? parseDob(body.dob) : null;
-    if (!parsed || ageFromDob(parsed) !== body.age) {
-      return fail("Please enter a valid birthdate (DD/MM/YYYY).");
-    }
-    dob = body.dob as string;
-  }
-
-  if (!isNumberInRange(body.height, HEIGHT_CM_LIMITS)) {
-    return fail("Please select your height.");
-  }
-  if (!isNumberInRange(body.weight, WEIGHT_KG_LIMITS)) {
-    return fail("Please select your weight.");
-  }
-  if (
-    typeof body.activity_level_id !== "number" ||
-    !Number.isInteger(body.activity_level_id) ||
-    body.activity_level_id <= 0
-  ) {
-    return fail("Please select your activity level.");
-  }
-  if (
-    typeof body.health_condition_ids !== "string" ||
-    !ID_LIST_PATTERN.test(body.health_condition_ids) ||
-    typeof body.health_goal_ids !== "string" ||
-    !ID_LIST_PATTERN.test(body.health_goal_ids)
-  ) {
-    return fail("Invalid health priority.");
-  }
-  if (!isNonEmptyString(body.diet)) {
-    return fail("Please select your diet preference.");
-  }
+  const check = checkProfileFields(body, false);
+  if (!check.ok) return check;
 
   const hasCoordinates =
     body.latitude !== undefined || body.longitude !== undefined;
   const hasState = body.state !== undefined;
 
-  const payload: SavePersonalisationRequest = {
+  const payload = {
     action: "create",
-    gender: body.gender,
-    age: body.age,
-    ...(dob ? { dob } : {}),
-    height: body.height,
-    weight: body.weight,
-    activity_level_id: body.activity_level_id,
-    health_condition_ids: body.health_condition_ids,
-    health_goal_ids: body.health_goal_ids,
-    diet: body.diet,
-  };
+    ...(check.payload as Required<PersonalisationChanges>),
+  } as const;
 
   if (hasCoordinates && hasState) {
     return fail("Send either your location or your state, not both.");

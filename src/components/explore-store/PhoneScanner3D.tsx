@@ -1,8 +1,9 @@
 "use client";
 
-import { Canvas, useFrame } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import SafeCanvas from "@/components/common/SafeCanvas";
 
 const SCAN_PRODUCTS = [
   {
@@ -98,13 +99,16 @@ export default function PhoneScanner3D() {
 
       {/* Three.js Laser Scan Overlay */}
       <div className="pointer-events-none absolute inset-0 z-20">
-        <Canvas
+        <SafeCanvas
+          fallback={
+            <div className="absolute inset-x-2 top-1/2 h-1 -translate-y-1/2 bg-[#00D26A] shadow-[0_0_0_14px_rgba(0,166,81,0.18)]" />
+          }
           dpr={[1, 2]}
           camera={{ position: [0, 0, 2.6], fov: 45 }}
           gl={{ antialias: true, alpha: true }}
         >
           <LaserSweepMesh />
-        </Canvas>
+        </SafeCanvas>
       </div>
     </div>
   );

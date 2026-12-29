@@ -11,11 +11,13 @@ import {
 } from "@/lib/auth/server";
 import {
   checkSavePersonalisationPayload,
+  checkUpdatePersonalisationPayload,
   isSavePersonalisationResponse,
 } from "@/lib/onboarding/validation";
 import type {
   SavePersonalisationRequest,
   SavePersonalisationResponse,
+  UpdatePersonalisationRequest,
 } from "@/types/onboarding";
 
 /**
@@ -24,6 +26,9 @@ import type {
  * `onboarding_completed: true`, the pending token becomes the full login
  * token, so the rest of the site opens up. Goes through this route (not
  * `/api/proxy`) so the cookies always change together with the save.
+ *
+ * With `action: "update"` (the edit page) it saves only the fields sent and
+ * leaves the cookies alone.
  */
 export async function POST(request: NextRequest) {
   const token = getRequestAuthToken(request);
@@ -36,6 +41,10 @@ export async function POST(request: NextRequest) {
     body = await request.json();
   } catch {
     return apiFailure("Invalid request body.", 400);
+  }
+
+  if ((body as { action?: unknown } | null)?.action === "update") {
+    return updateProfile(token, body);
   }
 
   const check = checkSavePersonalisationPayload(body);
@@ -58,6 +67,27 @@ export async function POST(request: NextRequest) {
       setAuthTokenCookie(response, token, true);
     }
     return response;
+  } catch (error) {
+    return apiFailureFromError(normalizeApiError(error));
+  }
+}
+
+async function updateProfile(token: string, body: unknown) {
+  const check = checkUpdatePersonalisationPayload(body);
+  if (!check.ok) {
+    return apiFailure(check.message, 422);
+  }
+
+  try {
+    await apiPost<unknown, UpdatePersonalisationRequest>(
+      API_ENDPOINTS.onboarding.save,
+      check.payload,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        fallbackMessage: "We couldn't save your changes. Please try again.",
+      }
+    );
+    return apiSuccess(null, "Your details were updated.");
   } catch (error) {
     return apiFailureFromError(normalizeApiError(error));
   }

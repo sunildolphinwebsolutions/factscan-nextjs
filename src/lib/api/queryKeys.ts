@@ -8,10 +8,16 @@ export const queryKeys = {
     all: ["auth"] as const,
     session: () => [...queryKeys.auth.all, "session"] as const,
   },
+  customer: {
+    all: ["customer"] as const,
+    profile: (customerId: number | null) =>
+      [...queryKeys.customer.all, "profile", customerId] as const,
+  },
   onboarding: {
     all: ["onboarding"] as const,
     info: () => [...queryKeys.onboarding.all, "info"] as const,
     allergies: () => [...queryKeys.onboarding.all, "allergies"] as const,
+    summary: () => [...queryKeys.onboarding.all, "summary"] as const,
   },
   subscription: {
     all: ["subscription"] as const,

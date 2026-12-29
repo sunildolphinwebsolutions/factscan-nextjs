@@ -65,3 +65,14 @@ export function isNgrokUrl(url: string): boolean {
     return false;
   }
 }
+
+/**
+ * Send ngrok-hosted image URLs through the same-origin proxy, which attaches
+ * `ngrok-skip-browser-warning: true` and avoids the browser interstitial.
+ * Other URLs are returned unchanged.
+ */
+export function toProxiedImageUrl(url: string): string {
+  if (!isNgrokUrl(url)) return url;
+  const { pathname, search } = new URL(url);
+  return `${API_PROXY_PREFIX}${pathname}${search}`;
+}

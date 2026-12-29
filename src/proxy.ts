@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getRequestAuthState } from "@/lib/auth/cookies";
 import {
   buildOnboardingPath,
+  buildLoginPath,
   getReturnPath,
   isAuthPage,
 } from "@/lib/auth/returnPath";
@@ -19,6 +20,7 @@ function redirectTo(path: string, request: NextRequest): NextResponse {
  * redirects to `/onboarding`, so there is nothing to reveal by editing the
  * page in DevTools. Guests and fully logged-in customers browse normally, but
  * `/login` is for guests only and `/onboarding` for pending customers only.
+ * The personalisation page needs a login, so guests go to `/login` first.
  * API calls are checked in `/api/proxy`, not here.
  */
 export function proxy(request: NextRequest) {
@@ -31,6 +33,10 @@ export function proxy(request: NextRequest) {
       ? getReturnPath(searchParams)
       : `${pathname}${search}`;
     return redirectTo(buildOnboardingPath(returnPath), request);
+  }
+
+  if (status === "guest" && pathname === ROUTES.personalisation) {
+    return redirectTo(buildLoginPath(`${pathname}${search}`), request);
   }
 
   const isWrongAuthPage =

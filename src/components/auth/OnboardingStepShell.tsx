@@ -1,6 +1,19 @@
-import type { FormEvent, ReactNode } from "react";
+"use client";
+
+import {
+  createContext,
+  useContext,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Loader2 } from "lucide-react";
 import OnboardingProgressBar from "./OnboardingProgressBar";
+
+/**
+ * Set around a step on the "Edit Personalisation Details" page: the page has
+ * its own heading and back button, so the step shows only its input and "Save".
+ */
+export const StepEditContext = createContext<{ isSaving: boolean } | null>(null);
 
 interface OnboardingStepShellProps {
   /** Left out when the step shows its own heading (name step). */
@@ -37,10 +50,13 @@ export default function OnboardingStepShell({
   onSubmit,
   submitLabel = "Next",
   canSubmit = true,
-  isSubmitting = false,
+  isSubmitting: isStepSubmitting = false,
   bodyClassName = "px-5",
   children,
 }: OnboardingStepShellProps) {
+  const edit = useContext(StepEditContext);
+  const isSubmitting = isStepSubmitting || Boolean(edit?.isSaving);
+
   return (
     <form
       onSubmit={onSubmit}
@@ -48,13 +64,13 @@ export default function OnboardingStepShell({
       aria-busy={isSubmitting}
       className="flex min-h-0 flex-1 flex-col [@media(max-height:520px)]:overflow-y-auto"
     >
-      {progress && (
+      {progress && !edit && (
         <div className="shrink-0 px-5 pt-1">
           <OnboardingProgressBar {...progress} />
         </div>
       )}
 
-      {title && (
+      {title && !edit && (
         <div className="mt-6 shrink-0 px-5 text-center [@media(max-height:720px)]:mt-3 sm:mt-8 sm:[@media(max-height:800px)]:mt-4">
           <h2 className="text-balance text-[20px] leading-[1.25] font-bold tracking-tight text-[#0A0A0A] sm:text-[28px]">
             {title}
@@ -74,7 +90,7 @@ export default function OnboardingStepShell({
       </div>
 
       <div className="flex shrink-0 gap-4 px-5 pt-3 pb-4 sm:pb-0 [@media(max-height:720px)]:pb-2">
-        {onBack && (
+        {onBack && !edit && (
           <button
             type="button"
             onClick={onBack}
@@ -115,7 +131,7 @@ export default function OnboardingStepShell({
               <span>Saving…</span>
             </>
           ) : (
-            submitLabel
+            edit ? "Save" : submitLabel
           )}
         </button>
       </div>

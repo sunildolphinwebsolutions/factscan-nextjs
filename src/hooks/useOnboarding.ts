@@ -6,8 +6,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useRef } from "react";
-import { isForceLogoutError, normalizeApiError, queryKeys } from "@/lib/api";
-import { notify } from "@/lib/notify";
+import { normalizeApiError, queryKeys } from "@/lib/api";
 import {
   getAllergies,
   getOnboardingInfo,
@@ -21,7 +20,7 @@ import type {
   SavePersonalisationRequest,
   SavePersonalisationResponse,
 } from "@/types/onboarding";
-import { clearExpiredSession } from "./useLogout";
+import { retryUnlessExpired, useSessionErrors } from "./useSessionErrors";
 
 const INFO_STALE_MS = 10 * 60 * 1000;
 
@@ -36,28 +35,18 @@ const INFO_STALE_MS = 10 * 60 * 1000;
  * same allergies skips the allergies call.
  * A 401 / `forceLogout` logs the user out (the page then goes home).
  */
-export function useOnboarding({ enabled }: { enabled: boolean }) {
+export function useOnboarding({
+  enabled,
+  freshAllergies = false,
+}: {
+  enabled: boolean;
+  /** Always load the saved allergies again (they may have changed in the app). */
+  freshAllergies?: boolean;
+}) {
   const queryClient = useQueryClient();
+  const { logOutIfExpired, handleError } = useSessionErrors();
   /** The allergy payload the backend already has (JSON), to skip it on retry. */
   const savedAllergiesRef = useRef<string | null>(null);
-
-  /** Expired session while loading: log out (the page then goes home). */
-  const logOutIfExpired = useCallback(
-    (err: unknown): never => {
-      const error = normalizeApiError(err);
-      if (isForceLogoutError(error)) {
-        notify.error("Your session has expired. Please log in again.", {
-          id: "session-expired",
-        });
-        void clearExpiredSession(queryClient);
-      }
-      throw error;
-    },
-    [queryClient]
-  );
-
-  const retryUnlessExpired = (failureCount: number, err: unknown) =>
-    failureCount < 1 && !isForceLogoutError(normalizeApiError(err));
 
   const infoQuery = useQuery({
     queryKey: queryKeys.onboarding.info(),
@@ -71,6 +60,7 @@ export function useOnboarding({ enabled }: { enabled: boolean }) {
     queryKey: queryKeys.onboarding.allergies(),
     queryFn: ({ signal }) => getAllergies(signal).catch(logOutIfExpired),
     enabled,
+    refetchOnMount: freshAllergies ? "always" : true,
     staleTime: INFO_STALE_MS,
     retry: retryUnlessExpired,
   });
@@ -82,23 +72,6 @@ export function useOnboarding({ enabled }: { enabled: boolean }) {
     useMutation({ mutationFn: saveAllergies });
   const { mutateAsync: profileRequest, isPending: isSavingProfile } =
     useMutation({ mutationFn: savePersonalisation });
-
-  /** Shows the error; on an expired session, logs out instead. */
-  const handleError = useCallback(
-    (err: unknown, id: string) => {
-      const error = normalizeApiError(err);
-      if (error.isCanceled) return;
-      if (isForceLogoutError(error)) {
-        notify.error("Your session has expired. Please log in again.", {
-          id: "session-expired",
-        });
-        void clearExpiredSession(queryClient);
-        return;
-      }
-      notify.error(error.message, { id });
-    },
-    [queryClient]
-  );
 
   const saveName = useCallback(
     async (name: string): Promise<boolean> => {

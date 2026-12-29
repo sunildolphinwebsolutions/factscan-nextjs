@@ -26,7 +26,7 @@ function normalizeName(raw: string): string {
  * "Write Other Allergies": the user types allergies that are not in the list.
  * Add, Enter or comma adds the typed name as a chip; Submit also adds whatever
  * is still in the input. A name must be new: not listed and not added before.
- * Nothing is saved until the onboarding Finish.
+ * Nothing is saved until the step's Finish / Save.
  */
 export default function CustomAllergyPopup({
   initialNames,

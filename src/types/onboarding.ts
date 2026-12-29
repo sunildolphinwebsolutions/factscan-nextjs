@@ -171,6 +171,27 @@ export interface SavePersonalisationRequest {
   longitude?: string;
 }
 
+/** The profile fields that can be changed after onboarding (not the location). */
+export type PersonalisationChanges = Partial<
+  Pick<
+    SavePersonalisationRequest,
+    | "gender"
+    | "age"
+    | "dob"
+    | "height"
+    | "weight"
+    | "activity_level_id"
+    | "health_condition_ids"
+    | "health_goal_ids"
+    | "diet"
+  >
+>;
+
+/** JSON body of an edit: only the changed fields, the backend keeps the rest. */
+export interface UpdatePersonalisationRequest extends PersonalisationChanges {
+  action: "update";
+}
+
 export interface NutritionSummaryItem {
   label: string;
   value: string;
@@ -192,4 +213,34 @@ export interface SavePersonalisationResponse {
     title: string;
     items: HealthProfileDisclaimerItem[];
   };
+}
+
+// ---------------------------------------------------------------------------
+// GET /api/web/customer/personalisation/summary
+// ---------------------------------------------------------------------------
+
+export interface PersonalisationSummaryItem {
+  id: number;
+  name: string;
+}
+
+/** The saved health profile. The location fields are left out: not used here. */
+export interface PersonalisationSummary {
+  general_disclaimer: string;
+  condition_goal_disclaimer: string;
+  future_goal_disclaimer: string;
+  gender: string | null;
+  gender_text: string | null;
+  age: number | null;
+  dob: string | null;
+  height_cm: number | null;
+  weight_kg: number | null;
+  activity_level: PersonalisationSummaryItem | null;
+  health_conditions: PersonalisationSummaryItem[];
+  health_goals: PersonalisationSummaryItem[];
+  /** e.g. `vg`. */
+  diet: string | null;
+  diet_text: string | null;
+  /** Names only, including the ones the user typed in. */
+  allergens: string[];
 }

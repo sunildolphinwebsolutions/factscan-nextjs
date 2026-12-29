@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import SafeCanvas from "@/components/common/SafeCanvas";
 import {
   drawFeaturePhoneScreen,
   FEATURE_STEPS,
@@ -507,7 +508,15 @@ export default function FeaturesSection() {
 
               {/* 3D Spinning Phone + 3D Step Props */}
               {mounted && (
-                <Canvas
+                <SafeCanvas
+                  fallback={
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={`/images/3d-fallback/feature-${activeIndex + 1}.webp`}
+                      alt=""
+                      className="h-full w-full object-contain"
+                    />
+                  }
                   shadows="percentage"
                   camera={{ position: [0, 0, 4.15], fov: 38 }}
                   gl={{ toneMapping: THREE.NoToneMapping }}
@@ -515,7 +524,7 @@ export default function FeaturesSection() {
                   className="h-full w-full"
                 >
                   <SpinningShowcaseRig activeIndex={activeIndex} />
-                </Canvas>
+                </SafeCanvas>
               )}
             </div>
           </div>
