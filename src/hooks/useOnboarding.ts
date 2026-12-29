@@ -31,17 +31,17 @@ const INFO_STALE_MS = 10 * 60 * 1000;
  *   - `saveName`   → `/api/auth/profile` (POST customer/edit/profile + customer
  *     cookie), then the cached session, so the header shows the new name
  *   - `saveProfile` → POST customer/allergies, then `/api/onboarding/save`
- *     (POST customer/personalisation/save + clears the onboarding cookie).
+ *     (POST customer/personalisation/save + completes the login).
  * If the allergies were saved but the profile save failed, a retry with the
  * same allergies skips the allergies call.
- * A 401 / `forceLogout` logs the user out (the modal then closes).
+ * A 401 / `forceLogout` logs the user out (the page then goes home).
  */
 export function useOnboarding({ enabled }: { enabled: boolean }) {
   const queryClient = useQueryClient();
   /** The allergy payload the backend already has (JSON), to skip it on retry. */
   const savedAllergiesRef = useRef<string | null>(null);
 
-  /** Expired session while loading: log out (the modal then closes). */
+  /** Expired session while loading: log out (the page then goes home). */
   const logOutIfExpired = useCallback(
     (err: unknown): never => {
       const error = normalizeApiError(err);

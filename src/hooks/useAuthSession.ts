@@ -10,6 +10,8 @@ export function useAuthSession() {
     queryKey: queryKeys.auth.session(),
     queryFn: ({ signal }) => getAuthSession(signal),
     staleTime: 5 * 60 * 1000,
+    // Notice a login or logout in another tab as soon as the user comes back.
+    refetchOnWindowFocus: "always",
   });
 
   return {
@@ -18,5 +20,9 @@ export function useAuthSession() {
     /** `false` only for a logged-in customer who has not finished onboarding. */
     onboardingCompleted: query.data?.onboardingCompleted ?? true,
     isLoading: query.isLoading,
+    /** The session is known (as opposed to still loading or failed to load). */
+    isLoaded: query.data !== undefined,
+    isError: query.isError,
+    retry: query.refetch,
   };
 }

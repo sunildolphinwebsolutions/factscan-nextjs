@@ -1,11 +1,10 @@
 "use client";
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, ChevronDown, Loader2, MapPin, Search } from "lucide-react";
+import { Check, ChevronDown, MapPin, Search } from "lucide-react";
 import { INDIAN_STATES } from "@/lib/onboarding/states";
 import type { OnboardingStepText } from "@/types/onboarding";
-import OnboardingExitButton from "./OnboardingExitButton";
-import OnboardingProgressBar from "./OnboardingProgressBar";
+import OnboardingStepShell from "./OnboardingStepShell";
 
 interface SignupStateStepProps {
   info: OnboardingStepText;
@@ -18,9 +17,6 @@ interface SignupStateStepProps {
   isSubmitting: boolean;
   /** The last save failed: the main button reads "Retry". */
   hasSaveError: boolean;
-  /** Logs out (onboarding is mandatory, so there is no close button). */
-  onExit?: () => void;
-  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
@@ -37,8 +33,6 @@ export default function SignupStateStep({
   onContinue,
   isSubmitting,
   hasSaveError,
-  onExit,
-  isExiting = false,
   currentStep = 8,
   totalSteps = 8,
 }: SignupStateStepProps) {
@@ -107,7 +101,7 @@ export default function SignupStateStep({
       const option = filtered[activeIndex];
       if (option) choose(option.label);
     } else if (e.key === "Escape") {
-      // Close only the dropdown, not the modal.
+      // Close only the dropdown, not the page.
       e.preventDefault();
       e.stopPropagation();
       setIsOpen(false);
@@ -121,33 +115,21 @@ export default function SignupStateStep({
   };
 
   return (
-    <form
+    <OnboardingStepShell
+      title={info.title}
+      description={info.description}
+      progress={{ currentStep, totalSteps }}
+      onBack={onBack}
+      backLabel="Back to allergies"
       onSubmit={handleSubmit}
-      noValidate
-      aria-busy={isSubmitting}
-      className="relative flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 min-[400px]:pt-5 min-[400px]:pb-7 sm:px-8 sm:pt-6 sm:pb-8"
+      submitLabel={hasSaveError ? "Retry" : "Continue"}
+      canSubmit={canContinue}
+      isSubmitting={isSubmitting}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="h-8 w-8 shrink-0" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <OnboardingProgressBar currentStep={currentStep} totalSteps={totalSteps} />
-        </div>
-        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
-      </div>
-
-      <div className="mt-4 flex justify-center">
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#F2FBF5] text-[#006B2E] min-[400px]:h-14 min-[400px]:w-14">
+      <div className="flex shrink-0 justify-center">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-fs-app-mint text-fs-app-green min-[400px]:h-14 min-[400px]:w-14">
           <MapPin size={24} strokeWidth={2.2} aria-hidden="true" />
         </span>
-      </div>
-
-      <div className="mt-3 text-center">
-        <h2 className="text-balance text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[23px] sm:text-[26px]">
-          {info.title}
-        </h2>
-        <p className="mt-1.5 text-[12.5px] leading-[1.4] font-medium text-[#374151] min-[400px]:text-[13.5px] sm:text-[14.5px]">
-          {info.description}
-        </p>
       </div>
 
       {/* Searchable dropdown */}
@@ -168,7 +150,7 @@ export default function SignupStateStep({
           aria-labelledby={`${listboxId}-label`}
           className={`mt-2 flex h-[50px] w-full cursor-pointer items-center justify-between gap-2 rounded-[13px] border-[1.5px] bg-white px-4 text-left text-[15px] font-semibold transition disabled:cursor-not-allowed disabled:opacity-70 sm:h-[54px] ${
             isOpen
-              ? "border-[#006B2E] shadow-[0_0_0_3px_rgba(0,168,89,0.14)]"
+              ? "border-fs-app-green shadow-[0_0_0_3px_rgba(0,168,89,0.14)]"
               : "border-[#CFDDD4] hover:border-[#9FC5AE]"
           }`}
         >
@@ -229,8 +211,8 @@ export default function SignupStateStep({
                       onPointerEnter={() => setActiveIndex(idx)}
                       onClick={() => choose(item.label)}
                       className={`flex cursor-pointer items-center justify-between gap-2 px-4 py-2.5 text-[14px] font-semibold ${
-                        idx === activeIndex ? "bg-[#F2FBF5]" : ""
-                      } ${isSelected ? "text-[#006B2E]" : "text-[#111827]"}`}
+                        idx === activeIndex ? "bg-fs-app-mint" : ""
+                      } ${isSelected ? "text-fs-app-green" : "text-[#111827]"}`}
                     >
                       <span>{item.label}</span>
                       {isSelected && <Check size={16} strokeWidth={2.6} aria-hidden="true" />}
@@ -242,54 +224,6 @@ export default function SignupStateStep({
           </div>
         )}
       </div>
-
-      {/* Back + Continue */}
-      <div className="mt-6 flex items-center gap-2.5 min-[400px]:gap-3 sm:mt-7">
-        <button
-          type="button"
-          onClick={onBack}
-          disabled={isSubmitting}
-          aria-label="Back to allergies"
-          className="flex h-[46px] w-[46px] shrink-0 cursor-pointer items-center justify-center rounded-[12px] text-[#111827] transition hover:bg-[#F2F8F4] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 min-[400px]:h-[50px] min-[400px]:w-[52px] sm:h-[52px] sm:w-[60px]"
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-
-        <button
-          type="submit"
-          disabled={!canContinue}
-          className={`flex h-[46px] flex-1 items-center justify-center gap-2 rounded-[12px] text-[14.5px] font-bold transition min-[400px]:h-[50px] min-[400px]:rounded-[13px] min-[400px]:text-[15.5px] sm:h-[52px] sm:rounded-[14px] sm:text-[16px] ${
-            isSubmitting
-              ? "cursor-wait bg-[#006B2E]/80 text-white"
-              : canContinue
-                ? "cursor-pointer bg-[#006B2E] text-white shadow-[0_4px_12px_rgba(0,107,46,0.18)] hover:bg-[#005825]"
-                : "cursor-not-allowed bg-[#E5EBE7] text-[#7D9186]"
-          }`}
-        >
-          {isSubmitting ? (
-            <>
-              <Loader2 size={18} className="animate-spin" aria-hidden="true" />
-              <span>Saving…</span>
-            </>
-          ) : hasSaveError ? (
-            "Retry"
-          ) : (
-            "Continue"
-          )}
-        </button>
-      </div>
-    </form>
+    </OnboardingStepShell>
   );
 }

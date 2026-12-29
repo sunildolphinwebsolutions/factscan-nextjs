@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import LemonIllustration from "./LemonIllustration";
+import OnboardingMascot from "@/components/onboarding/OnboardingMascot";
 import type { AgeStepInfo } from "@/types/onboarding";
 import {
   DOB_PLACEHOLDER,
@@ -13,8 +13,7 @@ import {
   parseDob,
   shiftDobToAge,
 } from "@/lib/onboarding/dob";
-import OnboardingExitButton from "./OnboardingExitButton";
-import OnboardingProgressBar from "./OnboardingProgressBar";
+import OnboardingStepShell from "./OnboardingStepShell";
 
 interface SignupAgeStepProps {
   info: AgeStepInfo;
@@ -25,9 +24,6 @@ interface SignupAgeStepProps {
   onChangeDob: (value: string) => void;
   onBack: () => void;
   onNext: () => void;
-  /** Logs out (onboarding is mandatory, so there is no close button). */
-  onExit?: () => void;
-  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
@@ -40,8 +36,6 @@ export default function SignupAgeStep({
   onChangeDob,
   onBack,
   onNext,
-  onExit,
-  isExiting = false,
   currentStep = 2,
   totalSteps = 8,
 }: SignupAgeStepProps) {
@@ -176,39 +170,26 @@ export default function SignupAgeStep({
   };
 
   return (
-    <form
+    <OnboardingStepShell
+      title={info.title}
+      description={info.description}
+      progress={{ currentStep, totalSteps }}
+      onBack={onBack}
+      backLabel="Back to gender"
       onSubmit={handleSubmit}
-      noValidate
-      className="relative flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 min-[400px]:pt-5 min-[400px]:pb-7 sm:px-8 sm:pt-6 sm:pb-8 [@media(max-height:580px)]:pt-3.5 [@media(max-height:580px)]:pb-4"
+      canSubmit={canProceed}
+      bodyClassName="items-center justify-evenly gap-2.5 px-5"
     >
-      {/* Header: Progress Bar + Log out */}
-      <div className="flex items-center justify-between gap-2">
-        <span className="h-8 w-8 shrink-0" aria-hidden="true" />
-        <div className="min-w-0 flex-1">
-          <OnboardingProgressBar
-            currentStep={currentStep}
-            totalSteps={totalSteps}
-          />
-        </div>
-        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
+      <div className="relative max-h-[204px] min-h-[96px] w-full flex-1 sm:max-h-[260px]">
+        <OnboardingMascot
+          variant="default"
+          sizes="260px"
+          eager
+          className="absolute inset-0 h-full w-full"
+        />
       </div>
 
-      {/* Heading & Subtitle */}
-      <div className="mt-3 text-center sm:mt-4 [@media(max-height:580px)]:mt-2">
-        <h2 className="text-balance text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[23px] sm:text-[26px]">
-          {info.title}
-        </h2>
-        <p className="mt-1.5 text-[12.5px] font-medium text-[#374151] min-[400px]:text-[13.5px] sm:text-[14.5px]">
-          {info.description}
-        </p>
-      </div>
-
-      {/* Lemon Illustration */}
-      <div className="mt-2 flex justify-center sm:mt-3">
-        <LemonIllustration className="h-[74px] w-[74px] min-[400px]:h-[88px] min-[400px]:w-[88px] sm:h-[98px] sm:w-[98px]" />
-      </div>
-
-      {/* Horizontal Age Picker (fixed height & slot keys prevent popup shake) */}
+      {/* Horizontal Age Picker (fixed height & slot keys prevent layout shifts) */}
       <div
         ref={pickerRef}
         onPointerDown={handlePointerDown}
@@ -218,7 +199,7 @@ export default function SignupAgeStep({
         onPointerLeave={handlePointerUp}
         role="group"
         aria-label="Select your age"
-        className="mt-1 grid h-[46px] grid-cols-5 items-center justify-items-center select-none touch-pan-y min-[400px]:h-[52px] sm:mt-2 sm:h-[56px]"
+        className="grid h-[86px] w-full shrink-0 touch-pan-y grid-cols-[1fr_1fr_86px_1fr_1fr] items-center gap-1 select-none sm:h-[98px] sm:grid-cols-[1fr_1fr_98px_1fr_1fr] [@media(max-height:720px)]:h-[70px] [@media(max-height:720px)]:grid-cols-[1fr_1fr_70px_1fr_1fr]"
       >
         {visibleAges.map((val, idx) => {
           const distance = Math.abs(idx - 2);
@@ -241,12 +222,12 @@ export default function SignupAgeStep({
               onClick={() => selectAge(val)}
               aria-pressed={distance === 0}
               aria-label={`${val} years old`}
-              className={`flex h-full w-full cursor-pointer items-center justify-center leading-none tabular-nums transition-colors duration-150 focus-visible:rounded-lg focus-visible:ring-2 focus-visible:ring-[#006B2E]/40 focus-visible:outline-none ${
+              className={`flex h-full w-full cursor-pointer items-center justify-center rounded-[18px] leading-none tabular-nums transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-fs-app-green/30 focus-visible:outline-none ${
                 distance === 0
-                  ? "text-[28px] font-extrabold text-[#111827] min-[360px]:text-[32px] min-[400px]:text-[40px] sm:text-[44px]"
+                  ? "border-2 border-fs-app-green bg-fs-app-mint text-[32px] font-bold text-fs-app-green sm:text-[36px]"
                   : distance === 1
-                    ? "text-[19px] font-bold text-[#42B87A] hover:text-[#006B2E] min-[360px]:text-[21px] min-[400px]:text-[25px] sm:text-[28px]"
-                    : "text-[14px] font-semibold text-[#A3D9BB] hover:text-[#42B87A] min-[360px]:text-[15.5px] min-[400px]:text-[18px] sm:text-[20px]"
+                    ? "text-[25px] font-semibold text-fs-app-green/50 hover:text-fs-app-green"
+                    : "text-[19px] font-semibold text-fs-app-green/35 hover:text-fs-app-green"
               }`}
             >
               {val}
@@ -256,28 +237,26 @@ export default function SignupAgeStep({
       </div>
 
       {/* "or" Divider */}
-      <div className="my-4 flex items-center gap-3 sm:my-5">
-        <div className="h-px flex-1 bg-[#E5EBE7]" />
-        <span className="text-[12px] font-semibold text-[#9CA3AF] sm:text-[13px]">
-          or
-        </span>
-        <div className="h-px flex-1 bg-[#E5EBE7]" />
+      <div className="flex w-full shrink-0 items-center gap-6">
+        <div className="h-px flex-1 bg-[#E8E8EC]" />
+        <span className="text-[17px] leading-tight font-medium text-[#6F6F76]">or</span>
+        <div className="h-px flex-1 bg-[#E8E8EC]" />
       </div>
 
       {/* Enter Birthdate */}
-      <div>
+      <div className="w-full max-w-[400px] shrink-0 min-[360px]:w-[84%]">
         <label
           htmlFor="signup-dob"
-          className="block text-center text-[13.5px] font-extrabold text-[#111827] min-[400px]:text-[14.5px] sm:text-[15.5px]"
+          className="block text-center text-[17px] leading-tight font-bold text-[#0A0A0A]"
         >
           {info.dob_text}
         </label>
 
         <div
-          className={`relative mt-2.5 flex h-[48px] items-center rounded-[13px] border-[1.5px] bg-[#F2FBF5] px-2.5 transition min-[400px]:h-[52px] min-[400px]:rounded-[14px] min-[400px]:px-3 sm:h-[54px] ${
+          className={`relative mt-2.5 flex h-[50px] items-center rounded-[12px] border-[1.5px] bg-fs-app-mint px-2.5 transition ${
             dobError
               ? "border-[#DC2626] focus-within:ring-3 focus-within:ring-[#FEE2E2]"
-              : "border-transparent focus-within:border-[#006B2E] focus-within:ring-3 focus-within:ring-[#DCFCE7]"
+              : "border-transparent focus-within:border-fs-app-green focus-within:ring-3 focus-within:ring-[#DCFCE7]"
           }`}
         >
           <span className="h-8 w-8 shrink-0" aria-hidden="true" />
@@ -291,7 +270,7 @@ export default function SignupAgeStep({
             onChange={handleDobInputChange}
             aria-invalid={Boolean(dobError)}
             aria-describedby={dobError ? "signup-dob-error" : undefined}
-            className="min-w-0 flex-1 bg-transparent text-center text-[16px] font-bold tracking-[0.05em] text-[#111827] tabular-nums placeholder:text-[14.5px] placeholder:font-semibold placeholder:tracking-normal placeholder:text-[#7D9186] focus:outline-none min-[400px]:text-[16.5px] min-[400px]:placeholder:text-[15.5px] sm:text-[17px]"
+            className="min-w-0 flex-1 bg-transparent text-center text-[18px] font-bold text-fs-app-green tabular-nums placeholder:text-fs-app-green focus:outline-none"
           />
 
           {/* Hidden native date input for reliable calendar popup */}
@@ -311,7 +290,7 @@ export default function SignupAgeStep({
             type="button"
             onClick={handleOpenCalendar}
             aria-label="Open calendar to pick birthdate"
-            className="relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-[#111827] transition hover:bg-[#DCFCE7]/70"
+            className="relative flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-lg text-fs-app-green transition hover:bg-[#DCFCE7]"
           >
             <svg
               width="18"
@@ -344,42 +323,6 @@ export default function SignupAgeStep({
           )}
         </div>
       </div>
-
-      {/* Back + Next Row */}
-      <div className="mt-2.5 flex items-center gap-2.5 min-[400px]:mt-3 min-[400px]:gap-3 sm:mt-4">
-        <button
-          type="button"
-          onClick={onBack}
-          aria-label="Back to gender"
-          className="flex h-[46px] w-[46px] shrink-0 cursor-pointer items-center justify-center rounded-[12px] text-[#111827] transition hover:bg-[#F2F8F4] active:scale-[0.97] min-[400px]:h-[50px] min-[400px]:w-[52px] sm:h-[52px] sm:w-[60px]"
-        >
-          <svg
-            width="18"
-            height="18"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="m15 18-6-6 6-6" />
-          </svg>
-        </button>
-
-        <button
-          type="submit"
-          disabled={!canProceed}
-          className={`flex h-[46px] flex-1 items-center justify-center rounded-[12px] text-[14.5px] font-bold transition min-[400px]:h-[50px] min-[400px]:rounded-[13px] min-[400px]:text-[15.5px] sm:h-[52px] sm:rounded-[14px] sm:text-[16px] ${
-            canProceed
-              ? "cursor-pointer bg-[#006B2E] text-white shadow-[0_4px_12px_rgba(0,107,46,0.18)] hover:bg-[#005825]"
-              : "cursor-not-allowed bg-[#E5EBE7] text-[#7D9186]"
-          }`}
-        >
-          Next
-        </button>
-      </div>
-    </form>
+    </OnboardingStepShell>
   );
 }

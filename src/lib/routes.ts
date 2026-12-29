@@ -2,6 +2,8 @@ export const ROUTES = {
   home: "/",
   subscription: "/subscription",
   plans: "/plans",
+  login: "/login",
+  onboarding: "/onboarding",
   store: {
     root: "/store",
     basket: "/store/basket",
@@ -13,6 +15,8 @@ export type AppRoute =
   | typeof ROUTES.home
   | typeof ROUTES.subscription
   | typeof ROUTES.plans
+  | typeof ROUTES.login
+  | typeof ROUTES.onboarding
   | typeof ROUTES.store.root
   | typeof ROUTES.store.basket
   | ReturnType<typeof ROUTES.store.product>;

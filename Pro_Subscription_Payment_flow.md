@@ -349,7 +349,7 @@ Never tell the user "payment failed" after Razorpay's success handler ran. Say
 | State                    | UI                                                                           |
 | ------------------------ | ---------------------------------------------------------------------------- |
 | Plans loading            | Skeleton cards                                                               |
-| Not logged in → Continue | Open login modal; after login, continue with the selected plan automatically |
+| Not logged in → Continue | Open `/login`; after login (and onboarding), continue with the selected plan automatically |
 | Creating session         | Disable Continue, show spinner (prevents double clicks)                      |
 | Razorpay popup open      | —                                                                            |
 | Popup closed             | Re-enable button, no error                                                   |

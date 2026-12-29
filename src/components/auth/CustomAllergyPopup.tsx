@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
+import { findSameAllergy } from "@/lib/onboarding/allergyName";
 
 export const CUSTOM_ALLERGY_MIN_LENGTH = 2;
 export const CUSTOM_ALLERGY_MAX_LENGTH = 50;
@@ -10,10 +11,9 @@ export const CUSTOM_ALLERGY_MAX_COUNT = 20;
 interface CustomAllergyPopupProps {
   /** Names already added (edited here, saved only on Submit). */
   initialNames: string[];
-  /**
-   * Called on Submit with the full list. The parent may move a name that
-   * matches an existing allergen to the normal selection instead.
-   */
+  /** Names of the API's allergies; these cannot be added again. */
+  listedNames: string[];
+  /** Called on Submit with the full list. */
   onSubmit: (names: string[]) => void;
   onDismiss: () => void;
 }
@@ -24,11 +24,13 @@ function normalizeName(raw: string): string {
 
 /**
  * "Write Other Allergies": the user types allergies that are not in the list.
- * Enter or comma adds the typed name as a chip; Submit also adds whatever is
- * still in the input. Nothing is saved until the onboarding Finish.
+ * Add, Enter or comma adds the typed name as a chip; Submit also adds whatever
+ * is still in the input. A name must be new: not listed and not added before.
+ * Nothing is saved until the onboarding Finish.
  */
 export default function CustomAllergyPopup({
   initialNames,
+  listedNames,
   onSubmit,
   onDismiss,
 }: CustomAllergyPopupProps) {
@@ -50,8 +52,14 @@ export default function CustomAllergyPopup({
       setError(`Please enter at least ${CUSTOM_ALLERGY_MIN_LENGTH} characters.`);
       return null;
     }
-    if (current.some((item) => item.toLowerCase() === name.toLowerCase())) {
-      setError(`"${name}" is already added.`);
+    const listed = findSameAllergy(name, listedNames);
+    if (listed) {
+      setError(`"${listed}" is already in the allergy list. Please select it there.`);
+      return null;
+    }
+    const added = findSameAllergy(name, current);
+    if (added) {
+      setError(`"${added}" is already added.`);
       return null;
     }
     if (current.length >= CUSTOM_ALLERGY_MAX_COUNT) {
@@ -72,7 +80,7 @@ export default function CustomAllergyPopup({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter" || e.key === ",") {
+    if (e.key === ",") {
       e.preventDefault();
       commitInput();
     } else if (e.key === "Backspace" && !input && names.length > 0) {
@@ -80,8 +88,22 @@ export default function CustomAllergyPopup({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  /**
+   * Enter only adds the name. Handled as the form's submit event, because
+   * phone keyboards often do not report the key as "Enter" on keydown.
+   */
+  const handleEnter = (e: React.FormEvent) => {
     e.preventDefault();
+    commitInput();
+  };
+
+  const handleAddClick = () => {
+    commitInput();
+    // Keep typing: focus would otherwise stay on the button.
+    inputRef.current?.focus();
+  };
+
+  const handleSubmitClick = () => {
     const next = commitInput();
     if (next) onSubmit(next);
   };
@@ -108,7 +130,7 @@ export default function CustomAllergyPopup({
       }}
     >
       <form
-        onSubmit={handleSubmit}
+        onSubmit={handleEnter}
         noValidate
         className="w-full max-w-[380px] rounded-[18px] bg-white px-4 pt-4 pb-5 shadow-[0_24px_60px_rgba(0,0,0,0.22)] min-[400px]:px-5 sm:max-w-[420px]"
       >
@@ -153,33 +175,45 @@ export default function CustomAllergyPopup({
         <label htmlFor="custom-allergy-input" className="sr-only">
           Allergy name
         </label>
-        <input
-          ref={inputRef}
-          id="custom-allergy-input"
-          type="text"
-          value={input}
-          maxLength={CUSTOM_ALLERGY_MAX_LENGTH}
-          placeholder="Write your allergies..."
-          onChange={(e) => {
-            setInput(e.target.value);
-            if (error) setError(null);
-          }}
-          onKeyDown={handleKeyDown}
-          aria-invalid={Boolean(error)}
-          aria-describedby="custom-allergy-hint"
-          className="mt-3 h-[48px] w-full rounded-[12px] border-[1.5px] border-[#CFDDD4] bg-white px-3.5 text-[16px] font-medium text-[#111827] placeholder:text-[14.5px] placeholder:text-[#9CA3AF] focus:border-[#006B2E] focus:shadow-[0_0_0_3px_rgba(0,168,89,0.14)] focus:outline-none"
-        />
+        <div className="mt-3 flex gap-2">
+          <input
+            ref={inputRef}
+            id="custom-allergy-input"
+            type="text"
+            value={input}
+            maxLength={CUSTOM_ALLERGY_MAX_LENGTH}
+            placeholder="Write your allergies..."
+            onChange={(e) => {
+              setInput(e.target.value);
+              if (error) setError(null);
+            }}
+            onKeyDown={handleKeyDown}
+            aria-invalid={Boolean(error)}
+            aria-describedby="custom-allergy-hint"
+            className="h-[48px] min-w-0 flex-1 rounded-[12px] border-[1.5px] border-[#CFDDD4] bg-white px-3.5 text-[16px] font-medium text-[#111827] placeholder:text-[14.5px] placeholder:text-[#9CA3AF] focus:border-fs-app-green focus:shadow-[0_0_0_3px_rgba(0,168,89,0.14)] focus:outline-none"
+          />
+          <button
+            type="button"
+            onClick={handleAddClick}
+            disabled={!input.trim()}
+            className="h-[48px] shrink-0 cursor-pointer rounded-[12px] border-[1.5px] border-fs-app-green bg-white px-4 text-[14.5px] font-bold text-fs-app-green transition hover:bg-fs-app-mint disabled:cursor-not-allowed disabled:border-[#CFDDD4] disabled:text-[#6B7280] disabled:hover:bg-white"
+          >
+            Add
+          </button>
+        </div>
         <p
           id="custom-allergy-hint"
           role={error ? "alert" : undefined}
           className={`mt-1.5 min-h-[18px] text-[12px] font-medium ${error ? "text-[#B91C1C]" : "text-[#6B7280]"}`}
         >
-          {error ?? "Press Enter to add more than one."}
+          {error ?? "Tap Add or press Enter to add more than one."}
         </p>
 
         <button
-          type="submit"
-          className="mt-2 flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-[#006B2E] text-[15px] font-bold text-white transition hover:bg-[#005825]"
+          // Not a submit button: Enter in the input would trigger it.
+          type="button"
+          onClick={handleSubmitClick}
+          className="mt-2 flex h-[48px] w-full cursor-pointer items-center justify-center rounded-[12px] bg-fs-app-green text-[15px] font-bold text-white transition hover:bg-fs-app-green-hover"
         >
           Submit
         </button>

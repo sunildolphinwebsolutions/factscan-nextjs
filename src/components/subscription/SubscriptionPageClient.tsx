@@ -1,12 +1,13 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { type CheckoutPhase, useProCheckout } from "@/hooks/useProCheckout";
 import { useSubscription } from "@/hooks/useSubscription";
 import type { SubscriptionStatus } from "@/types/subscription";
 import BenefitsTable from "./BenefitsTable";
 import CancelSubscriptionPanel from "./CancelSubscriptionPanel";
+import CheckoutResume from "./CheckoutResume";
 import CheckoutResultCard, {
   type CheckoutResultVariant,
 } from "./CheckoutResultCard";
@@ -41,7 +42,7 @@ export default function SubscriptionPageClient() {
     retry,
   } = useSubscription();
 
-  const { isAuthenticated } = useAuthSession();
+  const { isAuthenticated, isLoaded: isSessionLoaded } = useAuthSession();
   const checkout = useProCheckout({ isAuthenticated });
   const { startCheckout, clearInlineError } = checkout;
   const [cancelledStatus, setCancelledStatus] =
@@ -117,6 +118,16 @@ export default function SubscriptionPageClient() {
   return (
     <div className="min-h-screen bg-[#fafbf9] text-[#111827]">
       <RazorpayScript />
+      {isSessionLoaded && plans.length > 0 && (
+        <Suspense fallback={null}>
+          <CheckoutResume
+            plans={plans}
+            isAuthenticated={isAuthenticated}
+            onSelectPlan={handleSelectPlan}
+            onCheckout={startCheckout}
+          />
+        </Suspense>
+      )}
       <main className="w-full max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16">
         {contentError && !plansError && (
           <div

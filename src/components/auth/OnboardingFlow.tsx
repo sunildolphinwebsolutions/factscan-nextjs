@@ -1,16 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { ageFromDob, parseDob } from "@/lib/onboarding/dob";
+import {
+  clearOnboardingDraft,
+  saveOnboardingDraft,
+  type OnboardingDraft,
+} from "@/lib/onboarding/draft";
 import {
   EMPTY_HEALTH_SELECTION,
   selectedIdString,
   toggleHealthOption,
   type HealthSelection,
 } from "@/lib/onboarding/selection";
+import type { OnboardingStep } from "@/lib/onboarding/steps";
 import { normalizeProfileName } from "@/lib/auth/validation";
 import { notify } from "@/lib/notify";
 import type {
@@ -23,7 +29,6 @@ import CustomAllergyPopup from "./CustomAllergyPopup";
 import LocationPermissionPopup, {
   type LocationPermissionResult,
 } from "./LocationPermissionPopup";
-import OnboardingExitButton from "./OnboardingExitButton";
 import ReferralCodePopup from "./ReferralCodePopup";
 import SignupActivityStep from "./SignupActivityStep";
 import SignupAgeStep from "./SignupAgeStep";
@@ -39,19 +44,6 @@ import SignupHeightStep, {
 import SignupNameStep from "./SignupNameStep";
 import SignupStateStep from "./SignupStateStep";
 import SignupWeightStep, { getWeightKgLimits } from "./SignupWeightStep";
-
-export type OnboardingStep =
-  | "name"
-  | "gender"
-  | "age"
-  | "height"
-  | "weight"
-  | "activity"
-  | "health-priority"
-  | "diet"
-  | "allergies"
-  | "state"
-  | "complete";
 
 /** Steps shown with the 8-segment progress bar, in order. */
 const PROGRESS_STEPS: readonly OnboardingStep[] = [
@@ -79,15 +71,14 @@ type LocationAnswer =
 interface OnboardingFlowProps {
   step: OnboardingStep;
   onStepChange: (step: OnboardingStep) => void;
+  /** Owner of the draft; `null` = unknown, so no draft is kept. */
+  customerId: number | null;
   /** Pre-fills the name step (the customer's current name, if any). */
   initialName: string;
-  /** Focus the name input (the modal is visible). */
-  autoFocus: boolean;
+  /** Answers from before a page refresh. */
+  draft: OnboardingDraft | null;
   /** Everything is saved and the user left the complete screen. */
   onFinished: () => void;
-  /** Logs out: the only way to leave the mandatory onboarding. */
-  onExit: () => void;
-  isExiting: boolean;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -98,15 +89,8 @@ function progressIndex(step: OnboardingStep): number {
   return PROGRESS_STEPS.indexOf(step) + 1;
 }
 
-/** Shared scroll wrapper for the steps that do not manage their own scrolling. */
-function Scroll({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-0 overflow-y-auto overscroll-contain">{children}</div>
-  );
-}
-
 /**
- * The mandatory onboarding after login (rendered inside the login modal):
+ * The mandatory onboarding after login (rendered by `/onboarding`):
  *
  *   name (edit/profile) → gender → age → height → weight → activity →
  *   health priority → diet → allergies → location popup
@@ -115,35 +99,34 @@ function Scroll({ children }: { children: React.ReactNode }) {
  *   → complete (from the save response) → referral popup (static) → done
  *
  * Step texts, options and limits come from `onboardinginfo`. The answers are
- * kept here until the final save; closing is not possible (only logging out).
+ * kept here (and in the tab's draft, see `draft.ts`) until the final save.
  */
 export default function OnboardingFlow({
   step,
   onStepChange,
+  customerId,
   initialName,
-  autoFocus,
+  draft,
   onFinished,
-  onExit,
-  isExiting,
 }: OnboardingFlowProps) {
   const onboarding = useOnboarding({ enabled: true });
   const { info } = onboarding;
 
-  const [name, setName] = useState(initialName);
-  const [gender, setGender] = useState<string | null>(null);
-  const [age, setAge] = useState(DEFAULT_AGE);
-  const [dob, setDob] = useState("");
-  const [heightCm, setHeightCm] = useState(DEFAULT_HEIGHT_CM);
-  const [heightUnit, setHeightUnit] = useState<HeightUnit>("cm");
-  const [weightKg, setWeightKg] = useState(DEFAULT_WEIGHT_KG);
-  const [activityLevelId, setActivityLevelId] = useState<number | null>(null);
-  const [health, setHealth] = useState<HealthSelection>(EMPTY_HEALTH_SELECTION);
-  const [diet, setDiet] = useState<string | null>(null);
+  const [name, setName] = useState(draft?.name ?? initialName);
+  const [gender, setGender] = useState<string | null>(draft?.gender ?? null);
+  const [age, setAge] = useState(draft?.age ?? DEFAULT_AGE);
+  const [dob, setDob] = useState(draft?.dob ?? "");
+  const [heightCm, setHeightCm] = useState(draft?.heightCm ?? DEFAULT_HEIGHT_CM);
+  const [heightUnit, setHeightUnit] = useState<HeightUnit>(draft?.heightUnit ?? "cm");
+  const [weightKg, setWeightKg] = useState(draft?.weightKg ?? DEFAULT_WEIGHT_KG);
+  const [activityLevelId, setActivityLevelId] = useState<number | null>(draft?.activityLevelId ?? null);
+  const [health, setHealth] = useState<HealthSelection>(draft?.health ?? EMPTY_HEALTH_SELECTION);
+  const [diet, setDiet] = useState<string | null>(draft?.diet ?? null);
   /** `null` until the user changes it: then the API's `selected` ones apply. */
-  const [allergyIds, setAllergyIds] = useState<number[] | null>(null);
-  const [customAllergies, setCustomAllergies] = useState<string[]>([]);
+  const [allergyIds, setAllergyIds] = useState<number[] | null>(draft?.allergyIds ?? null);
+  const [customAllergies, setCustomAllergies] = useState<string[]>(draft?.customAllergies ?? []);
   const [location, setLocation] = useState<LocationAnswer>({ status: "unknown" });
-  const [stateLabel, setStateLabel] = useState<string | null>(null);
+  const [stateLabel, setStateLabel] = useState<string | null>(draft?.stateLabel ?? null);
   const [saveResult, setSaveResult] =
     useState<SavePersonalisationResponse | null>(null);
   const [hasSaveError, setHasSaveError] = useState(false);
@@ -157,7 +140,47 @@ export default function OnboardingFlow({
       .map((item) => item.id) ?? [];
   const selectedAllergyIds = allergyIds ?? apiSelectedIds;
 
-  const exitProps = { onExit, isExiting };
+  const isSaved = saveResult?.onboarding_completed === true;
+  useEffect(() => {
+    if (isSaved) {
+      clearOnboardingDraft();
+    } else if (customerId !== null && step !== "complete") {
+      saveOnboardingDraft(customerId, {
+        step,
+        name,
+        gender,
+        age,
+        dob,
+        heightCm,
+        heightUnit,
+        weightKg,
+        activityLevelId,
+        health,
+        diet,
+        allergyIds,
+        customAllergies,
+        stateLabel,
+      });
+    }
+  }, [
+    isSaved,
+    customerId,
+    step,
+    name,
+    gender,
+    age,
+    dob,
+    heightCm,
+    heightUnit,
+    weightKg,
+    activityLevelId,
+    health,
+    diet,
+    allergyIds,
+    customAllergies,
+    stateLabel,
+  ]);
+
   const progress = (s: OnboardingStep) => ({
     currentStep: progressIndex(s),
     totalSteps: TOTAL_PROGRESS_STEPS,
@@ -185,26 +208,9 @@ export default function OnboardingFlow({
     );
   };
 
-  /** Typed names that match a listed allergen select that allergen instead. */
   const handleCustomAllergiesSubmit = (names: string[]) => {
-    const list = onboarding.allergies ?? [];
-    const matchedIds: number[] = [];
-    const remaining: string[] = [];
-    for (const typed of names) {
-      const match = list.find(
-        (item) => item.name.toLowerCase() === typed.toLowerCase()
-      );
-      if (match) matchedIds.push(match.id);
-      else remaining.push(typed);
-    }
-    if (matchedIds.length > 0) {
-      setAllergyIds([...new Set([...selectedAllergyIds, ...matchedIds])]);
-      notify.info("Allergies already in the list were selected for you.", {
-        id: "custom-allergy-matched",
-      });
-    }
     setHasSaveError(false);
-    setCustomAllergies(remaining);
+    setCustomAllergies(names);
     setShowCustomAllergies(false);
   };
 
@@ -305,63 +311,50 @@ export default function OnboardingFlow({
   // --------------------------------------------------------------- render ---
 
   const renderInfoFallback = () => (
-    <Scroll>
-      <div className="relative flex min-h-[320px] flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-        <OnboardingExitButton
-          onClick={onExit}
-          isBusy={isExiting}
-          className="absolute top-3 right-3"
-        />
-        {onboarding.infoError && !onboarding.isLoadingInfo ? (
-          <>
-            <p role="alert" className="text-[14px] font-semibold text-[#B91C1C]">
-              {onboarding.infoError}
-            </p>
-            <button
-              type="button"
-              onClick={() => void onboarding.retryInfo()}
-              className="cursor-pointer rounded-[10px] border border-[#006B2E] px-4 py-2 text-[13.5px] font-bold text-[#006B2E] transition hover:bg-[#F2FBF5]"
-            >
-              Try again
-            </button>
-          </>
-        ) : (
-          <>
-            <Loader2 size={26} className="animate-spin text-[#006B2E]" aria-hidden="true" />
-            <p className="text-[13.5px] font-semibold text-[#374151]">
-              Loading your personalisation…
-            </p>
-          </>
-        )}
-      </div>
-    </Scroll>
+    <div className="flex flex-1 flex-col items-center justify-center gap-3 px-6 py-10 text-center">
+      {onboarding.infoError && !onboarding.isLoadingInfo ? (
+        <>
+          <p role="alert" className="text-[14px] font-semibold text-[#B91C1C]">
+            {onboarding.infoError}
+          </p>
+          <button
+            type="button"
+            onClick={() => void onboarding.retryInfo()}
+            className="cursor-pointer rounded-[10px] border border-fs-app-green px-4 py-2 text-[13.5px] font-bold text-fs-app-green transition hover:bg-fs-app-mint"
+          >
+            Try again
+          </button>
+        </>
+      ) : (
+        <>
+          <Loader2 size={26} className="animate-spin text-fs-app-green" aria-hidden="true" />
+          <p className="text-[13.5px] font-semibold text-[#374151]">
+            Loading your personalisation…
+          </p>
+        </>
+      )}
+    </div>
   );
 
   const renderStep = () => {
     if (step === "name") {
       return (
-        <Scroll>
-          <SignupNameStep
-            name={name}
-            onChangeName={setName}
-            onSubmit={() => void handleNameSubmit()}
-            isSubmitting={onboarding.isSavingName}
-            autoFocus={autoFocus}
-            {...exitProps}
-          />
-        </Scroll>
+        <SignupNameStep
+          name={name}
+          onChangeName={setName}
+          onSubmit={() => void handleNameSubmit()}
+          questionCount={TOTAL_PROGRESS_STEPS}
+          isSubmitting={onboarding.isSavingName}
+        />
       );
     }
 
     if (step === "complete") {
       return saveResult ? (
-        <Scroll>
-          <SignupCompleteStep
-            result={saveResult}
-            onStart={() => setShowReferral(true)}
-            onClose={onFinished}
-          />
-        </Scroll>
+        <SignupCompleteStep
+          result={saveResult}
+          onStart={() => setShowReferral(true)}
+        />
       ) : null;
     }
 
@@ -370,81 +363,66 @@ export default function OnboardingFlow({
     switch (step) {
       case "gender":
         return (
-          <Scroll>
-            <SignupGenderStep
-              info={info.gender}
-              gender={gender}
-              onChangeGender={setGender}
-              onBack={() => onStepChange("name")}
-              onNext={() => gender && onStepChange("age")}
-              {...exitProps}
-              {...progress("gender")}
-            />
-          </Scroll>
+          <SignupGenderStep
+            info={info.gender}
+            gender={gender}
+            onChangeGender={setGender}
+            onBack={() => onStepChange("name")}
+            onNext={() => gender && onStepChange("age")}
+            {...progress("gender")}
+          />
         );
       case "age":
         return (
-          <Scroll>
-            <SignupAgeStep
-              info={info.age}
-              age={clamp(age, info.age.min, info.age.max)}
-              dob={dob}
-              onChangeAge={setAge}
-              onChangeDob={setDob}
-              onBack={() => onStepChange("gender")}
-              onNext={() => onStepChange("height")}
-              {...exitProps}
-              {...progress("age")}
-            />
-          </Scroll>
+          <SignupAgeStep
+            info={info.age}
+            age={clamp(age, info.age.min, info.age.max)}
+            dob={dob}
+            onChangeAge={setAge}
+            onChangeDob={setDob}
+            onBack={() => onStepChange("gender")}
+            onNext={() => onStepChange("height")}
+            {...progress("age")}
+          />
         );
       case "height": {
         const limits = getHeightCmLimits(info.height);
         return (
-          <Scroll>
-            <SignupHeightStep
-              info={info.height}
-              heightCm={clamp(heightCm, limits.min, limits.max)}
-              unit={heightUnit}
-              onChangeHeightCm={setHeightCm}
-              onChangeUnit={setHeightUnit}
-              onBack={() => onStepChange("age")}
-              onNext={() => onStepChange("weight")}
-              {...exitProps}
-              {...progress("height")}
-            />
-          </Scroll>
+          <SignupHeightStep
+            info={info.height}
+            heightCm={clamp(heightCm, limits.min, limits.max)}
+            unit={heightUnit}
+            onChangeHeightCm={setHeightCm}
+            onChangeUnit={setHeightUnit}
+            onBack={() => onStepChange("age")}
+            onNext={() => onStepChange("weight")}
+            {...progress("height")}
+          />
         );
       }
       case "weight": {
         const limits = getWeightKgLimits(info.weight);
         return (
-          <Scroll>
-            <SignupWeightStep
-              info={info.weight}
-              weightKg={clamp(weightKg, limits.min, limits.max)}
-              onChangeWeightKg={setWeightKg}
-              onBack={() => onStepChange("height")}
-              onNext={() => onStepChange("activity")}
-              {...exitProps}
-              {...progress("weight")}
-            />
-          </Scroll>
+          <SignupWeightStep
+            info={info.weight}
+            weightKg={clamp(weightKg, limits.min, limits.max)}
+            onChangeWeightKg={setWeightKg}
+            onBack={() => onStepChange("height")}
+            onNext={() => onStepChange("activity")}
+            {...progress("weight")}
+          />
         );
       }
       case "activity":
         return (
-          <Scroll>
-            <SignupActivityStep
-              info={info.activity_levels}
-              activityLevelId={activityLevelId}
-              onChangeActivityLevel={setActivityLevelId}
-              onBack={() => onStepChange("weight")}
-              onNext={() => activityLevelId !== null && onStepChange("health-priority")}
-              {...exitProps}
-              {...progress("activity")}
-            />
-          </Scroll>
+          <SignupActivityStep
+            info={info.activity_levels}
+            activityLevelId={activityLevelId}
+            onChangeActivityLevel={setActivityLevelId}
+            onBack={() => onStepChange("weight")}
+            onNext={() => activityLevelId !== null && onStepChange("health-priority")}
+            {...progress("activity")}
+          />
         );
       case "health-priority": {
         const allHealthOptions: HealthOptionInfo[] = [
@@ -452,41 +430,35 @@ export default function OnboardingFlow({
           ...info.health_goals.options,
         ];
         return (
-          <Scroll>
-            <SignupHealthPriorityStep
-              conditions={info.health_conditions}
-              goals={info.health_goals}
-              description={
-                info.condition_goal_disclaimer || info.health_conditions.description
-              }
-              footnote={info.future_goal_disclaimer}
-              selection={health}
-              onToggle={(group, option) =>
-                setHealth((current) =>
-                  toggleHealthOption(current, group, option, allHealthOptions)
-                )
-              }
-              onBack={() => onStepChange("activity")}
-              onNext={() => onStepChange("diet")}
-              {...exitProps}
-              {...progress("health-priority")}
-            />
-          </Scroll>
+          <SignupHealthPriorityStep
+            conditions={info.health_conditions}
+            goals={info.health_goals}
+            description={
+              info.condition_goal_disclaimer || info.health_conditions.description
+            }
+            footnote={info.future_goal_disclaimer}
+            selection={health}
+            onToggle={(group, option) =>
+              setHealth((current) =>
+                toggleHealthOption(current, group, option, allHealthOptions)
+              )
+            }
+            onBack={() => onStepChange("activity")}
+            onNext={() => onStepChange("diet")}
+            {...progress("health-priority")}
+          />
         );
       }
       case "diet":
         return (
-          <Scroll>
-            <SignupDietStep
-              info={info.diet_preferences}
-              diet={diet}
-              onChangeDiet={setDiet}
-              onBack={() => onStepChange("health-priority")}
-              onNext={() => diet && onStepChange("allergies")}
-              {...exitProps}
-              {...progress("diet")}
-            />
-          </Scroll>
+          <SignupDietStep
+            info={info.diet_preferences}
+            diet={diet}
+            onChangeDiet={setDiet}
+            onBack={() => onStepChange("health-priority")}
+            onNext={() => diet && onStepChange("allergies")}
+            {...progress("diet")}
+          />
         );
       case "allergies":
         return (
@@ -508,37 +480,32 @@ export default function OnboardingFlow({
             onFinish={handleAllergiesFinish}
             isSubmitting={onboarding.isSavingProfile}
             hasSaveError={hasSaveError}
-            {...exitProps}
             {...progress("allergies")}
           />
         );
       case "state":
         return (
-          <Scroll>
-            <SignupStateStep
-              info={info.state}
-              state={stateLabel}
-              onChangeState={(label) => {
-                setHasSaveError(false);
-                setStateLabel(label);
-              }}
-              onBack={() => onStepChange("allergies")}
-              onContinue={handleStateContinue}
-              isSubmitting={onboarding.isSavingProfile}
-              hasSaveError={hasSaveError}
-              {...exitProps}
-              currentStep={TOTAL_PROGRESS_STEPS}
-              totalSteps={TOTAL_PROGRESS_STEPS}
-            />
-          </Scroll>
+          <SignupStateStep
+            info={info.state}
+            state={stateLabel}
+            onChangeState={(label) => {
+              setHasSaveError(false);
+              setStateLabel(label);
+            }}
+            onBack={() => onStepChange("allergies")}
+            onContinue={handleStateContinue}
+            isSubmitting={onboarding.isSavingProfile}
+            hasSaveError={hasSaveError}
+            currentStep={TOTAL_PROGRESS_STEPS}
+            totalSteps={TOTAL_PROGRESS_STEPS}
+          />
         );
       default:
         return null;
     }
   };
 
-  // Popups are portalled to <body>: the modal card is transformed (zoom
-  // animation), which would otherwise trap their `position: fixed`.
+  // Popups cover the whole page, so they are portalled to <body>.
   const canPortal = typeof document !== "undefined";
 
   return (
@@ -560,6 +527,7 @@ export default function OnboardingFlow({
         createPortal(
           <CustomAllergyPopup
             initialNames={customAllergies}
+            listedNames={(onboarding.allergies ?? []).map((item) => item.name)}
             onSubmit={handleCustomAllergiesSubmit}
             onDismiss={() => setShowCustomAllergies(false)}
           />,

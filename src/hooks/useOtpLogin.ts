@@ -8,7 +8,6 @@ import {
   type ConsentChecks,
 } from "@/lib/auth/consent";
 import {
-  formatMobileForDisplay,
   isValidMobile,
   otpDigitsToNumber,
 } from "@/lib/auth/validation";
@@ -73,9 +72,6 @@ export function useOtpLogin() {
     async (mobile: string): Promise<boolean> => {
       try {
         await sendOtpRequest(mobile);
-        notify.success(`OTP sent to ${formatMobileForDisplay(mobile)}.`, {
-          id: "otp-sent",
-        });
         return true;
       } catch (err) {
         showError(err, "otp-send-error");

@@ -1,9 +1,8 @@
 import type { NextRequest } from "next/server";
 import { apiSuccess } from "@/lib/api/response";
+import { getRequestAuthState } from "@/lib/auth/cookies";
 import {
-  getRequestAuthToken,
   getRequestSessionCustomer,
-  isRequestOnboardingPending,
 } from "@/lib/auth/server";
 import type { AuthSession } from "@/types/auth";
 
@@ -12,13 +11,12 @@ import type { AuthSession } from "@/types/auth";
  * exposing the token (it stays in the httpOnly cookie).
  */
 export function GET(request: NextRequest) {
-  const isAuthenticated = getRequestAuthToken(request) !== null;
+  const { status } = getRequestAuthState(request);
+  const isAuthenticated = status !== "guest";
   const session: AuthSession = {
     isAuthenticated,
     customer: isAuthenticated ? getRequestSessionCustomer(request) : null,
-    onboardingCompleted: isAuthenticated
-      ? !isRequestOnboardingPending(request)
-      : true,
+    onboardingCompleted: status !== "onboarding",
   };
   return apiSuccess(session, "Session fetched successfully.");
 }

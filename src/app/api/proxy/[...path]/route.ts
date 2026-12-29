@@ -5,8 +5,12 @@ import {
   isNgrokUrl,
   UPSTREAM_CONFIG_HINT,
 } from "@/lib/api/config";
-import { PROXY_BLOCKED_PATHS } from "@/lib/api/endpoints";
+import {
+  ONBOARDING_ALLOWED_PATHS,
+  PROXY_BLOCKED_PATHS,
+} from "@/lib/api/endpoints";
 import { apiFailure } from "@/lib/api/response";
+import { getRequestAuthState } from "@/lib/auth/cookies";
 import { getRequestAuthToken } from "@/lib/auth/server";
 
 // `authorization` and `cookie` are deliberately not forwarded: the proxy sets
@@ -101,8 +105,18 @@ async function handleProxyRequest(
 
   const targetPath = path.map((segment) => encodeURIComponent(segment)).join("/");
   // Token-returning endpoints go through /api/auth/* so the token stays in an httpOnly cookie.
-  if (PROXY_BLOCKED_PATHS.includes(targetPath.replace(/\/+$/, ""))) {
+  const endpoint = targetPath.replace(/\/+$/, "");
+  if (PROXY_BLOCKED_PATHS.includes(endpoint)) {
     return apiFailure("This endpoint is not available through the proxy.", 404);
+  }
+  // Onboarding is mandatory: until it is saved, only its own calls go through.
+  if (
+    getRequestAuthState(request).status === "onboarding" &&
+    !ONBOARDING_ALLOWED_PATHS.includes(endpoint)
+  ) {
+    return apiFailure("Please complete your health profile to continue.", 403, {
+      onboardingRequired: true,
+    });
   }
 
   const baseUrl = getUpstreamApiBaseUrl();

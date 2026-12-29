@@ -2,24 +2,13 @@ import "server-only";
 
 import type { NextRequest, NextResponse } from "next/server";
 import type { Customer, SessionCustomer } from "@/types/auth";
-
-/**
- * httpOnly cookie holding the backend API token. Only this server reads it
- * (`/api/proxy` sends it as `Authorization: Bearer`); browser JavaScript never sees it.
- */
-export const AUTH_COOKIE_NAME = "factscan_token";
-
-/** httpOnly cookie holding the small display-only `SessionCustomer`. */
-export const CUSTOMER_COOKIE_NAME = "factscan_customer";
-
-/**
- * httpOnly cookie set to `"1"` while the customer still has to finish
- * onboarding (from OTP verify until the personalisation save succeeds).
- * Missing = completed, so sessions created before this cookie existed are
- * not forced into onboarding. Display / routing only, never for access
- * decisions: the backend is the source of truth.
- */
-export const ONBOARDING_PENDING_COOKIE_NAME = "factscan_onboarding_pending";
+import {
+  AUTH_COOKIE_NAME,
+  CUSTOMER_COOKIE_NAME,
+  getRequestAuthState,
+  LEGACY_ONBOARDING_COOKIE_NAME,
+  PENDING_AUTH_COOKIE_NAME,
+} from "./cookies";
 
 /**
  * Cookie lifetime. The backend does not tell us the token's expiry; if it
@@ -36,9 +25,15 @@ const authCookieOptions = {
   maxAge: AUTH_SESSION_MAX_AGE_SECONDS,
 } as const;
 
-/** Returns the request's Bearer token, or `null` when the user is not logged in. */
+const expiredCookieOptions = { ...authCookieOptions, maxAge: 0 } as const;
+
+/**
+ * The request's Bearer token, or `null` for a guest. Also returned while
+ * onboarding is pending: check `getRequestAuthState` before using it for
+ * anything other than onboarding, the session or logout.
+ */
 export function getRequestAuthToken(request: NextRequest): string | null {
-  return request.cookies.get(AUTH_COOKIE_NAME)?.value?.trim() || null;
+  return getRequestAuthState(request).token;
 }
 
 export function toSessionCustomer(customer: Customer): SessionCustomer {
@@ -77,24 +72,21 @@ export function getRequestSessionCustomer(
   }
 }
 
-/** `true` while the logged-in customer still has to finish onboarding. */
-export function isRequestOnboardingPending(request: NextRequest): boolean {
-  return request.cookies.get(ONBOARDING_PENDING_COOKIE_NAME)?.value === "1";
-}
-
-/** Marks onboarding as pending (sets the cookie) or completed (removes it). */
-export function setOnboardingPendingCookie(
+/**
+ * Stores the token as a full login, or as a pending one that only gives
+ * access to onboarding. Always removes the other kind.
+ */
+export function setAuthTokenCookie(
   response: NextResponse,
-  pending: boolean
+  token: string,
+  onboardingCompleted: boolean
 ): void {
-  if (pending) {
-    response.cookies.set(ONBOARDING_PENDING_COOKIE_NAME, "1", authCookieOptions);
-  } else {
-    response.cookies.set(ONBOARDING_PENDING_COOKIE_NAME, "", {
-      ...authCookieOptions,
-      maxAge: 0,
-    });
-  }
+  const [active, stale] = onboardingCompleted
+    ? [AUTH_COOKIE_NAME, PENDING_AUTH_COOKIE_NAME]
+    : [PENDING_AUTH_COOKIE_NAME, AUTH_COOKIE_NAME];
+  response.cookies.set(active, token, authCookieOptions);
+  response.cookies.set(stale, "", expiredCookieOptions);
+  response.cookies.set(LEGACY_ONBOARDING_COOKIE_NAME, "", expiredCookieOptions);
 }
 
 /** Writes the display-only customer cookie (e.g. after the name changed). */
@@ -116,17 +108,17 @@ export function setAuthCookies(
   customer: SessionCustomer,
   onboardingCompleted: boolean
 ): void {
-  response.cookies.set(AUTH_COOKIE_NAME, token, authCookieOptions);
+  setAuthTokenCookie(response, token, onboardingCompleted);
   setSessionCustomerCookie(response, customer);
-  setOnboardingPendingCookie(response, !onboardingCompleted);
 }
 
 export function clearAuthCookies(response: NextResponse): void {
   for (const name of [
     AUTH_COOKIE_NAME,
+    PENDING_AUTH_COOKIE_NAME,
     CUSTOMER_COOKIE_NAME,
-    ONBOARDING_PENDING_COOKIE_NAME,
+    LEGACY_ONBOARDING_COOKIE_NAME,
   ]) {
-    response.cookies.set(name, "", { ...authCookieOptions, maxAge: 0 });
+    response.cookies.set(name, "", expiredCookieOptions);
   }
 }

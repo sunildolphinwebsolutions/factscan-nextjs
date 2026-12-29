@@ -157,8 +157,8 @@ export interface AuthSession {
   isAuthenticated: boolean;
   customer: SessionCustomer | null;
   /**
-   * `false` while a logged-in customer still has to finish onboarding (the
-   * site then reopens it on every page). Always `true` when logged out.
+   * `false` while a logged-in customer still has to finish onboarding (every
+   * page then redirects to `/onboarding`). Always `true` when logged out.
    */
   onboardingCompleted: boolean;
 }

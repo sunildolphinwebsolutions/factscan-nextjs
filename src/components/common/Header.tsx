@@ -2,18 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import FactsScanLogo from "./FactsScanLogo";
 import HeaderSearch from "./HeaderSearch";
-import LoginModal from "../LoginModal";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { buildLoginPath, buildOnboardingPath } from "@/lib/auth/returnPath";
 import { useLogout } from "@/hooks/useLogout";
 import { formatMobileForDisplay } from "@/lib/auth/validation";
-import { ROUTES } from "@/lib/routes";
-import {
-  useAuthModalStore,
-  type AuthModalMode,
-} from "@/store/useAuthModalStore";
 
 /** localStorage key of the old mock auth store, which kept the profile there. */
 const LEGACY_AUTH_STORAGE_KEY = "factscan-auth-store";
@@ -187,6 +182,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 
 export default function Header() {
   const pathname = usePathname();
+  const router = useRouter();
   const config = DEFAULT_HEADER_CONFIG;
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -200,11 +196,6 @@ export default function Header() {
 
   const { isAuthenticated, customer, onboardingCompleted } = useAuthSession();
   const { logout, isLoggingOut } = useLogout();
-  const authModalOpen = useAuthModalStore((s) => s.isOpen);
-  const authMode = useAuthModalStore((s) => s.mode);
-  const onAuthenticated = useAuthModalStore((s) => s.onAuthenticated);
-  const openAuthModalStore = useAuthModalStore((s) => s.open);
-  const closeAuthModal = useAuthModalStore((s) => s.close);
 
   useEffect(() => {
     const rafId = window.requestAnimationFrame(() => setMounted(true));
@@ -293,11 +284,15 @@ export default function Header() {
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
   };
 
-  const openAuthModal = (mode: AuthModalMode) => {
+  const loginHref = buildLoginPath(pathname);
+  /** Also returns to the current filters, which the link itself cannot know. */
+  const handleLoginNavigate = (e: { preventDefault: () => void }) => {
     setMobileMenuOpen(false);
     setSearchOpen(false);
-    setProfileMenuOpen(false);
-    openAuthModalStore(mode);
+    const { search } = window.location;
+    if (!search) return;
+    e.preventDefault();
+    router.push(buildLoginPath(`${pathname}${search}`));
   };
 
   const handleLogout = () => {
@@ -309,12 +304,25 @@ export default function Header() {
 
   const isLoggedIn = mounted && isAuthenticated;
 
-  // Onboarding is mandatory: while a logged-in customer has not finished it,
-  // keep the modal open on the onboarding steps, on every page and reload.
+  // Onboarding is mandatory. `src/proxy.ts` enforces it on every page request;
+  // this covers a page shown without a request: by the browser's Back button, or
+  // still open in another tab. A full page load, so pages
+  // cached as a guest are dropped.
   const mustOnboard = isLoggedIn && !onboardingCompleted;
   useEffect(() => {
-    if (mustOnboard && !authModalOpen) openAuthModalStore("login");
-  }, [mustOnboard, authModalOpen, openAuthModalStore]);
+    if (!mustOnboard) return;
+    const goToOnboarding = () => {
+      const { pathname: path, search } = window.location;
+      window.location.replace(buildOnboardingPath(`${path}${search}`));
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) goToOnboarding();
+    };
+    goToOnboarding();
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [mustOnboard]);
+
   const mobileLabel = customer ? formatMobileForDisplay(customer.mobile) : "";
   const displayName = customer?.name || mobileLabel || "My account";
 
@@ -516,22 +524,22 @@ export default function Header() {
             ) : (
               <>
                 {/* Log in Button (sm+) */}
-                <button
-                  type="button"
-                  onClick={() => openAuthModal("login")}
+                <Link
+                  href={loginHref}
+                  onNavigate={handleLoginNavigate}
                   className="hidden h-9 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13.5px] font-semibold whitespace-nowrap text-[#1F2937] transition-colors hover:bg-[#F2F8F4] hover:text-[#007A37] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none sm:inline-flex"
                 >
                   Log in
-                </button>
+                </Link>
 
                 {/* Sign up Button (sm+) */}
-                <button
-                  type="button"
-                  onClick={() => openAuthModal("signup")}
+                <Link
+                  href={loginHref}
+                  onNavigate={handleLoginNavigate}
                   className="hidden h-9 cursor-pointer items-center justify-center rounded-full bg-[#007A37] px-4 text-[13.5px] font-semibold whitespace-nowrap text-white shadow-[0_2px_10px_rgba(0,122,55,0.22)] transition-all hover:bg-[#00662E] focus-visible:ring-2 focus-visible:ring-[#007A37]/50 focus-visible:ring-offset-2 focus-visible:outline-none active:scale-[0.98] sm:inline-flex lg:px-5"
                 >
                   Sign up
-                </button>
+                </Link>
               </>
             )}
 
@@ -650,34 +658,27 @@ export default function Header() {
 
             {!isLoggedIn && (
               <div className="mt-3 flex items-center gap-2.5 border-t border-[#ECF2EE] pt-3 sm:hidden">
-                <button
-                  type="button"
+                <Link
+                  href={loginHref}
                   tabIndex={mobileMenuOpen ? 0 : -1}
-                  onClick={() => openAuthModal("login")}
+                  onNavigate={handleLoginNavigate}
                   className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full border border-[#DCE8E0] bg-white text-[13.5px] font-semibold text-[#0A5C2B] transition hover:border-[#007A37] hover:bg-[#F5FAF7]"
                 >
                   Log in
-                </button>
-                <button
-                  type="button"
+                </Link>
+                <Link
+                  href={loginHref}
                   tabIndex={mobileMenuOpen ? 0 : -1}
-                  onClick={() => openAuthModal("signup")}
+                  onNavigate={handleLoginNavigate}
                   className="flex h-10 flex-1 cursor-pointer items-center justify-center rounded-full bg-[#007A37] text-[13.5px] font-semibold text-white shadow-[0_2px_10px_rgba(0,122,55,0.22)] transition hover:bg-[#00662E]"
                 >
                   Sign up
-                </button>
+                </Link>
               </div>
             )}
           </nav>
         </div>
       </header>
-      <LoginModal
-        isOpen={authModalOpen}
-        onClose={closeAuthModal}
-        mode={authMode}
-        onAuthenticated={onAuthenticated ?? undefined}
-        forceOnboarding={mustOnboard}
-      />
     </>
   );
 }

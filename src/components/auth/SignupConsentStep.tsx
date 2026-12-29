@@ -12,7 +12,6 @@ import {
   Loader2,
   Shield,
   User,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import type { ConsentChecks } from "@/lib/auth/consent";
@@ -45,7 +44,6 @@ interface SignupConsentStepProps {
   canContinue: boolean;
   isSubmitting: boolean;
   onCancel: () => void;
-  onClose: () => void;
   onContinue: () => void;
 }
 
@@ -58,7 +56,6 @@ export default function SignupConsentStep({
   canContinue,
   isSubmitting,
   onCancel,
-  onClose,
   onContinue,
 }: SignupConsentStepProps) {
   const isContinueEnabled = canContinue && !isSubmitting;
@@ -73,25 +70,16 @@ export default function SignupConsentStep({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="flex min-h-0 flex-1 flex-col overscroll-contain [@media(max-height:600px)]:overflow-y-auto"
+      className="flex min-h-0 flex-col overscroll-contain [@media(max-height:600px)]:overflow-y-auto"
     >
       {/* Header */}
-      <div className="relative shrink-0 px-4 pt-5 pb-3 text-center min-[400px]:px-6 sm:px-7 sm:pt-7 sm:pb-4 [@media(max-height:560px)]:pt-4 [@media(max-height:560px)]:pb-2">
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close consent dialog"
-          className="absolute top-3 right-3 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full text-[#4B5563] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none sm:top-4 sm:right-4"
-        >
-          <X size={17} strokeWidth={2.2} aria-hidden="true" />
-        </button>
-
+      <div className="shrink-0 px-4 pt-2 pb-3 text-center min-[400px]:px-6 sm:px-7 sm:pt-4 sm:pb-4 [@media(max-height:560px)]:pt-4 [@media(max-height:560px)]:pb-2">
         {settings.mainIcon && (
           <span className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-[#ECFDF5] text-[#006B2E] sm:mb-2.5 sm:h-11 sm:w-11 [@media(max-height:560px)]:hidden">
             <ConsentIcon name={settings.mainIcon} size={20} />
           </span>
         )}
-        <h2 className="pr-8 pl-8 text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[24px] sm:text-[26px]">
+        <h2 className="text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[24px] sm:text-[26px]">
           {settings.mainTitle}
         </h2>
         {settings.mainSubtitle && (
