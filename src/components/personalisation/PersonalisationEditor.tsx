@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft } from "lucide-react";
 import CustomAllergyPopup from "@/components/auth/CustomAllergyPopup";
 import { StepEditContext } from "@/components/auth/OnboardingStepShell";
 import SignupActivityStep from "@/components/auth/SignupActivityStep";
@@ -38,6 +37,7 @@ import type {
   PersonalisationSummary,
   PersonalisationSummaryItem,
 } from "@/types/onboarding";
+import EditorLayout from "./EditorLayout";
 
 const DEFAULT_AGE = 25;
 const DEFAULT_HEIGHT_CM = 170;
@@ -318,33 +318,15 @@ export default function PersonalisationEditor({
   };
 
   return (
-    // The steps need a bounded height: they scroll inside it, above "Save".
-    <div className="mx-auto flex h-[calc(100dvh-90px)] max-h-[820px] min-h-[480px] w-full max-w-[600px] flex-col pt-4 pb-2 sm:pt-6 sm:pb-8">
-      <div className="grid shrink-0 grid-cols-[44px_1fr_44px] items-center gap-2 px-5">
-        <button
-          type="button"
-          onClick={onClose}
-          disabled={isSaving}
-          aria-label="Back to all details"
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[12px] border-[1.5px] border-fs-app-green bg-white text-[#007A37] transition hover:bg-fs-app-mint focus-visible:ring-3 focus-visible:ring-fs-app-green/35 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <ChevronLeft size={22} aria-hidden="true" />
-        </button>
-        <h1
-          ref={headingRef}
-          tabIndex={-1}
-          className="text-center text-[20px] leading-tight font-extrabold tracking-tight text-balance outline-none sm:text-[24px]"
-        >
-          {field.title}
-        </h1>
-      </div>
-
-      {field.key === "health-priority" && summary.condition_goal_disclaimer && (
-        <p className="mt-3 shrink-0 px-5 text-center text-[13px] leading-snug font-medium text-pretty text-[#5F6E65] sm:text-[14px]">
-          {summary.condition_goal_disclaimer}
-        </p>
-      )}
-
+    <EditorLayout
+      field={field}
+      disclaimer={
+        field.key === "health-priority" && summary.condition_goal_disclaimer
+      }
+      headingRef={headingRef}
+      isBackDisabled={isSaving}
+      onClose={onClose}
+    >
       <StepEditContext.Provider value={{ isSaving }}>
         {renderStep()}
       </StepEditContext.Provider>
@@ -362,6 +344,6 @@ export default function PersonalisationEditor({
           />,
           document.body
         )}
-    </div>
+    </EditorLayout>
   );
 }

@@ -48,6 +48,7 @@ export function usePersonalisation({ enabled }: { enabled: boolean }) {
     for (const queryKey of [
       queryKeys.onboarding.summary(),
       queryKeys.onboarding.allergies(),
+      queryKeys.customer.all,
       queryKeys.exploreStore.all,
     ]) {
       void queryClient.invalidateQueries({ queryKey });

@@ -16,6 +16,10 @@ export const API_ENDPOINTS = {
     /** Called only by this site's `/api/auth/logout` route (it also clears the cookies). */
     logout: `${WEB_API}/auth/logout`,
   },
+  customer: {
+    /** The logged-in customer (name, photo, health profile basics). */
+    profile: `${WEB_API}/customer/profile`,
+  },
   onboarding: {
     info: `${WEB_API}/customer/personalisation/onboardinginfo`,
     /** Called only by this site's `/api/onboarding/save` route (it also completes the login). */

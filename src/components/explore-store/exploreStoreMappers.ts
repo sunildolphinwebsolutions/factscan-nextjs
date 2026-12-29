@@ -1,4 +1,4 @@
-import { API_ENDPOINTS, API_PROXY_PREFIX, isNgrokUrl } from "@/lib/api";
+import { API_ENDPOINTS, toProxiedImageUrl } from "@/lib/api";
 import { ROUTES } from "@/lib/routes";
 import type {
   ExploreStoreFilterParams,
@@ -153,15 +153,9 @@ export function mapFiltersToApiParams(
   };
 }
 
-/**
- * Send ngrok-hosted asset URLs through the same-origin proxy, which attaches
- * `ngrok-skip-browser-warning: true` and avoids the browser interstitial.
- */
+/** Image URL the browser can load (see `toProxiedImageUrl`); `""` when missing. */
 export function normalizeStoreImageUrl(url?: string | null): string {
-  if (!url) return "";
-  if (!isNgrokUrl(url)) return url;
-  const { pathname, search } = new URL(url);
-  return `${API_PROXY_PREFIX}${pathname}${search}`;
+  return url ? toProxiedImageUrl(url) : "";
 }
 
 /** Usable image URLs only: drops empty values and the backend's "no image" file. */

@@ -3,9 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ChevronRight, LogOut, SlidersHorizontal } from "lucide-react";
 import FactsScanLogo from "./FactsScanLogo";
 import HeaderSearch from "./HeaderSearch";
+import RemoteIcon from "@/components/auth/RemoteIcon";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { useCustomerProfile } from "@/hooks/useCustomerProfile";
 import { buildLoginPath, buildOnboardingPath } from "@/lib/auth/returnPath";
 import { useLogout } from "@/hooks/useLogout";
 import { ROUTES } from "@/lib/routes";
@@ -195,7 +198,8 @@ export default function Header() {
   const inlineSearchRef = useRef<HTMLInputElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
 
-  const { isAuthenticated, customer, onboardingCompleted } = useAuthSession();
+  const { isAuthenticated, onboardingCompleted } = useAuthSession();
+  const { name: customerName, mobile, photoUrl } = useCustomerProfile();
   const { logout, isLoggingOut } = useLogout();
 
   useEffect(() => {
@@ -324,8 +328,15 @@ export default function Header() {
     return () => window.removeEventListener("pageshow", onPageShow);
   }, [mustOnboard]);
 
-  const mobileLabel = customer ? formatMobileForDisplay(customer.mobile) : "";
-  const displayName = customer?.name || mobileLabel || "My account";
+  const mobileLabel = mobile ? formatMobileForDisplay(mobile) : "";
+  const displayName = customerName || mobileLabel || "My account";
+  const avatarContent = (
+    <RemoteIcon
+      src={photoUrl}
+      className="h-full w-full object-cover"
+      fallback={customerName?.charAt(0).toUpperCase() ?? "F"}
+    />
+  );
 
   return (
     <>
@@ -456,7 +467,9 @@ export default function Header() {
 
             {/* Authenticated Profile Dropdown OR Log in / Sign up Buttons */}
             {isLoggedIn ? (
-              <div ref={profileRef} className="relative">
+              // Below sm the menu is positioned against the header row, so it
+              // spans the screen instead of running off its left edge.
+              <div ref={profileRef} className="sm:relative">
                 <button
                   type="button"
                   onClick={() => {
@@ -466,63 +479,72 @@ export default function Header() {
                   }}
                   aria-label="Account menu"
                   aria-expanded={profileMenuOpen}
-                  className="flex h-9 cursor-pointer items-center gap-2 rounded-full border border-[#DCE8E0] bg-[#F5FAF7] pr-1 pl-1 text-[13px] font-semibold text-[#14261B] transition-colors hover:border-[#007A37]/40 hover:bg-[#EDF8F1] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none sm:pr-3"
+                  className={`flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[#007A37] text-[17px] leading-none font-bold text-white ring-offset-2 ring-offset-white transition-shadow focus-visible:ring-2 focus-visible:ring-[#007A37] focus-visible:outline-none ${profileMenuOpen
+                    ? "ring-2 ring-[#007A37]"
+                    : "hover:ring-2 hover:ring-[#BFE3CC]"
+                    }`}
                 >
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#007A37] text-[12px] font-bold text-white">
-                    {customer?.name ? customer.name.charAt(0).toUpperCase() : "F"}
-                  </span>
-                  <span className="hidden max-w-[116px] truncate sm:inline">
-                    {displayName}
-                  </span>
-                  <svg
-                    width="12"
-                    height="12"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                    className={`hidden text-[#6B7D72] transition-transform sm:block ${profileMenuOpen ? "rotate-180" : ""
-                      }`}
-                  >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
+                  {avatarContent}
                 </button>
 
                 {profileMenuOpen && (
-                  <div className="absolute top-full right-0 z-30 mt-2 w-[228px] overflow-hidden rounded-2xl border border-[#DCE8E0] bg-white p-1.5 shadow-[0_14px_36px_rgba(10,92,43,0.14)]">
-                    <div className="border-b border-[#F0F5F2] px-3 py-2.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
-                        <span className="text-[11px] font-semibold text-[#007A37]">
-                          Signed in
-                        </span>
-                      </div>
-                      <p className="mt-0.5 text-[13.5px] font-bold text-[#14261B]">
-                        {displayName}
-                      </p>
-                      {customer?.name && mobileLabel && (
-                        <p className="text-[12px] text-[#6B7D72]">
-                          {mobileLabel}
+                  <div className="absolute top-full right-3 left-3 z-30 rounded-2xl border border-[#DCE8E0] bg-white shadow-[0_16px_40px_rgba(10,60,32,0.14),0_2px_6px_rgba(10,60,32,0.06)] sm:right-0 sm:left-auto sm:mt-2.5 sm:w-[280px]">
+                    <div className="flex items-center gap-3 border-b border-[#E9F0EB] p-4">
+                      <span
+                        aria-hidden="true"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#007A37] text-[20px] leading-none font-bold text-white"
+                      >
+                        {avatarContent}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="truncate text-[15px] leading-[21px] font-bold text-[#14261B]">
+                          {displayName}
                         </p>
-                      )}
+                        {customerName && mobileLabel && (
+                          <p className="text-[13px] leading-[18px] font-medium text-[#55695D]">
+                            {mobileLabel}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                    <div className="pt-1">
+                    <div className="flex flex-col gap-0.5 p-2">
                       <Link
                         href={ROUTES.personalisation}
                         onClick={() => setProfileMenuOpen(false)}
-                        className="flex w-full items-center rounded-xl px-3 py-2 text-[13.5px] font-semibold text-[#14261B] transition hover:bg-[#EDF8F1] hover:text-[#007A37]"
+                        className="flex items-center gap-3 rounded-[10px] py-2.5 pr-2 pl-2.5 transition-colors hover:bg-[#F2F9F5] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none"
                       >
-                        Edit Personalisation Details
+                        <SlidersHorizontal
+                          size={20}
+                          strokeWidth={1.9}
+                          aria-hidden="true"
+                          className="shrink-0 text-[#007A37]"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[14px] leading-5 font-semibold text-[#14261B]">
+                            Edit personalisation
+                          </span>
+                          <span className="block text-[12.5px] leading-[17px] font-medium text-[#55695D]">
+                            Diet, allergies and health goals
+                          </span>
+                        </span>
+                        <ChevronRight
+                          size={16}
+                          aria-hidden="true"
+                          className="shrink-0 text-[#7F9487]"
+                        />
                       </Link>
                       <button
                         type="button"
                         onClick={handleLogout}
                         disabled={isLoggingOut}
-                        className="flex w-full cursor-pointer items-center rounded-xl px-3 py-2 text-[13.5px] font-semibold text-[#DC2626] transition hover:bg-[#FEF2F2] disabled:cursor-wait disabled:opacity-60"
+                        className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-[10px] px-2.5 text-[14px] font-semibold text-[#374A3E] transition-colors hover:bg-[#FEF2F2] hover:text-[#B91C1C] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60"
                       >
+                        <LogOut
+                          size={20}
+                          strokeWidth={1.9}
+                          aria-hidden="true"
+                          className="shrink-0"
+                        />
                         {isLoggingOut ? "Logging out…" : "Log out"}
                       </button>
                     </div>

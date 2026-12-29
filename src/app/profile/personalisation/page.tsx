@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import PersonalisationPageClient, {
-  PersonalisationLoading,
+  PersonalisationListSkeleton,
 } from "@/components/personalisation/PersonalisationPageClient";
 
 export const metadata: Metadata = {
@@ -14,7 +14,7 @@ export default function PersonalisationPage() {
   return (
     <main className="w-full flex-1 bg-white text-[#14261B]">
       {/* The open field is in the URL (`?edit=…`). */}
-      <Suspense fallback={<PersonalisationLoading />}>
+      <Suspense fallback={<PersonalisationListSkeleton />}>
         <PersonalisationPageClient />
       </Suspense>
     </main>

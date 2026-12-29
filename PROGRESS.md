@@ -20,9 +20,12 @@ Open temporary shortcuts that must be fixed before production are listed in
   screen from the save response. Custom allergies included.
 - **Edit personalisation: done, not tested on the real backend.**
   `/profile/personalisation`, opened from the account menu; each detail is
-  saved on its own with `action: "update"`.
+  saved on its own with `action: "update"`. Loads with skeletons.
 - **Header name after onboarding: done.** The name step saves through
   `/api/auth/profile`, which also rewrites the customer cookie.
+- **Customer profile API: done, not tested on the real backend.**
+  `useCustomerProfile` (GET customer/profile) gives the account menu its name
+  and the header its photo; without a photo the initial is shown.
 - **Explore Store API: partly done.** Store page, product filter and product
   detail use the API; some sections still use mock data (see `AGENTS.md`).
 - **Login page: done.** Full-page `/login` in the same layout as onboarding,
@@ -37,6 +40,72 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-29
+
+### Changed: skeletons on "Edit Personalisation Details"
+- The spinner is replaced by placeholders shaped like the real content: the
+  list keeps its real labels, and each edit screen has its own skeleton
+  (`EditorSkeleton`) with a working title and back button. Update it when the
+  layout of a `Signup…Step` changes.
+- The allergens value and screen also show a skeleton while the allergy list
+  loads (before: "…" and a spinner). Onboarding itself is unchanged.
+- The back button and title moved to `EditorLayout`, shared by the editor and
+  its skeleton.
+- Limit: opening an edit link directly (`?edit=…`) can briefly show the list
+  skeleton first, because the page is prerendered without the URL parameter.
+- Verified: `tsc`, eslint, and all 9 screens in headless Chrome at 1280 and
+  390px with mocked API answers. Not tested against the real backend.
+
+### Fixed: pages no longer crash without WebGL
+- Before, a browser without WebGL got a blank home page and "Something went
+  wrong" on `/store`. New `SafeCanvas` (`src/components/common`) wraps the home
+  story, the features phone and the store's phone scanner: if the 3D scene
+  fails, only that spot shows a still. Use it instead of `<Canvas>`.
+- Stills in `public/images/3d-fallback/`, captured from the real scenes: the
+  store aisle and one phone per feature step. The scanner shows a still laser
+  line. **Capture them again if the 3D scenes change.**
+- Limit: without WebGL the home story keeps the same aisle picture while its
+  text cards change.
+- Verified: `tsc`, production build and, in headless Chrome on the dev server
+  and the production build, `/` and `/store` with and without WebGL. eslint
+  still reports 7 errors in the edited files, the same as before. Not tested on
+  a real device without WebGL.
+
+### Changed: larger initial in the header avatar
+- 15 → 17px in the button, 18 → 20px in the menu. Not checked in a browser.
+
+### Changed: header avatar and account menu design
+- Account button: a 36px round avatar without the pill or arrow; a green ring
+  on hover and while the menu is open.
+- Menu: avatar, name and mobile number on top ("Signed in" removed), "Edit
+  personalisation" with an icon and a short description, and a quieter "Log
+  out" that turns red on hover. Below `sm` it spans the screen width.
+- Verified: `tsc`, eslint and, in headless Chrome on the dev server with faked
+  login and profile responses: 1280, 768, 390 and 320px, photo, long name, no
+  name, "Logging out…" and closing on an outside click. Not tested with a real
+  login or on a real phone.
+
+### Changed: no name beside the header avatar
+- The account button shows only the photo or initial and the arrow; the name
+  and mobile number are still in the menu it opens.
+- Verified: `tsc` and eslint. Not checked in a browser.
+
+### Added: customer profile from the API, photo in the header
+- New `useCustomerProfile` hook (TanStack Query), `customer.service.ts` and
+  `types/customer.ts` for `GET customer/profile`. Called only when logged in
+  and onboarded; one shared request, cached per customer, stale after 5
+  minutes, refetched on returning to the tab and after a personalisation edit,
+  cleared on logout. A 401 logs the user out.
+- Header: photo in the account button; the initial when there is no photo, the
+  backend sends `no_profile.png`, or the photo fails to load. The customer
+  cookie is shown until the profile loads or if it fails (see `AGENTS.md`).
+- Changed: the ngrok image workaround moved to `toProxiedImageUrl` in
+  `src/lib/api`, shared by the store images and the profile photo.
+- Removed: the sample response `customer_get_profile.json`.
+- Verified: `tsc`, eslint on the changed folders, production build and, in
+  headless Chrome with a mock backend: guest, pending onboarding, photo,
+  `no_profile.png`, no name, broken photo, 500, 401, logout, and page
+  navigation without a second request. Not tested: the real backend, the
+  refetch on tab focus and after a personalisation edit.
 
 ### Added: typed-in allergies on "Update Allergens"
 - The onboarding "Other" card and popup are reused. Saved typed-in names (in the

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronRight, Info, Loader2 } from "lucide-react";
+import { ChevronRight, Info } from "lucide-react";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { usePersonalisation } from "@/hooks/usePersonalisation";
@@ -13,9 +13,14 @@ import {
 } from "@/lib/onboarding/editFields";
 import { ROUTES } from "@/lib/routes";
 import type { AllergyItem, PersonalisationSummary } from "@/types/onboarding";
+import EditorSkeleton from "./EditorSkeleton";
 import PersonalisationEditor from "./PersonalisationEditor";
+import { Bone, SkeletonStatus } from "./Skeleton";
 
 const EDIT_PARAM = "edit";
+
+/** Uneven, like real values. */
+const VALUE_BONE_WIDTHS = ["w-14", "w-16", "w-20", "w-24"];
 
 /** A new history entry, so the browser's Back button returns to the list. */
 function openField(key: EditFieldKey) {
@@ -56,7 +61,13 @@ export default function PersonalisationPageClient() {
       />
     );
   }
-  if (!enabled) return <PersonalisationLoading />;
+
+  const loading = field ? (
+    <EditorSkeleton field={field} summary={summary} onClose={closeField} />
+  ) : (
+    <PersonalisationListSkeleton />
+  );
+  if (!enabled) return loading;
 
   if (!summary) {
     return personalisation.summaryError && !personalisation.isLoadingSummary ? (
@@ -65,12 +76,18 @@ export default function PersonalisationPageClient() {
         onRetry={() => void personalisation.retrySummary()}
       />
     ) : (
-      <PersonalisationLoading />
+      loading
     );
   }
 
   if (!field) {
-    return <DetailsList summary={summary} allergies={onboarding.allergies} />;
+    return (
+      <DetailsList
+        summary={summary}
+        allergies={onboarding.allergies}
+        isLoadingAllergies={onboarding.isLoadingAllergies}
+      />
+    );
   }
 
   if (!onboarding.info) {
@@ -80,8 +97,16 @@ export default function PersonalisationPageClient() {
         onRetry={() => void onboarding.retryInfo()}
       />
     ) : (
-      <PersonalisationLoading />
+      loading
     );
+  }
+
+  if (
+    field.key === "allergens" &&
+    !onboarding.allergies &&
+    onboarding.isLoadingAllergies
+  ) {
+    return loading;
   }
 
   return (
@@ -105,9 +130,12 @@ export default function PersonalisationPageClient() {
 function DetailsList({
   summary,
   allergies,
+  isLoadingAllergies,
 }: {
-  summary: PersonalisationSummary;
+  /** `null` while loading: placeholders are shown for the saved values. */
+  summary: PersonalisationSummary | null;
   allergies: AllergyItem[] | null;
+  isLoadingAllergies: boolean;
 }) {
   return (
     <div className="mx-auto w-full max-w-[880px] px-5 pt-7 pb-16 sm:pt-9">
@@ -115,7 +143,24 @@ function DetailsList({
         Edit Personalisation Details
       </h1>
 
-      {summary.general_disclaimer && (
+      {!summary && (
+        <>
+          <SkeletonStatus />
+          <div
+            aria-hidden="true"
+            className="mt-5 flex gap-3 rounded-2xl bg-fs-app-mint px-[18px] py-4"
+          >
+            <Bone className="h-[22px] w-[22px] shrink-0 rounded-full" />
+            <div className="min-w-0 flex-1">
+              <Bone className="my-[3px] h-4 w-24 rounded-md" />
+              <Bone className="mt-2 h-3.5 w-full rounded-md sm:mb-1" />
+              <Bone className="mt-[7px] mb-1 h-3.5 w-2/3 rounded-md sm:hidden" />
+            </div>
+          </div>
+        </>
+      )}
+
+      {summary?.general_disclaimer && (
         <div className="mt-5 flex gap-3 rounded-2xl bg-fs-app-mint px-[18px] py-4">
           <Info
             size={22}
@@ -135,19 +180,31 @@ function DetailsList({
       )}
 
       <ul className="mt-6 grid gap-3.5 md:grid-cols-2">
-        {EDIT_FIELDS.map(({ key, label }) => (
+        {EDIT_FIELDS.map(({ key, label }, index) => (
           <li key={key} className="min-w-0">
             <button
               type="button"
+              disabled={!summary}
               onClick={() => openField(key)}
-              className="flex min-h-[68px] w-full cursor-pointer items-center justify-between gap-4 rounded-[14px] border-[1.5px] border-[#E3E9E5] bg-white px-5 text-left transition hover:border-fs-app-green hover:bg-fs-app-mint focus-visible:ring-3 focus-visible:ring-fs-app-green/30 focus-visible:outline-none sm:min-h-[76px]"
+              className="flex min-h-[68px] w-full items-center justify-between gap-4 rounded-[14px] border-[1.5px] border-[#E3E9E5] bg-white px-5 text-left transition enabled:cursor-pointer enabled:hover:border-fs-app-green enabled:hover:bg-fs-app-mint focus-visible:ring-3 focus-visible:ring-fs-app-green/30 focus-visible:outline-none sm:min-h-[76px]"
             >
               <span className="shrink-0 text-[15px] font-bold">{label}</span>
               <span className="flex min-w-0 items-center gap-3">
-                <span className="truncate text-[14.5px] font-medium text-[#5F6E65]">
-                  {getFieldValue(key, summary, allergies)}
-                </span>
-                <ChevronRight size={18} aria-hidden="true" className="shrink-0" />
+                {!summary ||
+                (key === "allergens" && !allergies && isLoadingAllergies) ? (
+                  <Bone
+                    className={`h-3.5 rounded-md ${VALUE_BONE_WIDTHS[index % VALUE_BONE_WIDTHS.length]}`}
+                  />
+                ) : (
+                  <span className="truncate text-[14.5px] font-medium text-[#5F6E65]">
+                    {getFieldValue(key, summary, allergies)}
+                  </span>
+                )}
+                <ChevronRight
+                  size={18}
+                  aria-hidden="true"
+                  className={`shrink-0 ${summary ? "" : "text-[#C3CEC7]"}`}
+                />
               </span>
             </button>
           </li>
@@ -157,16 +214,9 @@ function DetailsList({
   );
 }
 
-export function PersonalisationLoading() {
-  return (
-    <div className="flex min-h-[60vh] items-center justify-center">
-      <Loader2
-        size={28}
-        className="animate-spin text-fs-app-green"
-        aria-label="Loading"
-      />
-    </div>
-  );
+/** The list with its real labels and placeholders for the saved values. */
+export function PersonalisationListSkeleton() {
+  return <DetailsList summary={null} allergies={null} isLoadingAllergies />;
 }
 
 function PersonalisationError({

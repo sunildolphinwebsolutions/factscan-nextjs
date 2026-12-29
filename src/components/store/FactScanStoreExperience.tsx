@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
+import SafeCanvas from "@/components/common/SafeCanvas";
 import AisleScene from "./AisleScene";
 import { HandHoldingPhone, ShoppingBasket } from "./HandPhoneAndBasket";
 import { STORY_STEPS } from "./storeData";
@@ -295,14 +296,22 @@ export default function FactScanStoreExperience() {
         >
           {/* 3D Canvas */}
           {mounted && (
-            <Canvas
+            <SafeCanvas
+              fallback={
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src="/images/3d-fallback/store-aisle.webp"
+                  alt=""
+                  className="h-full w-full object-cover"
+                />
+              }
               camera={{ position: [0, 1.68, 7.4], fov: 42, near: 0.1, far: 50 }}
               gl={{ toneMapping: THREE.NoToneMapping }}
               dpr={[1, 1.75]}
               className="h-full w-full"
             >
               <StoreCameraAndProps progressRef={progressRef} />
-            </Canvas>
+            </SafeCanvas>
           )}
 
           {/* Subtle Decorative Green Corner Waves */}
