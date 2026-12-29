@@ -1,7 +1,9 @@
 import Image from "next/image";
 
 const MASCOTS = {
-  /** Side panel, age step and the "male" gender card. */
+  /** Left panel of the login and onboarding pages (desktop). */
+  panel: "/images/onboarding/mascot-panel.png",
+  /** Age step, login on phones and the "male" gender card. */
   default: "/images/onboarding/mascot-default.png",
   female: "/images/onboarding/mascot-female.png",
   height: "/images/onboarding/mascot-height.png",

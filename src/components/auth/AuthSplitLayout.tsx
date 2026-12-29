@@ -95,10 +95,10 @@ function SidePanel({ title, text }: AuthSideMessage) {
 
       <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center text-center">
         <OnboardingMascot
-          variant="default"
-          sizes="400px"
+          variant="panel"
+          sizes="480px"
           eager
-          className="h-auto max-h-[50dvh] w-full max-w-[400px]"
+          className="h-auto max-h-[56dvh] w-full max-w-[480px]"
         />
         {/* Fixed height, so the mascot does not move between steps. */}
         <div className="mt-3 min-h-[150px] max-w-[420px]">

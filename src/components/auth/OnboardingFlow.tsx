@@ -208,26 +208,9 @@ export default function OnboardingFlow({
     );
   };
 
-  /** Typed names that match a listed allergen select that allergen instead. */
   const handleCustomAllergiesSubmit = (names: string[]) => {
-    const list = onboarding.allergies ?? [];
-    const matchedIds: number[] = [];
-    const remaining: string[] = [];
-    for (const typed of names) {
-      const match = list.find(
-        (item) => item.name.toLowerCase() === typed.toLowerCase()
-      );
-      if (match) matchedIds.push(match.id);
-      else remaining.push(typed);
-    }
-    if (matchedIds.length > 0) {
-      setAllergyIds([...new Set([...selectedAllergyIds, ...matchedIds])]);
-      notify.info("Allergies already in the list were selected for you.", {
-        id: "custom-allergy-matched",
-      });
-    }
     setHasSaveError(false);
-    setCustomAllergies(remaining);
+    setCustomAllergies(names);
     setShowCustomAllergies(false);
   };
 
@@ -371,7 +354,6 @@ export default function OnboardingFlow({
         <SignupCompleteStep
           result={saveResult}
           onStart={() => setShowReferral(true)}
-          onClose={onFinished}
         />
       ) : null;
     }
@@ -545,6 +527,7 @@ export default function OnboardingFlow({
         createPortal(
           <CustomAllergyPopup
             initialNames={customAllergies}
+            listedNames={(onboarding.allergies ?? []).map((item) => item.name)}
             onSubmit={handleCustomAllergiesSubmit}
             onDismiss={() => setShowCustomAllergies(false)}
           />,

@@ -17,7 +17,7 @@ type LoginStep = "phone" | "consent" | "otp";
 
 const SIDE_MESSAGE: AuthSideMessage = {
   title: "See beyond the label",
-  text: "Log in or sign up with your mobile number. New here? We'll set up your health profile right after.",
+  text: "Know what's really in your food and make choices that fit your health.",
 };
 
 const BACK_CLASS =

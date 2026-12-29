@@ -22,7 +22,8 @@ Open temporary shortcuts that must be fixed before production are listed in
   `/api/auth/profile`, which also rewrites the customer cookie.
 - **Explore Store API: partly done.** Store page, product filter and product
   detail use the API; some sections still use mock data (see `AGENTS.md`).
-- **Login page: done.** Full-page `/login` in the same layout as onboarding;
+- **Login page: done.** Full-page `/login` in the same layout as onboarding,
+  one "Let's get started" form for login and signup;
   the login modal is gone. An interrupted checkout resumes afterwards.
 - **Onboarding layout like the mobile app: done.** Mascot artwork with the scale
   and podium is still missing (see `AGENTS.md`).
@@ -33,6 +34,53 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-29
+
+### Changed: health profile (complete) screen and referral popup UI
+- Complete screen: uses `OnboardingStepShell` like the other steps; Energy is
+  highlighted, then Protein / Carbs / Fat, then the other values. Everything
+  shown still comes from the save response.
+- Built-in icons are shown when an API icon is missing or does not load
+  (`RemoteIcon` has a new `fallback`); before, the space stayed empty.
+- Removed: the close button on the complete screen. It skipped the referral
+  popup; now "Start Smarter Choices with FactsScan" is the only way on.
+- Referral popup: white card with the mascot, a visible label and "Skip for now"
+  instead of the X. Texts and behaviour are the same; the code is still not sent
+  anywhere (see `AGENTS.md`).
+- Verified: `tsc`, eslint, and both components in headless Chrome at 1440x900,
+  1366x768, 390x844, 320x568 and 740x360, with API icons loading and failing.
+  Not tested in the full flow, with the real backend or on a real phone.
+
+### Added: "Add" button and unique names in "Write Other Allergies"
+- "Add" next to the input does the same as Enter; the popup stays open.
+- A typed name must be new: names already in the API list or already added are
+  refused with a message. Case, spaces, punctuation and simple plurals are
+  ignored ("tree-nut" = "Tree Nuts"); see `src/lib/onboarding/allergyName.ts`.
+- Removed: a typed name that matches a listed allergy no longer selects it
+  automatically; the message asks the user to select it in the list.
+- Verified with `tsc`, eslint and the popup alone in headless Chrome, using the
+  API's sample names; not tested against the real backend or on a real phone.
+
+### Fixed: Enter closed the "Write Other Allergies" popup
+- Phone keyboards often do not report Enter as "Enter", so the form was
+  submitted and the popup closed after one allergy. Enter now only adds the
+  name; Submit adds what is still typed and closes.
+- Verified with `tsc`, eslint and headless Chrome (normal and phone-style Enter,
+  Enter on an empty input, Submit); not tested on a real phone.
+
+### Changed: login page wording
+- Visible heading is now "Let's get started" (was "Log in or sign up"), and the
+  desktop left panel text is "Know what's really in your food and make choices
+  that fit your health.", which suits both new and returning users. The text below the heading, the tab title and
+  the screen reader page title are unchanged.
+- Verified with `tsc` and eslint; not checked in a browser.
+
+### Changed: new mascot in the left panel
+- `AuthSplitLayout` shows `mascot-panel.png` (from
+  `onboarding_left_panel_mascot.png`), a little larger because the artwork has
+  wider margins. The panel is shared, so `/login` shows it too. The steps keep
+  their own mascots.
+- Verified with `tsc`, eslint and headless Chrome at 1024x768, 1366x768 and
+  1440x900 (faked API answers).
 
 ### Changed: onboarding screens fill the screen like the mobile app
 - New `OnboardingStepShell`, used by the name, 8 question and state steps:

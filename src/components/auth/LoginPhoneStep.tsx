@@ -59,7 +59,7 @@ export default function LoginPhoneStep({
       </div>
 
       <h2 className="text-balance text-[26px] leading-[1.15] font-extrabold tracking-tight text-[#111827] sm:text-[32px]">
-        Log in or sign up
+        Let&apos;s get started
       </h2>
       <p className="mt-2 text-[15px] leading-[1.45] font-medium text-[#4B5563] sm:text-[16px]">
         Enter your mobile number to continue with FactsScan.
