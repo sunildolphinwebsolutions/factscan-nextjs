@@ -7,7 +7,7 @@ import {
 } from "@/lib/api/response";
 import {
   getRequestAuthToken,
-  setOnboardingPendingCookie,
+  setAuthTokenCookie,
 } from "@/lib/auth/server";
 import {
   checkSavePersonalisationPayload,
@@ -21,9 +21,9 @@ import type {
 /**
  * Saves the onboarding answers (POST customer/personalisation/save, JSON)
  * with the Bearer token from the httpOnly cookie. When the backend reports
- * `onboarding_completed: true`, it also removes the "onboarding pending"
- * cookie, so the site stops reopening onboarding. Goes through this route
- * (not `/api/proxy`) so the cookie always changes together with the save.
+ * `onboarding_completed: true`, the pending token becomes the full login
+ * token, so the rest of the site opens up. Goes through this route (not
+ * `/api/proxy`) so the cookies always change together with the save.
  */
 export async function POST(request: NextRequest) {
   const token = getRequestAuthToken(request);
@@ -55,7 +55,7 @@ export async function POST(request: NextRequest) {
 
     const response = apiSuccess(result, "Health profile saved successfully.");
     if (result.onboarding_completed) {
-      setOnboardingPendingCookie(response, false);
+      setAuthTokenCookie(response, token, true);
     }
     return response;
   } catch (error) {

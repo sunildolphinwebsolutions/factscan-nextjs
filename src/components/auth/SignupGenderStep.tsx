@@ -2,7 +2,6 @@
 
 import React from "react";
 import type { GenderStepInfo } from "@/types/onboarding";
-import OnboardingExitButton from "./OnboardingExitButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
 /** Local artwork per gender key (the API sends no images for gender). */
@@ -18,9 +17,6 @@ interface SignupGenderStepProps {
   onChangeGender: (value: string) => void;
   onBack: () => void;
   onNext: () => void;
-  /** Logs out (onboarding is mandatory, so there is no close button). */
-  onExit?: () => void;
-  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
@@ -31,8 +27,6 @@ export default function SignupGenderStep({
   onChangeGender,
   onBack,
   onNext,
-  onExit,
-  isExiting = false,
   currentStep = 1,
   totalSteps = 8,
 }: SignupGenderStepProps) {
@@ -50,7 +44,7 @@ export default function SignupGenderStep({
       noValidate
       className="relative flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 min-[400px]:pt-5 min-[400px]:pb-7 sm:px-8 sm:pt-6 sm:pb-8 [@media(max-height:560px)]:pt-3.5 [@media(max-height:560px)]:pb-4"
     >
-      {/* Header: Progress Bar + Log out */}
+      {/* Header: Progress Bar */}
       <div className="flex items-center justify-between gap-2">
         <span className="h-8 w-8 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -59,7 +53,7 @@ export default function SignupGenderStep({
             totalSteps={totalSteps}
           />
         </div>
-        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
+        <span className="h-8 w-8 shrink-0" aria-hidden="true" />
       </div>
 
       {/* Heading & Subtitle */}

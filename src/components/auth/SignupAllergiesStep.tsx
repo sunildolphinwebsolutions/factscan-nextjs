@@ -4,7 +4,6 @@ import React from "react";
 import { Loader2, Plus, X } from "lucide-react";
 import type { AllergyItem, OnboardingStepText } from "@/types/onboarding";
 import RemoteIcon from "./RemoteIcon";
-import OnboardingExitButton from "./OnboardingExitButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
 interface SignupAllergiesStepProps {
@@ -27,9 +26,6 @@ interface SignupAllergiesStepProps {
   isSubmitting: boolean;
   /** The last save failed: the main button reads "Retry". */
   hasSaveError: boolean;
-  /** Logs out (onboarding is mandatory, so there is no close button). */
-  onExit?: () => void;
-  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
@@ -81,8 +77,6 @@ export default function SignupAllergiesStep({
   onFinish,
   isSubmitting,
   hasSaveError,
-  onExit,
-  isExiting = false,
   currentStep = 8,
   totalSteps = 8,
 }: SignupAllergiesStepProps) {
@@ -108,7 +102,7 @@ export default function SignupAllergiesStep({
       aria-busy={isSubmitting}
       className="flex min-h-0 flex-1 flex-col overscroll-contain [@media(max-height:600px)]:overflow-y-auto"
     >
-      {/* Header: Progress Bar + Log out, then title */}
+      {/* Header: Progress Bar, then title */}
       <div className="relative shrink-0 px-3 pt-4 pb-2.5 text-center min-[380px]:px-4 min-[380px]:pt-5 min-[380px]:pb-3 min-[480px]:px-6 sm:px-7 sm:pt-6 sm:pb-4 [@media(max-height:540px)]:pt-3.5 [@media(max-height:540px)]:pb-2">
         <div className="flex items-center justify-between gap-2">
           <span className="h-8 w-8 shrink-0" aria-hidden="true" />
@@ -118,7 +112,7 @@ export default function SignupAllergiesStep({
               totalSteps={totalSteps}
             />
           </div>
-          <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
+          <span className="h-8 w-8 shrink-0" aria-hidden="true" />
         </div>
 
         <h2 className="mt-3 text-balance text-[18px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[380px]:text-[20px] min-[440px]:text-[22.5px] sm:mt-4 sm:text-[26px]">

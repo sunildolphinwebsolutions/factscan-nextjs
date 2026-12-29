@@ -12,6 +12,9 @@ Open temporary shortcuts that must be fixed before production are listed in
 - **Logout: done.** Revokes the token on the backend
   (`POST /api/web/auth/logout`), clears the auth cookies and cached data, and
   goes to the home page.
+- **Onboarding enforced on the server: done (this site).** Own `/onboarding`
+  page; every other page redirects there until it is saved. The backend does
+  not enforce it yet (see `AGENTS.md`).
 - **Dynamic onboarding: done.** Mandatory after login until saved: name
   (edit/profile) → 8 API-driven steps → location or state → save → complete
   screen from the save response. Custom allergies included.
@@ -26,6 +29,29 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-29
+
+### Changed: onboarding is a page enforced by the server, not a modal
+- Hiding the modal in DevTools (`display: none`) used to open the whole site.
+- New `src/proxy.ts`: while onboarding is pending, every page redirects to
+  `/onboarding?next=<page>`. Guests still browse freely.
+- The token is stored as `factscan_pending_token` until the save succeeds, so
+  deleting cookies only makes the visitor a guest. Old pending logins work.
+- `/api/proxy` answers 403 (`onboardingRequired`) while pending, except for the
+  onboarding calls.
+- New full-screen split page (`components/onboarding`): mascot and a message
+  per step on the left (desktop only), the existing steps on the right, no
+  site header / footer, visible "Log out".
+- Answers survive a refresh (`lib/onboarding/draft.ts`, `sessionStorage`, this
+  tab and customer only); removed after the save and on logout.
+- After finishing, the user returns to the page they logged in from.
+- Removed the onboarding code from `LoginModal`.
+
+### Verified (onboarding page)
+- `tsc`, `next build`, eslint (no new errors) and headless Chrome against a
+  production build with a mocked backend: redirects, API 403, hidden page,
+  Back button, refresh, full flow to the save, logout, old cookies, unsafe
+  `next` values, desktop / mobile / short screens.
+- Not tested against the real backend, or with location allowed (only denied).
 
 ### Fixed: Explore Store against the real API
 - Non-Veg sent `nonveg`, which the API rejects; it now sends `nvg`.

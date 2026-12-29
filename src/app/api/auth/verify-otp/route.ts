@@ -28,7 +28,8 @@ function isVerifyOtpResponse(data: unknown): data is VerifyOtpResponse {
 
 /**
  * Verifies the OTP with the backend, stores the token in an httpOnly cookie
- * and returns the customer without the token.
+ * (a pending one until onboarding is completed) and returns the customer
+ * without the token.
  */
 export async function POST(request: NextRequest) {
   let body: Partial<VerifyOtpFormRequest>;

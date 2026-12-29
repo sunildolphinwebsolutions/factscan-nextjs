@@ -3,7 +3,6 @@
 import React, { useEffect, useRef } from "react";
 import { Loader2 } from "lucide-react";
 import LemonIllustration from "./LemonIllustration";
-import OnboardingExitButton from "./OnboardingExitButton";
 
 import {
   PROFILE_NAME_MAX_LENGTH as NAME_MAX_LENGTH,
@@ -18,9 +17,6 @@ interface SignupNameStepProps {
   onSubmit: () => void;
   /** Saving the name is in progress. */
   isSubmitting?: boolean;
-  /** Logs out (onboarding is mandatory, so there is no close button). */
-  onExit?: () => void;
-  isExiting?: boolean;
   autoFocus?: boolean;
 }
 
@@ -30,8 +26,6 @@ export default function SignupNameStep({
   onBack,
   onSubmit,
   isSubmitting = false,
-  onExit,
-  isExiting = false,
   autoFocus = true,
 }: SignupNameStepProps) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -60,13 +54,6 @@ export default function SignupNameStep({
       noValidate
       className="relative flex flex-col px-4 pt-5 pb-6 min-[400px]:px-6 min-[400px]:pt-6 min-[400px]:pb-7 sm:px-8 sm:pt-7 sm:pb-8 [@media(max-height:560px)]:pt-4 [@media(max-height:560px)]:pb-5"
     >
-      {/* Log out (onboarding is mandatory, so there is no close button) */}
-      <OnboardingExitButton
-        onClick={onExit}
-        isBusy={isExiting}
-        className="absolute top-3 right-3 sm:top-4 sm:right-4"
-      />
-
       {/* Lemon illustration */}
       <div className="flex justify-center">
         <LemonIllustration />

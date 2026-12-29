@@ -4,7 +4,6 @@ import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronDown, Loader2, MapPin, Search } from "lucide-react";
 import { INDIAN_STATES } from "@/lib/onboarding/states";
 import type { OnboardingStepText } from "@/types/onboarding";
-import OnboardingExitButton from "./OnboardingExitButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
 interface SignupStateStepProps {
@@ -18,9 +17,6 @@ interface SignupStateStepProps {
   isSubmitting: boolean;
   /** The last save failed: the main button reads "Retry". */
   hasSaveError: boolean;
-  /** Logs out (onboarding is mandatory, so there is no close button). */
-  onExit?: () => void;
-  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
@@ -37,8 +33,6 @@ export default function SignupStateStep({
   onContinue,
   isSubmitting,
   hasSaveError,
-  onExit,
-  isExiting = false,
   currentStep = 8,
   totalSteps = 8,
 }: SignupStateStepProps) {
@@ -132,7 +126,7 @@ export default function SignupStateStep({
         <div className="min-w-0 flex-1">
           <OnboardingProgressBar currentStep={currentStep} totalSteps={totalSteps} />
         </div>
-        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
+        <span className="h-8 w-8 shrink-0" aria-hidden="true" />
       </div>
 
       <div className="mt-4 flex justify-center">

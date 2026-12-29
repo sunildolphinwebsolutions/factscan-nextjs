@@ -1,16 +1,22 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
 import { useOnboarding } from "@/hooks/useOnboarding";
 import { ageFromDob, parseDob } from "@/lib/onboarding/dob";
+import {
+  clearOnboardingDraft,
+  saveOnboardingDraft,
+  type OnboardingDraft,
+} from "@/lib/onboarding/draft";
 import {
   EMPTY_HEALTH_SELECTION,
   selectedIdString,
   toggleHealthOption,
   type HealthSelection,
 } from "@/lib/onboarding/selection";
+import type { OnboardingStep } from "@/lib/onboarding/steps";
 import { normalizeProfileName } from "@/lib/auth/validation";
 import { notify } from "@/lib/notify";
 import type {
@@ -23,7 +29,6 @@ import CustomAllergyPopup from "./CustomAllergyPopup";
 import LocationPermissionPopup, {
   type LocationPermissionResult,
 } from "./LocationPermissionPopup";
-import OnboardingExitButton from "./OnboardingExitButton";
 import ReferralCodePopup from "./ReferralCodePopup";
 import SignupActivityStep from "./SignupActivityStep";
 import SignupAgeStep from "./SignupAgeStep";
@@ -39,19 +44,6 @@ import SignupHeightStep, {
 import SignupNameStep from "./SignupNameStep";
 import SignupStateStep from "./SignupStateStep";
 import SignupWeightStep, { getWeightKgLimits } from "./SignupWeightStep";
-
-export type OnboardingStep =
-  | "name"
-  | "gender"
-  | "age"
-  | "height"
-  | "weight"
-  | "activity"
-  | "health-priority"
-  | "diet"
-  | "allergies"
-  | "state"
-  | "complete";
 
 /** Steps shown with the 8-segment progress bar, in order. */
 const PROGRESS_STEPS: readonly OnboardingStep[] = [
@@ -79,15 +71,14 @@ type LocationAnswer =
 interface OnboardingFlowProps {
   step: OnboardingStep;
   onStepChange: (step: OnboardingStep) => void;
+  /** Owner of the draft; `null` = unknown, so no draft is kept. */
+  customerId: number | null;
   /** Pre-fills the name step (the customer's current name, if any). */
   initialName: string;
-  /** Focus the name input (the modal is visible). */
-  autoFocus: boolean;
+  /** Answers from before a page refresh. */
+  draft: OnboardingDraft | null;
   /** Everything is saved and the user left the complete screen. */
   onFinished: () => void;
-  /** Logs out: the only way to leave the mandatory onboarding. */
-  onExit: () => void;
-  isExiting: boolean;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -106,7 +97,7 @@ function Scroll({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * The mandatory onboarding after login (rendered inside the login modal):
+ * The mandatory onboarding after login (rendered by `/onboarding`):
  *
  *   name (edit/profile) → gender → age → height → weight → activity →
  *   health priority → diet → allergies → location popup
@@ -115,35 +106,34 @@ function Scroll({ children }: { children: React.ReactNode }) {
  *   → complete (from the save response) → referral popup (static) → done
  *
  * Step texts, options and limits come from `onboardinginfo`. The answers are
- * kept here until the final save; closing is not possible (only logging out).
+ * kept here (and in the tab's draft, see `draft.ts`) until the final save.
  */
 export default function OnboardingFlow({
   step,
   onStepChange,
+  customerId,
   initialName,
-  autoFocus,
+  draft,
   onFinished,
-  onExit,
-  isExiting,
 }: OnboardingFlowProps) {
   const onboarding = useOnboarding({ enabled: true });
   const { info } = onboarding;
 
-  const [name, setName] = useState(initialName);
-  const [gender, setGender] = useState<string | null>(null);
-  const [age, setAge] = useState(DEFAULT_AGE);
-  const [dob, setDob] = useState("");
-  const [heightCm, setHeightCm] = useState(DEFAULT_HEIGHT_CM);
-  const [heightUnit, setHeightUnit] = useState<HeightUnit>("cm");
-  const [weightKg, setWeightKg] = useState(DEFAULT_WEIGHT_KG);
-  const [activityLevelId, setActivityLevelId] = useState<number | null>(null);
-  const [health, setHealth] = useState<HealthSelection>(EMPTY_HEALTH_SELECTION);
-  const [diet, setDiet] = useState<string | null>(null);
+  const [name, setName] = useState(draft?.name ?? initialName);
+  const [gender, setGender] = useState<string | null>(draft?.gender ?? null);
+  const [age, setAge] = useState(draft?.age ?? DEFAULT_AGE);
+  const [dob, setDob] = useState(draft?.dob ?? "");
+  const [heightCm, setHeightCm] = useState(draft?.heightCm ?? DEFAULT_HEIGHT_CM);
+  const [heightUnit, setHeightUnit] = useState<HeightUnit>(draft?.heightUnit ?? "cm");
+  const [weightKg, setWeightKg] = useState(draft?.weightKg ?? DEFAULT_WEIGHT_KG);
+  const [activityLevelId, setActivityLevelId] = useState<number | null>(draft?.activityLevelId ?? null);
+  const [health, setHealth] = useState<HealthSelection>(draft?.health ?? EMPTY_HEALTH_SELECTION);
+  const [diet, setDiet] = useState<string | null>(draft?.diet ?? null);
   /** `null` until the user changes it: then the API's `selected` ones apply. */
-  const [allergyIds, setAllergyIds] = useState<number[] | null>(null);
-  const [customAllergies, setCustomAllergies] = useState<string[]>([]);
+  const [allergyIds, setAllergyIds] = useState<number[] | null>(draft?.allergyIds ?? null);
+  const [customAllergies, setCustomAllergies] = useState<string[]>(draft?.customAllergies ?? []);
   const [location, setLocation] = useState<LocationAnswer>({ status: "unknown" });
-  const [stateLabel, setStateLabel] = useState<string | null>(null);
+  const [stateLabel, setStateLabel] = useState<string | null>(draft?.stateLabel ?? null);
   const [saveResult, setSaveResult] =
     useState<SavePersonalisationResponse | null>(null);
   const [hasSaveError, setHasSaveError] = useState(false);
@@ -157,7 +147,47 @@ export default function OnboardingFlow({
       .map((item) => item.id) ?? [];
   const selectedAllergyIds = allergyIds ?? apiSelectedIds;
 
-  const exitProps = { onExit, isExiting };
+  const isSaved = saveResult?.onboarding_completed === true;
+  useEffect(() => {
+    if (isSaved) {
+      clearOnboardingDraft();
+    } else if (customerId !== null && step !== "complete") {
+      saveOnboardingDraft(customerId, {
+        step,
+        name,
+        gender,
+        age,
+        dob,
+        heightCm,
+        heightUnit,
+        weightKg,
+        activityLevelId,
+        health,
+        diet,
+        allergyIds,
+        customAllergies,
+        stateLabel,
+      });
+    }
+  }, [
+    isSaved,
+    customerId,
+    step,
+    name,
+    gender,
+    age,
+    dob,
+    heightCm,
+    heightUnit,
+    weightKg,
+    activityLevelId,
+    health,
+    diet,
+    allergyIds,
+    customAllergies,
+    stateLabel,
+  ]);
+
   const progress = (s: OnboardingStep) => ({
     currentStep: progressIndex(s),
     totalSteps: TOTAL_PROGRESS_STEPS,
@@ -306,12 +336,7 @@ export default function OnboardingFlow({
 
   const renderInfoFallback = () => (
     <Scroll>
-      <div className="relative flex min-h-[320px] flex-col items-center justify-center gap-3 px-6 py-10 text-center">
-        <OnboardingExitButton
-          onClick={onExit}
-          isBusy={isExiting}
-          className="absolute top-3 right-3"
-        />
+      <div className="flex min-h-[320px] flex-col items-center justify-center gap-3 px-6 py-10 text-center">
         {onboarding.infoError && !onboarding.isLoadingInfo ? (
           <>
             <p role="alert" className="text-[14px] font-semibold text-[#B91C1C]">
@@ -346,8 +371,6 @@ export default function OnboardingFlow({
             onChangeName={setName}
             onSubmit={() => void handleNameSubmit()}
             isSubmitting={onboarding.isSavingName}
-            autoFocus={autoFocus}
-            {...exitProps}
           />
         </Scroll>
       );
@@ -377,7 +400,6 @@ export default function OnboardingFlow({
               onChangeGender={setGender}
               onBack={() => onStepChange("name")}
               onNext={() => gender && onStepChange("age")}
-              {...exitProps}
               {...progress("gender")}
             />
           </Scroll>
@@ -393,7 +415,6 @@ export default function OnboardingFlow({
               onChangeDob={setDob}
               onBack={() => onStepChange("gender")}
               onNext={() => onStepChange("height")}
-              {...exitProps}
               {...progress("age")}
             />
           </Scroll>
@@ -410,7 +431,6 @@ export default function OnboardingFlow({
               onChangeUnit={setHeightUnit}
               onBack={() => onStepChange("age")}
               onNext={() => onStepChange("weight")}
-              {...exitProps}
               {...progress("height")}
             />
           </Scroll>
@@ -426,7 +446,6 @@ export default function OnboardingFlow({
               onChangeWeightKg={setWeightKg}
               onBack={() => onStepChange("height")}
               onNext={() => onStepChange("activity")}
-              {...exitProps}
               {...progress("weight")}
             />
           </Scroll>
@@ -441,7 +460,6 @@ export default function OnboardingFlow({
               onChangeActivityLevel={setActivityLevelId}
               onBack={() => onStepChange("weight")}
               onNext={() => activityLevelId !== null && onStepChange("health-priority")}
-              {...exitProps}
               {...progress("activity")}
             />
           </Scroll>
@@ -468,7 +486,6 @@ export default function OnboardingFlow({
               }
               onBack={() => onStepChange("activity")}
               onNext={() => onStepChange("diet")}
-              {...exitProps}
               {...progress("health-priority")}
             />
           </Scroll>
@@ -483,7 +500,6 @@ export default function OnboardingFlow({
               onChangeDiet={setDiet}
               onBack={() => onStepChange("health-priority")}
               onNext={() => diet && onStepChange("allergies")}
-              {...exitProps}
               {...progress("diet")}
             />
           </Scroll>
@@ -508,7 +524,6 @@ export default function OnboardingFlow({
             onFinish={handleAllergiesFinish}
             isSubmitting={onboarding.isSavingProfile}
             hasSaveError={hasSaveError}
-            {...exitProps}
             {...progress("allergies")}
           />
         );
@@ -526,7 +541,6 @@ export default function OnboardingFlow({
               onContinue={handleStateContinue}
               isSubmitting={onboarding.isSavingProfile}
               hasSaveError={hasSaveError}
-              {...exitProps}
               currentStep={TOTAL_PROGRESS_STEPS}
               totalSteps={TOTAL_PROGRESS_STEPS}
             />
@@ -537,8 +551,7 @@ export default function OnboardingFlow({
     }
   };
 
-  // Popups are portalled to <body>: the modal card is transformed (zoom
-  // animation), which would otherwise trap their `position: fixed`.
+  // Popups cover the whole page, so they are portalled to <body>.
   const canPortal = typeof document !== "undefined";
 
   return (

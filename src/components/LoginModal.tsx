@@ -7,24 +7,19 @@ import { useOtpLogin } from "@/hooks/useOtpLogin";
 import type { AuthModalMode } from "@/store/useAuthModalStore";
 import { OTP_LENGTH } from "@/types/auth";
 import SignupConsentStep from "./auth/SignupConsentStep";
-import OnboardingFlow, { type OnboardingStep } from "./auth/OnboardingFlow";
-import { useAuthSession } from "@/hooks/useAuthSession";
-import { useLogout } from "@/hooks/useLogout";
 
-export type AuthModalStep = "phone" | "otp" | "consent" | "onboarding";
+export type AuthModalStep = "phone" | "otp" | "consent";
 
 interface LoginModalProps {
   isOpen: boolean;
   onClose: () => void;
   /** Only changes the wording; the API decides login vs. signup. */
   mode?: AuthModalMode;
-  /** Runs when the modal closes after a successful login (and onboarding). */
-  onAuthenticated?: () => void;
   /**
-   * The logged-in customer has not finished onboarding: the modal opens
-   * straight on the onboarding steps and cannot be closed (only logout).
+   * Runs after a login that needs no onboarding. Otherwise the Header moves
+   * the user to `/onboarding`, which returns to this page when finished.
    */
-  forceOnboarding?: boolean;
+  onAuthenticated?: () => void;
 }
 
 const EMPTY_OTP = Array.from({ length: OTP_LENGTH }, () => "");
@@ -40,7 +35,6 @@ export default function LoginModal({
   onClose,
   mode = "login",
   onAuthenticated,
-  forceOnboarding = false,
 }: LoginModalProps) {
   const isSignup = mode === "signup";
   const [mounted, setMounted] = useState(false);
@@ -56,57 +50,17 @@ export default function LoginModal({
   const [openConsentKey, setOpenConsentKey] = useState<
     string | null | undefined
   >(undefined);
-  const [onboardingStep, setOnboardingStep] = useState<OnboardingStep>("name");
+  /** OTP verified, onboarding pending: the Header is loading `/onboarding`. */
+  const [isLeaving, setIsLeaving] = useState(false);
 
   const otpLogin = useOtpLogin();
-  const { reset: resetOtpLogin, isRequestingOtp, isVerifying } = otpLogin;
-  const session = useAuthSession();
-  const { logout, isLoggingOut } = useLogout();
-  /** Set once the OTP is verified (the auth cookie exists from then on). */
-  const authenticatedRef = useRef(false);
+  const { reset: resetOtpLogin, isRequestingOtp } = otpLogin;
+  const isVerifying = otpLogin.isVerifying || isLeaving;
 
-  // Opened for a logged-in customer who still has to onboard (page load /
-  // reload): start on the onboarding steps instead of the phone form.
-  const activeStep: AuthModalStep =
-    forceOnboarding && step === "phone" ? "onboarding" : step;
-  /** Onboarding is mandatory: no close button, backdrop or Escape. */
-  const isLocked = activeStep === "onboarding";
-
-  // Closing after a successful login continues the action that opened the
-  // modal, e.g. checkout. Not possible during onboarding (see `isLocked`).
   const handleClose = () => {
-    if (isVerifying || isLocked) return;
-    const wasAuthenticated = authenticatedRef.current;
+    if (isVerifying) return;
     onClose();
-    if (wasAuthenticated) onAuthenticated?.();
   };
-
-  // Any move inside the flow pins the modal to onboarding, so it stays there
-  // (complete screen) after the save flips `forceOnboarding` to false.
-  const handleOnboardingStepChange = (next: OnboardingStep) => {
-    setStep("onboarding");
-    setOnboardingStep(next);
-  };
-
-  /** Onboarding saved and the complete screen left: close and continue. */
-  const handleOnboardingFinished = () => {
-    onClose();
-    onAuthenticated?.();
-  };
-
-  /** The only way out of the mandatory onboarding. Goes to the home page. */
-  const handleOnboardingExit = () => {
-    if (isLoggingOut) return;
-    logout(() => onClose());
-  };
-
-  // The session ended during onboarding (expired token, logout in another
-  // tab): there is nothing left to onboard, so close.
-  const sessionLost =
-    isOpen && isLocked && !session.isLoading && !session.isAuthenticated;
-  useEffect(() => {
-    if (sessionLost) onClose();
-  }, [sessionLost, onClose]);
 
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const otpRefs = useRef<Array<HTMLInputElement | null>>([]);
@@ -127,8 +81,7 @@ export default function LoginModal({
         setOtp(EMPTY_OTP);
         setOpenConsentKey(undefined);
         resetOtpLogin();
-        authenticatedRef.current = false;
-        setOnboardingStep("name");
+        setIsLeaving(false);
       }, 450);
       return () => clearTimeout(timer);
     }
@@ -137,7 +90,7 @@ export default function LoginModal({
   // Focus input when modal opens or step changes
   useEffect(() => {
     if (!visible) return;
-    if (activeStep !== "phone" && activeStep !== "otp") return;
+    if (step !== "phone" && step !== "otp") return;
     const timer = setTimeout(() => {
       if (step === "phone") {
         phoneInputRef.current?.focus();
@@ -146,21 +99,21 @@ export default function LoginModal({
       }
     }, 120);
     return () => clearTimeout(timer);
-  }, [visible, step, activeStep]);
+  }, [visible, step]);
 
-  // Close on Escape (not during the mandatory onboarding)
+  // Close on Escape
   const handleCloseRef = useRef(handleClose);
   useEffect(() => {
     handleCloseRef.current = handleClose;
   });
   useEffect(() => {
-    if (!isOpen || isLocked) return;
+    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") handleCloseRef.current();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isOpen, isLocked]);
+  }, [isOpen]);
 
   // Lock body scroll while open
   useEffect(() => {
@@ -256,14 +209,12 @@ export default function LoginModal({
       otpRefs.current[0]?.focus();
       return;
     }
-    authenticatedRef.current = true;
-    if (result.onboarding_completed) {
-      onClose();
-      onAuthenticated?.();
+    if (!result.onboarding_completed) {
+      setIsLeaving(true);
       return;
     }
-    setOnboardingStep("name");
-    setStep("onboarding");
+    onClose();
+    onAuthenticated?.();
   };
 
   const expandedConsentKey =
@@ -285,45 +236,17 @@ export default function LoginModal({
 
   const formattedTimer = `0:${String(resendSeconds).padStart(2, "0")}`;
 
-  const WIDE_ONBOARDING_STEPS: readonly OnboardingStep[] = [
-    "gender",
-    "activity",
-    "health-priority",
-    "allergies",
-    "complete",
-  ];
-
   const modalMaxWidthClass =
-    activeStep === "consent"
+    step === "consent"
       ? "max-w-[460px] sm:max-w-[500px] md:max-w-[520px]"
-      : activeStep === "onboarding"
-        ? WIDE_ONBOARDING_STEPS.includes(onboardingStep)
-          ? "max-w-[460px] sm:max-w-[520px] md:max-w-[540px]"
-          : "max-w-[446px] sm:max-w-[468px]"
-        : "max-w-[446px] sm:max-w-[456px]";
-
-  const ONBOARDING_ARIA_LABELS: Record<OnboardingStep, string> = {
-    name: "Enter your name",
-    gender: "Select your gender",
-    age: "Select your age",
-    height: "Select your height",
-    weight: "Select your weight",
-    activity: "Select your activity level",
-    "health-priority": "Select your current health priority",
-    diet: "Select your diet preference",
-    allergies: "Select your food allergies",
-    state: "Select your state",
-    complete: "Your health profile is all set",
-  };
+      : "max-w-[446px] sm:max-w-[456px]";
 
   const dialogAriaLabel =
-    activeStep === "consent"
+    step === "consent"
       ? "Consent Required"
-      : activeStep === "onboarding"
-        ? ONBOARDING_ARIA_LABELS[onboardingStep]
-        : isSignup
-          ? "Create your FactsScan account"
-          : "Log in to FactsScan";
+      : isSignup
+        ? "Create your FactsScan account"
+        : "Log in to FactsScan";
 
   return (
     <div
@@ -346,7 +269,7 @@ export default function LoginModal({
         className={`relative z-10 flex max-h-[94dvh] w-full origin-center flex-col overflow-hidden rounded-[20px] bg-white shadow-[0_24px_60px_rgba(0,0,0,0.18)] transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] sm:max-h-[90dvh] sm:rounded-[26px] ${modalMaxWidthClass} ${visible ? "scale-100 opacity-100" : "scale-[0.15] opacity-0"
           }`}
       >
-        {activeStep === "consent" && otpLogin.consentSettings ? (
+        {step === "consent" && otpLogin.consentSettings ? (
           <SignupConsentStep
             settings={otpLogin.consentSettings}
             expandedKey={expandedConsentKey}
@@ -358,16 +281,6 @@ export default function LoginModal({
             onCancel={() => setStep("phone")}
             onClose={handleClose}
             onContinue={() => void handleConsentContinue()}
-          />
-        ) : activeStep === "onboarding" ? (
-          <OnboardingFlow
-            step={onboardingStep}
-            onStepChange={handleOnboardingStepChange}
-            initialName={session.customer?.name ?? ""}
-            autoFocus={visible}
-            onFinished={handleOnboardingFinished}
-            onExit={handleOnboardingExit}
-            isExiting={isLoggingOut}
           />
         ) : (
           <div className="relative z-10 min-h-0 overflow-y-auto overscroll-contain px-3.5 pt-3.5 pb-6 min-[400px]:px-5 min-[400px]:pt-4 min-[400px]:pb-7 sm:px-6 sm:pt-6 sm:pb-9">
@@ -768,7 +681,7 @@ export default function LoginModal({
         )}
 
         {/* Subtle bottom green wave pinned to card bottom on phone & otp steps */}
-        {(activeStep === "phone" || activeStep === "otp") && (
+        {(step === "phone" || step === "otp") && (
           <svg
             className="pointer-events-none absolute right-0 bottom-0 left-0 z-0 h-4 w-full min-[400px]:h-5 sm:h-7"
             viewBox="0 0 440 32"

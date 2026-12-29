@@ -18,5 +18,9 @@ export function useAuthSession() {
     /** `false` only for a logged-in customer who has not finished onboarding. */
     onboardingCompleted: query.data?.onboardingCompleted ?? true,
     isLoading: query.isLoading,
+    /** The session is known (as opposed to still loading or failed to load). */
+    isLoaded: query.data !== undefined,
+    isError: query.isError,
+    retry: query.refetch,
   };
 }

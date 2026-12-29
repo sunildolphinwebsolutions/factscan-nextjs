@@ -7,6 +7,7 @@ import FactsScanLogo from "./FactsScanLogo";
 import HeaderSearch from "./HeaderSearch";
 import LoginModal from "../LoginModal";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { buildOnboardingPath } from "@/lib/onboarding/returnPath";
 import { useLogout } from "@/hooks/useLogout";
 import { formatMobileForDisplay } from "@/lib/auth/validation";
 import { ROUTES } from "@/lib/routes";
@@ -309,12 +310,25 @@ export default function Header() {
 
   const isLoggedIn = mounted && isAuthenticated;
 
-  // Onboarding is mandatory: while a logged-in customer has not finished it,
-  // keep the modal open on the onboarding steps, on every page and reload.
+  // Onboarding is mandatory. `src/proxy.ts` enforces it on every page request;
+  // this covers a page that is already open: right after the OTP, or restored
+  // by the browser's Back button without a request. A full page load, so pages
+  // cached as a guest are dropped.
   const mustOnboard = isLoggedIn && !onboardingCompleted;
   useEffect(() => {
-    if (mustOnboard && !authModalOpen) openAuthModalStore("login");
-  }, [mustOnboard, authModalOpen, openAuthModalStore]);
+    if (!mustOnboard) return;
+    const goToOnboarding = () => {
+      const { pathname: path, search } = window.location;
+      window.location.replace(buildOnboardingPath(`${path}${search}`));
+    };
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) goToOnboarding();
+    };
+    goToOnboarding();
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, [mustOnboard]);
+
   const mobileLabel = customer ? formatMobileForDisplay(customer.mobile) : "";
   const displayName = customer?.name || mobileLabel || "My account";
 
@@ -676,7 +690,6 @@ export default function Header() {
         onClose={closeAuthModal}
         mode={authMode}
         onAuthenticated={onAuthenticated ?? undefined}
-        forceOnboarding={mustOnboard}
       />
     </>
   );

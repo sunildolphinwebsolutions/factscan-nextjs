@@ -7,6 +7,7 @@ import {
 } from "next/font/google";
 import Header from "@/components/common/Header";
 import Footer from "@/components/common/Footer";
+import HideOnOnboarding from "@/components/common/HideOnOnboarding";
 import QueryProvider from "@/components/providers/QueryProvider";
 import ToastProvider from "@/components/providers/ToastProvider";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
@@ -84,9 +85,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body suppressHydrationWarning className="min-h-full flex flex-col font-sans">
         <QueryProvider>
-          <Header />
+          <HideOnOnboarding>
+            <Header />
+          </HideOnOnboarding>
           {children}
-          <Footer />
+          <HideOnOnboarding>
+            <Footer />
+          </HideOnOnboarding>
           <ToastProvider />
         </QueryProvider>
       </body>

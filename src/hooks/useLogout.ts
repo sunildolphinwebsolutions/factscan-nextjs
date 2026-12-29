@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { useCallback } from "react";
 import { normalizeApiError, queryKeys } from "@/lib/api";
 import { notify } from "@/lib/notify";
+import { clearOnboardingDraft } from "@/lib/onboarding/draft";
 import { logout as logoutRequest } from "@/services/auth.service";
 import type { AuthSession } from "@/types/auth";
 
@@ -23,10 +24,12 @@ const SESSION_QUERY_HASH = JSON.stringify(queryKeys.auth.session());
 /**
  * Marks the user as logged out in the cache, without waiting for a refetch,
  * and drops every other cached query: data fetched with the old token must
- * not be shown to whoever uses the browser next. Active queries refetch as a
+ * not be shown to whoever uses the browser next. The same goes for unsaved
+ * onboarding answers. Active queries refetch as a
  * guest when they are next rendered.
  */
 export function setLoggedOutSession(queryClient: QueryClient): void {
+  clearOnboardingDraft();
   queryClient.setQueryData(queryKeys.auth.session(), LOGGED_OUT_SESSION);
   const isOtherQuery = (query: { queryKey: readonly unknown[] }) =>
     JSON.stringify(query.queryKey) !== SESSION_QUERY_HASH;
