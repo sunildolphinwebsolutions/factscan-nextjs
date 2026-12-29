@@ -112,6 +112,10 @@ export interface StoreProduct {
   };
   buyLinks?: BuyPlatformLink[];
   betterAlternativeId?: string;
+  /** Not rated yet: `score`, `grade` and `verdict` are placeholders, do not show them. */
+  isUnscored?: boolean;
+  /** `null` when the API sends no diet; left out for mock products (all veg). */
+  dietMark?: "veg" | "nonveg" | null;
 }
 
 export interface StoreFilterOption {

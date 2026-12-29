@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import ProductDetailPageClient from "@/components/explore-store/ProductDetailPageClient";
 import {
   getAllStoreProducts,
   getProductById,
 } from "@/components/explore-store/storeService";
-import type { StoreProduct } from "@/components/explore-store/types";
 import { ROUTES } from "@/lib/routes";
 import { buildAbsoluteUrl, buildProductJsonLd } from "@/lib/seo";
 
@@ -28,7 +26,7 @@ export async function generateMetadata({
 
   if (!product) {
     return {
-      title: "Product Not Found — FactsScan Store",
+      title: "Product details — FactsScan Store",
       robots: {
         index: false,
         follow: false,
@@ -72,45 +70,22 @@ export default async function StoreProductDetailPage({
   params,
 }: ProductPageProps) {
   const { id } = await params;
-  const mockProduct = getProductById(id);
-
-  const product: StoreProduct =
-    mockProduct ??
-    ({
-      id,
-      name: "Loading product...",
-      brand: "",
-      category: "Snacks & Bars",
-      grade: "A",
-      score: 0,
-      images: [],
-      weight: "",
-      verdict: "",
-      warnings: [],
-      positives: [],
-      tags: [],
-      nutritionPer100g: {
-        energyKcal: 0,
-        proteinG: 0,
-        sugarG: 0,
-        fibreG: 0,
-        sodiumMg: 0,
-        satFatG: 0,
-      },
-    } as unknown as StoreProduct);
-
-  const productJsonLd = mockProduct ? buildProductJsonLd(mockProduct) : null;
+  // Only the mock products are known on the server; API products are loaded
+  // in the browser by ProductDetailPageClient.
+  const product = getProductById(id);
 
   return (
     <>
-      {productJsonLd ? (
+      {product ? (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd) }}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(buildProductJsonLd(product)),
+          }}
         />
       ) : null}
       <Suspense fallback={<div className="min-h-screen bg-white" />}>
-        <ProductDetailPageClient product={product} />
+        <ProductDetailPageClient productId={id} initialProduct={product} />
       </Suspense>
     </>
   );

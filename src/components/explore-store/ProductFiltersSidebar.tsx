@@ -15,7 +15,8 @@ import {
 interface ProductFiltersSidebarProps {
   filters: ProductFilterState;
   filteredCount: number;
-  unscoredCount: number;
+  /** Matches ignoring the score range; left out when the API does not send it. */
+  unscoredCount?: number;
   onChangeCategory: (category: StoreCategory) => void;
   onToggleGrade: (grade: HealthGrade) => void;
   onChangeDiet: (diet: DietFilter) => void;
@@ -91,6 +92,10 @@ export default function ProductFiltersSidebar({
     []
   );
 
+  const categoryTotal =
+    apiCategories && apiCategories.length > 0 && onSelectCategoryId
+      ? apiCategories.length
+      : categoryCounts.length;
   const visibleCategories = showAllCats
     ? categoryCounts
     : categoryCounts.slice(0, CATMAX);
@@ -154,9 +159,7 @@ export default function ProductFiltersSidebar({
         <h4 className="mb-2.5 flex items-center justify-between text-[0.92rem] font-extrabold text-[#14261B]">
           <span>Categories</span>
           <span className="min-w-[26px] rounded-full bg-[#E8F5EC] px-2.5 py-0.5 text-center text-[0.74rem] font-extrabold text-[#007A37]">
-            {apiCategories && apiCategories.length > 0 && onSelectCategoryId
-              ? apiCategories.length
-              : categoryCounts.length}
+            {categoryTotal}
           </span>
         </h4>
 
@@ -301,9 +304,7 @@ export default function ProductFiltersSidebar({
           })}
         </div>
 
-        {(apiCategories && apiCategories.length > 0 && onSelectCategoryId
-          ? apiCategories.length
-          : categoryCounts.length) > CATMAX && (
+        {categoryTotal > CATMAX && (
           <button
             type="button"
             onClick={() => setShowAllCats((prev) => !prev)}
@@ -312,13 +313,7 @@ export default function ProductFiltersSidebar({
             <span>
               {showAllCats
                 ? "Show less"
-                : `Show all (${
-                    apiCategories &&
-                    apiCategories.length > 0 &&
-                    onSelectCategoryId
-                      ? apiCategories.length
-                      : categoryCounts.length
-                  })`}
+                : `Show all (${categoryTotal})`}
             </span>
             <svg
               viewBox="0 0 24 24"
@@ -418,7 +413,9 @@ export default function ProductFiltersSidebar({
         <h4 className="mb-2.5 flex items-center justify-between text-[0.92rem] font-extrabold text-[#14261B]">
           <span>Score</span>
           <span className="text-[0.78rem] font-bold text-[#4A5E52]">
-            {filteredCount} of {unscoredCount}
+            {unscoredCount === undefined
+              ? filteredCount
+              : `${filteredCount} of ${unscoredCount}`}
           </span>
         </h4>
 

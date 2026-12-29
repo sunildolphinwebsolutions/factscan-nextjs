@@ -36,10 +36,10 @@ export const API_ENDPOINTS = {
     items: "/api/items",
   },
   exploreStore: {
-    index: "/api/web/explore-store",
-    productFilter: "/api/web/explore-store/product/filter",
+    index: `${WEB_API}/explore-store`,
+    productFilter: `${WEB_API}/explore-store/product/filter`,
     productDetail: (productId: string | number) =>
-      `/api/web/explore-store/products/${productId}`,
+      `${WEB_API}/explore-store/products/${productId}`,
   },
 } as const;
 

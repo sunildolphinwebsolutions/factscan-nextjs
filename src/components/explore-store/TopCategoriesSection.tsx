@@ -18,7 +18,7 @@ import { StoreCategory } from "./types";
 interface TopCategoriesSectionProps {
   onSelectCategory: (category: StoreCategory) => void;
   mostScannedCategories?: ExploreStoreMostScannedCategory[];
-  onSelectCategoryId?: (categoryId: number | undefined) => void;
+  onSelectCategoryId?: (categoryId: number | undefined, level?: number) => void;
 }
 
 const CATEGORY_PARENT_LABEL: Record<Exclude<StoreCategory, "All">, string> = {
@@ -92,7 +92,7 @@ export default function TopCategoriesSection({
                 type="button"
                 onClick={() => {
                   if (onSelectCategoryId) {
-                    onSelectCategoryId(item.id);
+                    onSelectCategoryId(item.id, item.level);
                   } else {
                     onSelectCategory(item.name as StoreCategory);
                   }

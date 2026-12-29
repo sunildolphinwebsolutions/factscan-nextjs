@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ROUTES } from "@/lib/routes";
-import { useExploreStore } from "@/store/useExploreStore";
+import { INITIAL_FILTER_STATE, useExploreStore } from "@/store/useExploreStore";
 import CategoryExploreView from "./CategoryExploreView";
 import MostScannedSection from "./MostScannedSection";
 import MyListDrawer from "./MyListDrawer";
@@ -58,13 +58,20 @@ export default function ExploreStorePageClient() {
     number | undefined
   >(undefined);
   const [selectedCategoryLevel, setSelectedCategoryLevel] = useState<number>(1);
-  const [currentPage, setCurrentPage] = useState<number>(1);
   const { data: exploreStoreData, isLoading: isExploreStoreLoading } =
     useExploreStoreQuery();
 
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filters, selectedCategoryId, selectedCategoryLevel]);
+  // The page belongs to one filter + category selection; when either changes,
+  // the stored page no longer matches and the list starts at page 1 again.
+  const [pageState, setPageState] = useState({
+    filters,
+    categoryId: selectedCategoryId,
+    page: 1,
+  });
+  const currentPage =
+    pageState.filters === filters && pageState.categoryId === selectedCategoryId
+      ? pageState.page
+      : 1;
 
   const apiFilterParams = useMemo(
     () =>
@@ -140,25 +147,9 @@ export default function ExploreStorePageClient() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
-  const handleExploreHighProtein = () => {
-    setFilters((prev) => ({
-      ...prev,
-      tag: "high-protein",
-      category: "All",
-      grades: ["A", "B"],
-    }));
-    scrollToListing();
-  };
-
   const handleSeeAllMostScanned = () => {
     setFilters((prev) => ({ ...prev, sortBy: "most-scanned" }));
     scrollToListing();
-  };
-
-  const handleScrollToApp = () => {
-    document
-      .getElementById("app-band")
-      ?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   return (
@@ -182,11 +173,11 @@ export default function ExploreStorePageClient() {
           <StorePromoSlider
             selectedCategory={filters.category}
             onSelectCategory={handleSelectCategory}
-            onExploreHighProtein={handleExploreHighProtein}
-            onSelectProduct={handleOpenProduct}
-            onScrollToApp={handleScrollToApp}
-            savedCount={savedProducts.length}
-            onOpenMyList={() => setMyListOpen(true)}
+            onApplyFilters={(bannerFilters) => {
+              setSelectedCategoryId(undefined);
+              setFilters({ ...INITIAL_FILTER_STATE, ...bannerFilters });
+              scrollToListing();
+            }}
             banners={exploreStoreData?.banners}
             featuredCategories={exploreStoreData?.featured_categories}
             isLoading={isExploreStoreLoading}
@@ -204,7 +195,11 @@ export default function ExploreStorePageClient() {
               pagination={apiFilterData?.products?.pagination}
               currentPage={currentPage}
               onPageChange={(page) => {
-                setCurrentPage(page);
+                setPageState({
+                  filters,
+                  categoryId: selectedCategoryId,
+                  page,
+                });
                 scrollToListing();
               }}
               filters={filters}

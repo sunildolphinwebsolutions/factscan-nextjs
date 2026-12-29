@@ -7,7 +7,16 @@ export interface ApiResponse<T> {
 export interface ApiRequestOptions<T = unknown> {
   /** Override the base URL (e.g. `""` for this site's own `/api/*` route handlers). */
   baseURL?: string;
-  params?: Record<string, string | number | boolean | undefined | null>;
+  /** Query string values. Arrays are sent as `key[]=a&key[]=b`; undefined / null are skipped. */
+  params?: Record<
+    string,
+    | string
+    | number
+    | boolean
+    | ReadonlyArray<string | number>
+    | undefined
+    | null
+  >;
   headers?: Record<string, string>;
   signal?: AbortSignal;
   timeout?: number;

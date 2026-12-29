@@ -99,14 +99,11 @@ export function useExploreStoreQuery() {
   });
 }
 
-
 export function useExploreStoreProductFilterQuery(
   params?: ExploreStoreFilterParams
 ) {
   return useQuery({
-    queryKey: queryKeys.exploreStore.productFilter(
-      (params ?? {}) as Record<string, unknown>
-    ),
+    queryKey: queryKeys.exploreStore.productFilter(params ?? {}),
     queryFn: ({ signal }) => getFilteredExploreStoreProducts(params, signal),
     placeholderData: keepPreviousData,
   });

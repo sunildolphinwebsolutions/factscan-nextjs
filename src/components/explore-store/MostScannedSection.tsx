@@ -1,11 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import {
-  FlameIcon,
-  TrendingDownIcon,
-  TrendingUpIcon,
-} from "./StoreIcons";
+import { FlameIcon, TrendingDownIcon, TrendingUpIcon } from "./StoreIcons";
 import {
   formatScanCount,
   getGradeMeta,
@@ -15,8 +11,8 @@ import {
   RankedScannedProduct,
 } from "./storeService";
 import type { ExploreStoreMostScannedProduct } from "@/types/exploreStore";
-import { normalizeStoreImageUrl } from "./exploreStoreMappers";
-import { HealthGrade, ScoreVerdict, StoreProduct } from "./types";
+import { mapApiMostScannedToRanked } from "./exploreStoreMappers";
+import { HealthGrade, StoreProduct } from "./types";
 
 interface MostScannedSectionProps {
   onSelectProduct: (product: StoreProduct) => void;
@@ -31,62 +27,6 @@ const GRADE_TINT: Record<HealthGrade, string> = {
   D: "#FDF0E6",
   E: "#FDECEC",
 };
-
-const VALID_GRADES = new Set<HealthGrade>(["A", "B", "C", "D", "E"]);
-
-function toHealthGrade(grade: string | null | undefined): HealthGrade {
-  const upper = grade?.toUpperCase() as HealthGrade | undefined;
-  return upper && VALID_GRADES.has(upper) ? upper : "C";
-}
-
-function mapApiMostScannedToRanked(
-  item: ExploreStoreMostScannedProduct
-): RankedScannedProduct {
-  const grade = toHealthGrade(item.grade);
-  const verdict = (item.quality ??
-    (grade === "A"
-      ? "Excellent"
-      : grade === "B"
-        ? "Good"
-        : grade === "C"
-          ? "Average"
-          : "Poor")) as ScoreVerdict;
-
-  const product: StoreProduct = {
-    id: String(item.id),
-    name: item.name,
-    brand: item.brand,
-    weight: item.weight ?? "",
-    category: "Snacks & Bars",
-    grade,
-    score: item.score ?? 0,
-    verdict,
-    images: [normalizeStoreImageUrl(item.image)],
-    tags: [],
-    warnings: [],
-    positives: [],
-    scanCount: item.scan_count,
-    price: 0,
-    packBg: "#F4F7F5",
-    packAccent: "#00843A",
-    packTextColor: "#14261B",
-    nutritionPer100g: {
-      energyKcal: 0,
-      proteinG: 0,
-      sugarG: 0,
-      fibreG: 0,
-      sodiumMg: 0,
-      satFatG: 0,
-    },
-  };
-
-  return {
-    product,
-    rank: item.rank,
-    scans: item.scan_count,
-    trendPercent: item.growth_percent ?? 0,
-  };
-}
 
 export default function MostScannedSection({
   onSelectProduct,
@@ -135,21 +75,23 @@ export default function MostScannedSection({
             className="h-[42px] w-[42px] object-contain mix-blend-multiply sm:h-[50px] sm:w-[50px]"
             loading="lazy"
           />
-          <span
-            className="absolute -bottom-2 -right-1.5 flex min-h-[29px] w-[26px] flex-col items-center pb-1.5 pt-0.5 text-white shadow-xs"
-            style={{
-              backgroundColor: gradeMeta.bgColor,
-              clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)",
-            }}
-            aria-label={`Grade ${product.grade}`}
-          >
-            <span className="rounded-[2px] bg-white px-[2px] text-[5.5px] font-black uppercase leading-tight tracking-[0.03em] text-[#14261B]">
-              GRADE
+          {!product.isUnscored && (
+            <span
+              className="absolute -bottom-2 -right-1.5 flex min-h-[29px] w-[26px] flex-col items-center pb-1.5 pt-0.5 text-white shadow-xs"
+              style={{
+                backgroundColor: gradeMeta.bgColor,
+                clipPath: "polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)",
+              }}
+              aria-label={`Grade ${product.grade}`}
+            >
+              <span className="rounded-[2px] bg-white px-[2px] text-[5.5px] font-black uppercase leading-tight tracking-[0.03em] text-[#14261B]">
+                GRADE
+              </span>
+              <span className="text-[12px] font-black leading-none">
+                {product.grade}
+              </span>
             </span>
-            <span className="text-[12px] font-black leading-none">
-              {product.grade}
-            </span>
-          </span>
+          )}
         </span>
 
         <span className="min-w-0">
@@ -162,7 +104,9 @@ export default function MostScannedSection({
               style={{ backgroundColor: gradeMeta.dotColor }}
               aria-hidden="true"
             />
-            {product.score}/100 · {product.verdict}
+            {product.isUnscored
+              ? "Not rated yet"
+              : `${product.score}/100 · ${product.verdict}`}
           </small>
         </span>
 

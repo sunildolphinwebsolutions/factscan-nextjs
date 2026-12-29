@@ -9,8 +9,12 @@ interface ProductHighlightsTabsProps {
 }
 
 export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
-  const [activeTab, setActiveTab] = useState<"highlights" | "faq">("highlights");
-  const [negPosTab, setNegPosTab] = useState<"negatives" | "positives">("negatives");
+  const [activeTab, setActiveTab] = useState<"highlights" | "faq">(
+    "highlights",
+  );
+  const [negPosTab, setNegPosTab] = useState<"negatives" | "positives">(
+    "negatives",
+  );
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const np = product.nutritionPer100g;
@@ -29,7 +33,12 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
     product.warnings.length > 0
       ? product.warnings.slice(0, 3).map((w, i) => ({
           title: w,
-          sub: i === 0 ? "High in sat. fat" : i === 1 ? "High energy" : "Moderate sugar",
+          sub:
+            i === 0
+              ? "High in sat. fat"
+              : i === 1
+                ? "High energy"
+                : "Moderate sugar",
           val:
             i === 0
               ? `${np?.satFatG ?? 9.7} g`
@@ -105,14 +114,16 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
   const faqs = [
     {
       q: `Is ${product.name} healthy?`,
-      a: `It scores ${product.score}/100 (Grade ${product.grade}). ${
-        product.warnings.length > 0
-          ? `It is ${product.warnings
-              .slice(0, 3)
-              .map((w) => w.toLowerCase())
-              .join(", ")} per 100 g, so it is best eaten occasionally.`
-          : "It has a balanced nutritional profile for regular consumption."
-      }`,
+      a: product.isUnscored
+        ? "This product has not been rated yet."
+        : `It scores ${product.score}/100 (Grade ${product.grade}). ${
+            product.warnings.length > 0
+              ? `It is ${product.warnings
+                  .slice(0, 3)
+                  .map((w) => w.toLowerCase())
+                  .join(", ")} per 100 g, so it is best eaten occasionally.`
+              : "It has a balanced nutritional profile for regular consumption."
+          }`,
     },
     {
       q: `How much protein is in one ${product.weight} pack?`,
@@ -218,7 +229,9 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
                 <div
                   key={row.label}
                   className={`flex items-center justify-between py-2.5 text-[14px] ${
-                    row.indent ? "pl-3 text-[#4A5E52]" : "font-bold text-[#14261B]"
+                    row.indent
+                      ? "pl-3 text-[#4A5E52]"
+                      : "font-bold text-[#14261B]"
                   }`}
                 >
                   <span>{row.label}</span>
@@ -476,7 +489,10 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
                       <div className="flex items-center gap-3">
                         <span
                           className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px]"
-                          style={{ backgroundColor: item.bg, color: item.iconColor }}
+                          style={{
+                            backgroundColor: item.bg,
+                            color: item.iconColor,
+                          }}
                         >
                           <svg
                             viewBox="0 0 24 24"

@@ -1,100 +1,38 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ROUTES } from "@/lib/routes";
-import { normalizeStoreImageUrl } from "./exploreStoreMappers";
+import {
+  normalizeStoreImageUrl,
+  resolveBannerLink,
+  type BannerLink,
+} from "./exploreStoreMappers";
 import type {
   ExploreStoreBanner,
   ExploreStoreFeaturedCategory,
 } from "@/types/exploreStore";
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  CrownIcon,
-  DumbbellIcon,
-  MegaphoneIcon,
-  ScanLineIcon,
-} from "./StoreIcons";
-import { getCategoryCounts, getProductById } from "./storeService";
-import { StoreCategory, StoreProduct } from "./types";
+import { ChevronLeftIcon, ChevronRightIcon } from "./StoreIcons";
+import { StoreCategory } from "./types";
 
 interface StorePromoSliderProps {
   selectedCategory: StoreCategory;
   onSelectCategory: (category: StoreCategory) => void;
-  onExploreHighProtein: () => void;
-  onSelectProduct: (product: StoreProduct) => void;
-  onScrollToApp: () => void;
-  savedCount: number;
-  onOpenMyList: () => void;
+  /** Called when a banner links to a filtered product list. */
+  onApplyFilters: (
+    filters: Extract<BannerLink, { kind: "filters" }>["filters"],
+  ) => void;
   banners?: ExploreStoreBanner[];
   featuredCategories?: ExploreStoreFeaturedCategory[];
   isLoading?: boolean;
   selectedCategoryId?: number;
-  onSelectCategoryId?: (categoryId: number | undefined) => void;
+  onSelectCategoryId?: (categoryId: number | undefined, level?: number) => void;
 }
-
-type CategoryVisual =
-  | { kind: "single"; src: string }
-  | { kind: "collage"; srcs: [string, string] };
-
-const CATEGORY_VISUALS: Record<Exclude<StoreCategory, "All">, CategoryVisual> = {
-  "Breakfast & Oats": {
-    kind: "single",
-    src: "/images/categories/ab241d87-da5b-4830-b38f-1a6cd30d0d41.webp",
-  },
-  "Biscuits & Cookies": {
-    kind: "single",
-    src: "/images/categories/image.png",
-  },
-  "Snacks & Bars": {
-    kind: "collage",
-    srcs: [
-      "/images/51jz+l8ve3L._SL1080_.jpg",
-      "/images/61rrIhK0vNL._SL1500_.jpg",
-    ],
-  },
-  "Beverages & Juices": {
-    kind: "single",
-    src: "/images/categories/42360a5c-b732-4979-8a9b-4e6af192b6d9.webp",
-  },
-  "Dairy & Curd": {
-    kind: "single",
-    src: "/images/categories/474e6e58-1894-4378-86f1-168cc7266d1a.webp",
-  },
-  "Noodles & Meals": {
-    kind: "single",
-    src: "/images/categories/3b0ce887-3b38-4450-b7da-9da0ad8b799d.webp",
-  },
-  "Spreads & Butters": {
-    kind: "collage",
-    srcs: [
-      "/images/61b+Op2zquL._SL1080_.jpg",
-      "/images/51xH3fQ6DqL._SL1000_.jpg",
-    ],
-  },
-  "Chocolates & Sweets": {
-    kind: "single",
-    src: "/images/categories/image copy.png",
-  },
-  "Herbs & Spices": {
-    kind: "single",
-    src: "/images/categories/38047553-95f3-47c6-a1ff-4794e1227d3a.webp",
-  },
-  "Frozen & Quick Bites": {
-    kind: "single",
-    src: "/images/categories/366e5b7d-2028-4935-b9f1-75bfa085c3d7.webp",
-  },
-};
 
 export default function StorePromoSlider({
   selectedCategory,
   onSelectCategory,
-  onExploreHighProtein,
-  onSelectProduct,
-  onScrollToApp,
-  savedCount,
-  onOpenMyList,
+  onApplyFilters,
   banners,
   featuredCategories,
   isLoading = false,
@@ -126,28 +64,22 @@ export default function StorePromoSlider({
     activeSlideRef.current = activeSlide;
   }, [activeSlide]);
 
-
-
-  const categoryCounts = useMemo(
-    () => getCategoryCounts().filter((item) => item.category !== "All"),
-    []
+  const goToSlide = useCallback(
+    (index: number, behavior: ScrollBehavior = "smooth") => {
+      if (slideCount <= 0) return;
+      const next = ((index % slideCount) + slideCount) % slideCount;
+      setActiveSlide(next);
+      activeSlideRef.current = next;
+      const track = trackRef.current;
+      if (track) {
+        track.scrollTo({
+          left: next * track.clientWidth,
+          behavior,
+        });
+      }
+    },
+    [slideCount],
   );
-
-  const oatsProduct = useMemo(() => getProductById("rolled-oats-1kg"), []);
-
-  const goToSlide = useCallback((index: number, behavior: ScrollBehavior = "smooth") => {
-    if (slideCount <= 0) return;
-    const next = ((index % slideCount) + slideCount) % slideCount;
-    setActiveSlide(next);
-    activeSlideRef.current = next;
-    const track = trackRef.current;
-    if (track) {
-      track.scrollTo({
-        left: next * track.clientWidth,
-        behavior,
-      });
-    }
-  }, [slideCount]);
 
   useEffect(() => {
     if (isPaused || slideCount <= 1) return;
@@ -160,7 +92,8 @@ export default function StorePromoSlider({
   useEffect(() => {
     const syncTrackPosition = () => {
       const track = trackRef.current;
-      if (!track || track.clientWidth === 0 || dragStateRef.current.down) return;
+      if (!track || track.clientWidth === 0 || dragStateRef.current.down)
+        return;
       track.scrollTo({
         left: activeSlideRef.current * track.clientWidth,
         behavior: "auto",
@@ -292,8 +225,6 @@ export default function StorePromoSlider({
               Explore Store
             </span>
           </nav>
-
-
         </div>
 
         {/* Promo Slider */}
@@ -317,10 +248,11 @@ export default function StorePromoSlider({
                 dragStateRef.current.moved = false;
               }
             }}
-            className={`flex overflow-x-auto rounded-2xl select-none [scrollbar-width:none] sm:rounded-[24px] [&::-webkit-scrollbar]:hidden ${isDragging
-              ? "cursor-grabbing scroll-auto"
-              : "cursor-grab snap-x snap-mandatory scroll-smooth"
-              }`}
+            className={`flex overflow-x-auto rounded-2xl select-none [scrollbar-width:none] sm:rounded-[24px] [&::-webkit-scrollbar]:hidden ${
+              isDragging
+                ? "cursor-grabbing scroll-auto"
+                : "cursor-grab snap-x snap-mandatory scroll-smooth"
+            }`}
           >
             {isLoading ? (
               <div
@@ -358,7 +290,7 @@ export default function StorePromoSlider({
                   },
                 ];
                 const theme = themes[idx % themes.length];
-                const isExternal = banner.cta_url.startsWith("http");
+                const link = resolveBannerLink(banner.cta_url);
 
                 return (
                   <div
@@ -383,9 +315,9 @@ export default function StorePromoSlider({
                       </p>
                     </div>
                     <div className="relative z-10 col-[1/2] row-start-2 self-center min-[500px]:self-start">
-                      {isExternal ? (
+                      {link.kind === "external" ? (
                         <a
-                          href={banner.cta_url}
+                          href={link.href}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#14261B] px-4 text-[12.5px] font-extrabold text-white transition-transform hover:scale-[1.02] sm:h-10 sm:px-5 sm:text-[13.5px]"
@@ -393,9 +325,18 @@ export default function StorePromoSlider({
                           {banner.cta_text}
                           <ChevronRightIcon className="h-3.5 w-3.5" />
                         </a>
+                      ) : link.kind === "filters" ? (
+                        <button
+                          type="button"
+                          onClick={() => onApplyFilters(link.filters)}
+                          className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#14261B] px-4 text-[12.5px] font-extrabold text-white transition-transform hover:scale-[1.02] sm:h-10 sm:px-5 sm:text-[13.5px] cursor-pointer"
+                        >
+                          {banner.cta_text}
+                          <ChevronRightIcon className="h-3.5 w-3.5" />
+                        </button>
                       ) : (
                         <Link
-                          href={banner.cta_url}
+                          href={link.href}
                           className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#14261B] px-4 text-[12.5px] font-extrabold text-white transition-transform hover:scale-[1.02] sm:h-10 sm:px-5 sm:text-[13.5px]"
                         >
                           {banner.cta_text}
@@ -411,7 +352,8 @@ export default function StorePromoSlider({
                           style={{
                             transitionProperty: "transform, scale, rotate",
                             transitionDuration: "0.4s",
-                            transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)",
+                            transitionTimingFunction:
+                              "cubic-bezier(0.2, 0.8, 0.2, 1)",
                           }}
                           className="h-[90px] w-[90px] rounded-xl object-contain group-hover:-rotate-2 group-hover:scale-[1.07] sm:h-[140px] sm:w-[140px] md:h-[165px] md:w-[165px]"
                           loading="lazy"
@@ -433,10 +375,11 @@ export default function StorePromoSlider({
                 aria-label={`Go to promotion ${idx + 1}`}
                 aria-current={activeSlide === idx ? "true" : undefined}
                 onClick={() => goToSlide(idx)}
-                className={`h-2 cursor-pointer rounded-full border-0 p-0 transition-all duration-300 ${activeSlide === idx
-                  ? "w-[26px] bg-[#007A37]"
-                  : "w-2 bg-[#C9D8CF] hover:bg-[#9FB7AA]"
-                  }`}
+                className={`h-2 cursor-pointer rounded-full border-0 p-0 transition-all duration-300 ${
+                  activeSlide === idx
+                    ? "w-[26px] bg-[#007A37]"
+                    : "w-2 bg-[#C9D8CF] hover:bg-[#9FB7AA]"
+                }`}
               />
             ))}
           </div>
@@ -460,8 +403,9 @@ export default function StorePromoSlider({
               aria-label="Scroll categories left"
               tabIndex={canScrollLeft ? 0 : -1}
               aria-hidden={!canScrollLeft}
-              className={`absolute left-1 top-[50px] z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] sm:-left-5 sm:top-[68px] ${canScrollLeft ? "opacity-100" : "pointer-events-none opacity-0"
-                }`}
+              className={`absolute left-1 top-[50px] z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] sm:-left-5 sm:top-[68px] ${
+                canScrollLeft ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
             >
               <ChevronLeftIcon className="h-[18px] w-[18px]" />
             </button>
@@ -471,8 +415,9 @@ export default function StorePromoSlider({
               aria-label="Scroll categories right"
               tabIndex={canScrollRight ? 0 : -1}
               aria-hidden={!canScrollRight}
-              className={`absolute right-1 top-[50px] z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] sm:-right-5 sm:top-[68px] ${canScrollRight ? "opacity-100" : "pointer-events-none opacity-0"
-                }`}
+              className={`absolute right-1 top-[50px] z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] sm:-right-5 sm:top-[68px] ${
+                canScrollRight ? "opacity-100" : "pointer-events-none opacity-0"
+              }`}
             >
               <ChevronRightIcon className="h-[18px] w-[18px]" />
             </button>
@@ -484,73 +429,81 @@ export default function StorePromoSlider({
               aria-label="Categories"
               className="grid auto-cols-[92px] grid-flow-col gap-2.5 overflow-x-auto scroll-smooth px-1 pb-1.5 pt-1 [scroll-padding-left:4px] [scroll-snap-type:x_proximity] [scrollbar-width:none] sm:auto-cols-[128px] sm:gap-3.5 sm:pb-2.5 [&::-webkit-scrollbar]:hidden"
             >
-              {isLoading ? (
-                Array.from({ length: 8 }).map((_, idx) => (
-                  <div
-                    key={idx}
-                    aria-hidden="true"
-                    className="flex snap-start flex-col items-center gap-2"
-                  >
-                    <div className="flex h-[92px] w-[92px] items-center justify-center rounded-[14px] bg-[#F3F5F4] sm:h-[128px] sm:w-[128px] sm:rounded-[18px]">
-                      <img
-                        src="/data/loader.gif"
-                        alt="Loading..."
-                        className="h-8 w-8 object-contain"
-                      />
-                    </div>
-                    <div className="h-3.5 w-16 animate-pulse rounded bg-[#F3F5F4]" />
-                  </div>
-                ))
-              ) : featuredCategories && featuredCategories.length > 0
-                ? featuredCategories.map((item) => {
-                  const isSelected =
-                    selectedCategoryId === item.id ||
-                    selectedCategory === item.name;
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isSelected}
-                      onClick={() => {
-                        if (onSelectCategoryId) {
-                          onSelectCategoryId(isSelected ? undefined : item.id);
-                        } else {
-                          onSelectCategory(
-                            isSelected ? "All" : (item.name as StoreCategory)
-                          );
-                        }
-                      }}
-                      className="group flex cursor-pointer snap-start flex-col items-center gap-2 bg-transparent p-0 text-center text-[#14261B]"
+              {isLoading
+                ? Array.from({ length: 8 }).map((_, idx) => (
+                    <div
+                      key={idx}
+                      aria-hidden="true"
+                      className="flex snap-start flex-col items-center gap-2"
                     >
-                      <span
-                        className={`relative grid h-[92px] w-[92px] place-items-center overflow-hidden rounded-[14px] bg-[#F3F5F4] transition-shadow duration-200 group-hover:shadow-[0_12px_24px_rgba(10,92,43,0.13)] sm:h-[128px] sm:w-[128px] sm:rounded-[18px] ${isSelected
-                          ? "ring-[2.5px] ring-[#007A37]"
-                          : "ring-1 ring-inset ring-[#14261B]/5"
-                          }`}
-                      >
+                      <div className="flex h-[92px] w-[92px] items-center justify-center rounded-[14px] bg-[#F3F5F4] sm:h-[128px] sm:w-[128px] sm:rounded-[18px]">
                         <img
-                          src={normalizeStoreImageUrl(item.image)}
-                          alt={item.name}
-                          style={{
-                            transitionProperty: "transform, scale, rotate",
-                            transitionDuration: "0.4s",
-                            transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)",
-                          }}
-                          className="h-full w-full object-cover group-hover:-rotate-2 group-hover:scale-[1.07]"
-                          loading="lazy"
+                          src="/data/loader.gif"
+                          alt="Loading..."
+                          className="h-8 w-8 object-contain"
                         />
-                      </span>
-                      <b
-                        className={`line-clamp-2 max-w-[92px] text-[0.8rem] font-extrabold leading-[1.25] sm:max-w-[128px] sm:text-[14.72px] ${isSelected ? "text-[#007A37]" : "text-[#14261B]"
-                          }`}
-                      >
-                        {item.name}
-                      </b>
-                    </button>
-                  );
-                })
-                : null}
+                      </div>
+                      <div className="h-3.5 w-16 animate-pulse rounded bg-[#F3F5F4]" />
+                    </div>
+                  ))
+                : featuredCategories && featuredCategories.length > 0
+                  ? featuredCategories.map((item) => {
+                      const isSelected =
+                        selectedCategoryId === item.id ||
+                        selectedCategory === item.name;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          role="tab"
+                          aria-selected={isSelected}
+                          onClick={() => {
+                            if (onSelectCategoryId) {
+                              onSelectCategoryId(
+                                isSelected ? undefined : item.id,
+                                item.level,
+                              );
+                            } else {
+                              onSelectCategory(
+                                isSelected
+                                  ? "All"
+                                  : (item.name as StoreCategory),
+                              );
+                            }
+                          }}
+                          className="group flex cursor-pointer snap-start flex-col items-center gap-2 bg-transparent p-0 text-center text-[#14261B]"
+                        >
+                          <span
+                            className={`relative grid h-[92px] w-[92px] place-items-center overflow-hidden rounded-[14px] bg-[#F3F5F4] transition-shadow duration-200 group-hover:shadow-[0_12px_24px_rgba(10,92,43,0.13)] sm:h-[128px] sm:w-[128px] sm:rounded-[18px] ${
+                              isSelected
+                                ? "ring-[2.5px] ring-[#007A37]"
+                                : "ring-1 ring-inset ring-[#14261B]/5"
+                            }`}
+                          >
+                            <img
+                              src={normalizeStoreImageUrl(item.image)}
+                              alt={item.name}
+                              style={{
+                                transitionProperty: "transform, scale, rotate",
+                                transitionDuration: "0.4s",
+                                transitionTimingFunction:
+                                  "cubic-bezier(0.2, 0.8, 0.2, 1)",
+                              }}
+                              className="h-full w-full object-cover group-hover:-rotate-2 group-hover:scale-[1.07]"
+                              loading="lazy"
+                            />
+                          </span>
+                          <b
+                            className={`line-clamp-2 max-w-[92px] text-[0.8rem] font-extrabold leading-[1.25] sm:max-w-[128px] sm:text-[14.72px] ${
+                              isSelected ? "text-[#007A37]" : "text-[#14261B]"
+                            }`}
+                          >
+                            {item.name}
+                          </b>
+                        </button>
+                      );
+                    })
+                  : null}
             </div>
           </div>
         </div>
@@ -558,4 +511,3 @@ export default function StorePromoSlider({
     </section>
   );
 }
-

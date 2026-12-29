@@ -6,6 +6,7 @@ const NGROK_HOST_SUFFIXES = [
   ".ngrok-free.dev",
   ".ngrok.io",
   ".ngrok.app",
+  ".ngrok.dev",
 ];
 
 /**
