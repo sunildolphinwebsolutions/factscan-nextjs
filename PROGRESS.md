@@ -17,9 +17,63 @@ Open temporary shortcuts that must be fixed before production are listed in
   screen from the save response. Custom allergies included.
 - **Header name after onboarding: done.** The name step saves through
   `/api/auth/profile`, which also rewrites the customer cookie.
+- **Explore Store API: partly done.** Store page, product filter and product
+  detail use the API; some sections still use mock data (see `AGENTS.md`).
 - **Next phase:** "Resend code", referral API.
 - **Razorpay Pro subscription:** built (see `Pro_Subscription_Payment_flow.md`);
   now uses the real login instead of the dev token.
+
+---
+
+## 2026-12-29
+
+### Fixed: Explore Store against the real API
+- Non-Veg sent `nonveg`, which the API rejects; it now sends `nvg`.
+- Allergens use the API's names. `treenut` was silently ignored, so nothing
+  was filtered out.
+- Products without a score show "Not rated yet" instead of grade C, 0/100
+  (`isUnscored`): cards, most scanned, product page, share text, FAQ.
+- New `VegMark`: shows veg / non-veg from the API; every product used to be
+  marked vegetarian. No mark when the diet is unknown.
+- Banner buttons (`resolveBannerLink`): API filter URLs apply the filters on
+  the page, `/pro` opens `/subscription`; they used to lead to a 404.
+- Allergen and unrated-product types match the real response.
+
+### Verified (real API)
+- Live API: sorting, pages, diet, allergen, nutrition and category filters,
+  banners, one rated and one unrated product (10 headless Chrome checks).
+- `tsc`, eslint (no errors in the store files), `next build` and the mocked
+  regression checks pass.
+
+### Added earlier, logged now: Explore Store API (merged from `sunil-dev`)
+- Store page, product filter (server pagination, category tree) and product
+  detail read from `/api/web/explore-store`.
+
+### Modified: Explore Store code aligned with the project conventions
+- `endpoints.ts`: store paths use the shared `WEB_API` prefix.
+- `exploreStore.service.ts`: the hand-written query string is replaced by the
+  `params` option of `apiGet` (which now accepts arrays); typed query key.
+- `exploreStoreMappers.ts`: one shared mapper builds complete products (no
+  `as unknown as` casts); ngrok images use `isNgrokUrl` / `API_PROXY_PREFIX`;
+  `.ngrok.dev` added to the known ngrok hosts.
+- Removed unused code and props from `StorePromoSlider`.
+
+### Fixed: Explore Store
+- Sort "Grade E–A" sent `asc_grade`; it now sends `desc_grade`.
+- Featured and top categories always filtered as level 1; they now send their
+  own level.
+- Changing a filter on page 2+ no longer sends an extra request for the old
+  page (also fixes the eslint `set-state-in-effect` error).
+- Product counts show the API total, not the number on the current page.
+- A product that fails to load shows an error with "Try again" instead of a
+  fake "Loading product..." with grade A.
+- Products without an image use the default image instead of an empty `src`.
+
+### Verified (Explore Store)
+- `tsc` and `next build` pass; no eslint errors in the changed files.
+- 18 headless Chrome checks pass on the production build with mocked API
+  responses (list, sort, pages, category levels, images, detail, error state).
+- The real backend was offline for this part; tested later (see above).
 
 ---
 

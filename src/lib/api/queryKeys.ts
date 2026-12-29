@@ -1,3 +1,5 @@
+import type { ExploreStoreFilterParams } from "@/types/exploreStore";
+
 /**
  * Central React Query key factory grouped by feature domain.
  */
@@ -24,7 +26,7 @@ export const queryKeys = {
   exploreStore: {
     all: ["explore-store"] as const,
     index: () => [...queryKeys.exploreStore.all, "index"] as const,
-    productFilter: (params: Record<string, unknown>) =>
+    productFilter: (params: ExploreStoreFilterParams) =>
       [...queryKeys.exploreStore.all, "product-filter", params] as const,
     productDetail: (productId: string | number) =>
       [...queryKeys.exploreStore.all, "product-detail", String(productId)] as const,

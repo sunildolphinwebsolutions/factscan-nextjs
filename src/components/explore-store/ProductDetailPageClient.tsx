@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ROUTES } from "@/lib/routes";
 import { useExploreStore } from "@/store/useExploreStore";
 import ProductCard from "./ProductCard";
@@ -11,6 +11,7 @@ import ProductPackThumbnail from "./ProductPackThumbnail";
 import ProductWarningOctagons from "./ProductWarningOctagons";
 import HealthScoreBreakdown from "./HealthScoreBreakdown";
 import { ProductHighlightsTabs } from "./ProductHighlightsTabs";
+import VegMark from "./VegMark";
 import { InfoIcon } from "./StoreIcons";
 import { canShowBuyLinks, getGradeMeta } from "./storeService";
 import { StoreProduct } from "./types";
@@ -22,12 +23,84 @@ import {
 } from "./useStoreQueries";
 
 interface ProductDetailPageClientProps {
-  product: StoreProduct;
+  productId: string;
+  /** Known only for mock products; API products are loaded here. */
+  initialProduct?: StoreProduct;
 }
 
+/** Loads the product from the API, then shows it (or a loading / error state). */
 export default function ProductDetailPageClient({
-  product: initialProduct,
+  productId,
+  initialProduct,
 }: ProductDetailPageClientProps) {
+  const { data, isLoading, isFetching, refetch } =
+    useExploreStoreProductDetailQuery(productId);
+  const product = useMemo(
+    () => (data ? mapApiProductDetailToStoreProduct(data) : initialProduct),
+    [data, initialProduct],
+  );
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [productId]);
+
+  if (isLoading) return <ProductDetailSkeleton />;
+
+  if (!product) {
+    return (
+      <main className="grid w-full flex-1 place-items-center bg-white px-4 py-20 text-center">
+        <div role="alert">
+          <h1 className="text-[24px] font-black text-[#14261B]">
+            We couldn&apos;t load this product
+          </h1>
+          <p className="mt-2 text-sm font-semibold text-[#4A5E52]">
+            It may no longer be available, or the connection failed.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => void refetch()}
+              disabled={isFetching}
+              className="cursor-pointer rounded-xl bg-[#00843A] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#0A5C2B] disabled:cursor-wait disabled:opacity-60"
+            >
+              {isFetching ? "Loading…" : "Try again"}
+            </button>
+            <Link
+              href={ROUTES.store.root}
+              className="rounded-xl border border-[#DCE5DF] px-5 py-2.5 text-sm font-extrabold text-[#14261B] transition hover:bg-[#E8F5EC]"
+            >
+              Back to store
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  return <ProductDetailContent product={product} />;
+}
+
+function ProductDetailSkeleton() {
+  return (
+    <div className="min-h-screen bg-[#f4f6f5]">
+      <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <div className="aspect-square w-full animate-pulse rounded-3xl bg-white/80" />
+          </div>
+          <div className="space-y-4 lg:col-span-7">
+            <div className="h-6 w-32 animate-pulse rounded-full bg-white/80" />
+            <div className="h-10 w-3/4 animate-pulse rounded-xl bg-white/80" />
+            <div className="h-24 w-full animate-pulse rounded-2xl bg-white/80" />
+            <div className="h-40 w-full animate-pulse rounded-2xl bg-white/80" />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProductDetailContent({ product }: { product: StoreProduct }) {
   const router = useRouter();
   const savedIds = useExploreStore((state) => state.savedIds);
   const toggleSave = useExploreStore((state) => state.toggleSave);
@@ -36,21 +109,8 @@ export default function ProductDetailPageClient({
   const [copiedShare, setCopiedShare] = useState(false);
   const [showScoreInfo, setShowScoreInfo] = useState(false);
 
-  useLayoutEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, [initialProduct.id]);
-
-  const { data: apiProductDetail, isLoading: isApiDetailLoading } =
-    useExploreStoreProductDetailQuery(initialProduct.id);
-  const { data: queriedProduct } = useProductDetailQuery(
-    initialProduct.id,
-    initialProduct
-  );
-  const product = apiProductDetail
-    ? mapApiProductDetailToStoreProduct(apiProductDetail)
-    : (queriedProduct ?? initialProduct);
   const { data: betterAlternative } = useProductDetailQuery(
-    product.betterAlternativeId ?? ""
+    product.betterAlternativeId ?? "",
   );
   const { data: relatedProducts = [] } = useRelatedProductsQuery(product, 9);
   const similarRef = useRef<HTMLDivElement>(null);
@@ -86,33 +146,17 @@ export default function ProductDetailPageClient({
     recordRecent(product.id);
   }, [product.id, recordRecent]);
 
-  if (!apiProductDetail && isApiDetailLoading) {
-    return (
-      <div className="min-h-screen bg-[#f4f6f5]">
-        <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <div className="aspect-square w-full animate-pulse rounded-3xl bg-white/80" />
-            </div>
-            <div className="space-y-4 lg:col-span-7">
-              <div className="h-6 w-32 animate-pulse rounded-full bg-white/80" />
-              <div className="h-10 w-3/4 animate-pulse rounded-xl bg-white/80" />
-              <div className="h-24 w-full animate-pulse rounded-2xl bg-white/80" />
-              <div className="h-40 w-full animate-pulse rounded-2xl bg-white/80" />
-            </div>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   const handleShare = async () => {
     const shareUrl = window.location.href;
     if (navigator.share) {
       try {
         await navigator.share({
-          title: `${product.name} — FactsScan Score ${product.score}/100`,
-          text: `${product.brand} ${product.name} scored ${product.score}/100 (Grade ${product.grade}) on FactsScan.`,
+          title: product.isUnscored
+            ? `${product.name} — FactsScan`
+            : `${product.name} — FactsScan Score ${product.score}/100`,
+          text: product.isUnscored
+            ? `${product.brand} ${product.name} on FactsScan.`
+            : `${product.brand} ${product.name} scored ${product.score}/100 (Grade ${product.grade}) on FactsScan.`,
           url: shareUrl,
         });
         return;
@@ -208,32 +252,35 @@ export default function ProductDetailPageClient({
             {/* Score & Grade Ribbon Row */}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#EEF3F0] py-4">
               <div className="flex items-center gap-3">
-                <span
-                  className="flex h-5 w-5 items-center justify-center rounded-[4px] border-[1.5px] border-[#00843A] bg-white"
-                  title="Vegetarian"
-                >
-                  <span className="h-2.5 w-2.5 rounded-full bg-[#00843A]" />
-                </span>
+                <VegMark dietMark={product.dietMark} size="md" />
 
-                <span
-                  className="h-3 w-3 shrink-0 rounded-full"
-                  style={{ backgroundColor: gradeMeta.dotColor }}
-                  aria-hidden="true"
-                />
-
-                <div>
-                  <div className="flex items-baseline gap-0.5 leading-none">
-                    <span className="text-[22px] font-black text-[#14261B]">
-                      {product.score}
-                    </span>
-                    <span className="text-sm font-bold text-[#4A5E52]">
-                      /100
-                    </span>
-                  </div>
-                  <span className="mt-0.5 block text-[12.5px] font-bold text-[#4A5E52]">
-                    {product.verdict}
+                {product.isUnscored ? (
+                  <span className="text-[15px] font-extrabold text-[#4A5E52]">
+                    Not rated yet
                   </span>
-                </div>
+                ) : (
+                  <>
+                    <span
+                      className="h-3 w-3 shrink-0 rounded-full"
+                      style={{ backgroundColor: gradeMeta.dotColor }}
+                      aria-hidden="true"
+                    />
+
+                    <div>
+                      <div className="flex items-baseline gap-0.5 leading-none">
+                        <span className="text-[22px] font-black text-[#14261B]">
+                          {product.score}
+                        </span>
+                        <span className="text-sm font-bold text-[#4A5E52]">
+                          /100
+                        </span>
+                      </div>
+                      <span className="mt-0.5 block text-[12.5px] font-bold text-[#4A5E52]">
+                        {product.verdict}
+                      </span>
+                    </div>
+                  </>
+                )}
               </div>
 
               <div className="flex items-center gap-4">
@@ -247,22 +294,24 @@ export default function ProductDetailPageClient({
                 </button>
 
                 {/* Grade Ribbon Flag */}
-                <div
-                  className="flex min-h-[54px] w-[44px] flex-col items-center pb-3 pt-1.5 text-white shadow-xs"
-                  style={{
-                    backgroundColor: gradeMeta.bgColor,
-                    clipPath:
-                      "polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)",
-                  }}
-                  aria-label={`Grade ${product.grade}`}
-                >
-                  <span className="rounded-[2px] bg-white px-1 py-[0.5px] text-[7.5px] font-black uppercase tracking-[0.04em] text-[#14261B]">
-                    GRADE
-                  </span>
-                  <span className="mt-0.5 text-[20px] font-black leading-none">
-                    {product.grade}
-                  </span>
-                </div>
+                {!product.isUnscored && (
+                  <div
+                    className="flex min-h-[54px] w-[44px] flex-col items-center pb-3 pt-1.5 text-white shadow-xs"
+                    style={{
+                      backgroundColor: gradeMeta.bgColor,
+                      clipPath:
+                        "polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)",
+                    }}
+                    aria-label={`Grade ${product.grade}`}
+                  >
+                    <span className="rounded-[2px] bg-white px-1 py-[0.5px] text-[7.5px] font-black uppercase tracking-[0.04em] text-[#14261B]">
+                      GRADE
+                    </span>
+                    <span className="mt-0.5 text-[20px] font-black leading-none">
+                      {product.grade}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -282,7 +331,7 @@ export default function ProductDetailPageClient({
       </section>
 
       {/* Health Score & Traffic-Light Breakdown */}
-      <HealthScoreBreakdown product={product} />
+      {product.isUnscored ? null : <HealthScoreBreakdown product={product} />}
 
       {/* Highlights & FAQ Tabs */}
       <ProductHighlightsTabs product={product} />
@@ -294,10 +343,7 @@ export default function ProductDetailPageClient({
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-white p-1.5 shadow-2xs">
-                  <ProductPackThumbnail
-                    product={betterAlternative}
-                    size="sm"
-                  />
+                  <ProductPackThumbnail product={betterAlternative} size="sm" />
                 </div>
                 <div>
                   <span className="inline-block rounded-full bg-[#00843A] px-2.5 py-0.5 text-[10.5px] font-black uppercase tracking-wider text-white">

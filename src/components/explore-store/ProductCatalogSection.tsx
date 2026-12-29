@@ -152,8 +152,11 @@ export default function ProductCatalogSection({
   }, [mobileFiltersOpen]);
 
   const unscoredCount = useMemo(
-    () => filterStoreProducts(filters, { skipScoreRange: true }).length,
-    [filters]
+    () =>
+      isServerPaginated
+        ? undefined
+        : filterStoreProducts(filters, { skipScoreRange: true }).length,
+    [filters, isServerPaginated]
   );
 
   const pagedProducts = useMemo(() => {
@@ -265,7 +268,7 @@ export default function ProductCatalogSection({
               apiCategories={apiCategories}
               selectedCategoryId={selectedCategoryId}
               onSelectCategoryId={onSelectCategoryId}
-              filteredCount={products.length}
+              filteredCount={totalProductCount}
               unscoredCount={unscoredCount}
               onChangeCategory={onChangeCategory}
               onToggleGrade={onToggleGrade}
@@ -285,8 +288,8 @@ export default function ProductCatalogSection({
                 className="inline-flex h-[26px] shrink-0 items-center rounded-full bg-[#E8F5EC] px-2.5 text-[0.78rem] font-extrabold text-[#0D5E33]"
                 role="status"
               >
-                {products.length}{" "}
-                {products.length === 1 ? "product" : "products"}
+                {totalProductCount}{" "}
+                {totalProductCount === 1 ? "product" : "products"}
               </span>
 
               <div className="flex w-full min-w-0 flex-wrap items-center gap-2 sm:w-auto sm:flex-1 sm:flex-nowrap">
@@ -588,7 +591,7 @@ export default function ProductCatalogSection({
               apiCategories={apiCategories}
               selectedCategoryId={selectedCategoryId}
               onSelectCategoryId={onSelectCategoryId}
-              filteredCount={products.length}
+              filteredCount={totalProductCount}
               unscoredCount={unscoredCount}
               onChangeCategory={onChangeCategory}
               onToggleGrade={onToggleGrade}

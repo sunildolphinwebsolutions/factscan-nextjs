@@ -1,3 +1,5 @@
+// GET /api/web/explore-store
+
 export interface ExploreStoreBanner {
   id: number;
   badge: string;
@@ -48,6 +50,7 @@ export interface ExploreStoreData {
   most_scanned_categories: ExploreStoreMostScannedCategory[];
 }
 
+// GET /api/web/explore-store/product/filter
 
 export interface ExploreStoreFilterParams {
   search?: string;
@@ -107,16 +110,23 @@ export interface ExploreStoreFilterNutritionOption {
   };
 }
 
+export interface ExploreStoreAllergen {
+  id: number;
+  name: string;
+  detail: string | null;
+  icon: string;
+}
+
 export interface ExploreStoreFilterProductItem {
   id: number;
   name: string;
   barcode: string;
   brand: string;
-  image: string;
-  weight: string;
-  score: number;
-  grade: string;
-  quality: string;
+  image: string | null;
+  weight: string | null;
+  score: number | null;
+  grade: string | null;
+  quality: string | null;
   diet: {
     value: string;
     label: string;
@@ -133,7 +143,7 @@ export interface ExploreStoreFilterProductItem {
   nutrition: Record<string, number>;
   allergens: {
     text: string | null;
-    items: string[];
+    items: ExploreStoreAllergen[];
   };
   ingredients: {
     text: string | null;
@@ -181,6 +191,8 @@ export interface ExploreStoreFilterResponse {
   };
 }
 
+// GET /api/web/explore-store/products/{productId}
+
 export interface ExploreStoreHighlightNutrientItem {
   id: number;
   name: string;
@@ -209,9 +221,10 @@ export interface ExploreStoreProductDetailResponse {
     image: string;
     medium_images: string[];
     large_images: string[];
-    score: number;
-    grade: string;
-    quality: string;
+    /** `null` (with grade and quality) while the product is not rated. */
+    score: number | null;
+    grade: string | null;
+    quality: string | null;
     status: string;
     diet: {
       value: string;
@@ -244,7 +257,7 @@ export interface ExploreStoreProductDetailResponse {
       additives: unknown[];
       allergens: {
         text: string | null;
-        items: string[];
+        items: ExploreStoreAllergen[];
       };
     };
     negatives: {
