@@ -2,28 +2,41 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import LemonIllustration from "./LemonIllustration";
+import type { MeasurementStepInfo } from "@/types/onboarding";
+import OnboardingExitButton from "./OnboardingExitButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
-const MIN_HEIGHT_CM = 120;
-const MAX_HEIGHT_CM = 220;
 const TICK_SPACING_PX = 8;
+/** Used only if the API sends no `cm` option. */
+const FALLBACK_CM_LIMITS = { min: 91, max: 244 } as const;
 
 export type HeightUnit = "cm" | "ft";
 
 interface SignupHeightStepProps {
+  info: MeasurementStepInfo;
+  /** Always centimetres; FT is only a display of the same value. */
   heightCm: number;
   unit: HeightUnit;
   onChangeHeightCm: (value: number) => void;
   onChangeUnit: (unit: HeightUnit) => void;
   onBack: () => void;
   onNext: () => void;
-  onClose: () => void;
+  /** Logs out (onboarding is mandatory, so there is no close button). */
+  onExit?: () => void;
+  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
 
-function clampHeight(value: number): number {
-  return Math.max(MIN_HEIGHT_CM, Math.min(MAX_HEIGHT_CM, Math.round(value)));
+/** The API's cm limits (the height is always stored and sent in cm). */
+export function getHeightCmLimits(info: MeasurementStepInfo): {
+  min: number;
+  max: number;
+} {
+  const cm = info.options.find((option) => option.key === "cm");
+  return cm && cm.max > cm.min
+    ? { min: cm.min, max: cm.max }
+    : FALLBACK_CM_LIMITS;
 }
 
 function formatCmToFeetInches(cm: number): { feet: number; inches: number } {
@@ -34,22 +47,30 @@ function formatCmToFeetInches(cm: number): { feet: number; inches: number } {
   };
 }
 
-const ALL_HEIGHTS = Array.from(
-  { length: MAX_HEIGHT_CM - MIN_HEIGHT_CM + 1 },
-  (_, idx) => MIN_HEIGHT_CM + idx
-);
-
 export default function SignupHeightStep({
+  info,
   heightCm,
   unit,
   onChangeHeightCm,
   onChangeUnit,
   onBack,
   onNext,
-  onClose,
+  onExit,
+  isExiting = false,
   currentStep = 3,
-  totalSteps = 7,
+  totalSteps = 8,
 }: SignupHeightStepProps) {
+  const { min: MIN_HEIGHT_CM, max: MAX_HEIGHT_CM } = getHeightCmLimits(info);
+  const clampHeight = (value: number) =>
+    Math.max(MIN_HEIGHT_CM, Math.min(MAX_HEIGHT_CM, Math.round(value)));
+  const ALL_HEIGHTS = Array.from(
+    { length: MAX_HEIGHT_CM - MIN_HEIGHT_CM + 1 },
+    (_, idx) => MIN_HEIGHT_CM + idx
+  );
+  const unitLabel = (key: HeightUnit) =>
+    info.options.find((option) =>
+      key === "cm" ? option.key === "cm" : option.key !== "cm"
+    )?.label ?? key.toUpperCase();
   const rulerRef = useRef<HTMLDivElement>(null);
   const heightRef = useRef(heightCm);
   const onChangeRef = useRef(onChangeHeightCm);
@@ -71,11 +92,14 @@ export default function SignupHeightStep({
       e.preventDefault();
       if (e.deltaY === 0) return;
       const step = e.deltaY < 0 ? 1 : -1;
-      onChangeRef.current(clampHeight(heightRef.current + step));
+      const next = Math.round(heightRef.current + step);
+      onChangeRef.current(
+        Math.max(MIN_HEIGHT_CM, Math.min(MAX_HEIGHT_CM, next))
+      );
     };
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [MIN_HEIGHT_CM, MAX_HEIGHT_CM]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -142,7 +166,7 @@ export default function SignupHeightStep({
       noValidate
       className="relative flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 min-[400px]:pt-5 min-[400px]:pb-7 sm:px-8 sm:pt-6 sm:pb-8 [@media(max-height:600px)]:pt-3.5 [@media(max-height:600px)]:pb-4"
     >
-      {/* Header: Progress Bar + Aligned Close Button */}
+      {/* Header: Progress Bar + Log out */}
       <div className="flex items-center justify-between gap-2">
         <span className="h-8 w-8 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -151,35 +175,16 @@ export default function SignupHeightStep({
             totalSteps={totalSteps}
           />
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close signup modal"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#4B5563] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
-        >
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
+        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
       </div>
 
       {/* Heading & Subtitle */}
       <div className="mt-3 text-center sm:mt-4 [@media(max-height:600px)]:mt-2">
         <h2 className="text-balance text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[23px] sm:text-[26px]">
-          How Tall Are You?
+          {info.title}
         </h2>
         <p className="mt-1.5 text-[12.5px] leading-[1.4] font-medium text-[#374151] min-[400px]:text-[13.5px] sm:text-[14.5px]">
-          Your height helps us understand your body&apos;s nutrition needs.
+          {info.description}
         </p>
       </div>
 
@@ -191,7 +196,7 @@ export default function SignupHeightStep({
           aria-label={`Switch height unit to ${unit === "cm" ? "feet and inches" : "centimeters"}`}
           className="inline-flex h-8 cursor-pointer items-center justify-center rounded-[10px] bg-[#F1F5F3] px-3.5 text-[12.5px] font-extrabold tracking-wide text-[#111827] transition hover:bg-[#E4ECE7] active:scale-[0.97] sm:h-9 sm:px-4 sm:text-[13px]"
         >
-          {unit === "cm" ? "FT" : "CM"}
+          {unitLabel(unit === "cm" ? "ft" : "cm")}
         </button>
       </div>
 

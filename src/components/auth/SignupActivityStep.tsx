@@ -1,93 +1,38 @@
 "use client";
 
 import React from "react";
+import type { ActivityStepInfo } from "@/types/onboarding";
+import RemoteIcon from "./RemoteIcon";
+import OnboardingExitButton from "./OnboardingExitButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
-export type ActivityLevel =
-  | "sedentary"
-  | "lightly-active"
-  | "moderately-active"
-  | "very-active"
-  | "extra-active";
-
-interface ActivityOptionConfig {
-  value: ActivityLevel;
-  label: string;
-  description: string;
-  emoji: string;
-  bgClass: string;
-  hoverClass: string;
-  selectedBorderClass: string;
-}
-
-const ACTIVITY_OPTIONS: ActivityOptionConfig[] = [
-  {
-    value: "sedentary",
-    label: "Sedentary",
-    description: "Little or no activity",
-    emoji: "🛋️",
-    bgClass: "bg-[#FDF3F2]",
-    hoverClass: "hover:bg-[#FCE9E7]",
-    selectedBorderClass: "border-[#DC7A71]",
-  },
-  {
-    value: "lightly-active",
-    label: "Lightly Active",
-    description: "Exercise 1–3 days/week",
-    emoji: "🚶",
-    bgClass: "bg-[#FFF6EB]",
-    hoverClass: "hover:bg-[#FFEDD5]",
-    selectedBorderClass: "border-[#E3A054]",
-  },
-  {
-    value: "moderately-active",
-    label: "Moderately Active",
-    description: "Exercise 3–5 days/week",
-    emoji: "🏃",
-    bgClass: "bg-[#EFF6FF]",
-    hoverClass: "hover:bg-[#E1EEFF]",
-    selectedBorderClass: "border-[#60A5FA]",
-  },
-  {
-    value: "very-active",
-    label: "Very Active",
-    description: "Exercise 6–7 days/week",
-    emoji: "🚴",
-    bgClass: "bg-[#F0FDF4]",
-    hoverClass: "hover:bg-[#E2FBE9]",
-    selectedBorderClass: "border-[#006B2E]",
-  },
-  {
-    value: "extra-active",
-    label: "Extra Active",
-    description: "Intense training or manual work",
-    emoji: "🏋️",
-    bgClass: "bg-[#F5F1FE]",
-    hoverClass: "hover:bg-[#EDE5FD]",
-    selectedBorderClass: "border-[#8B5CF6]",
-  },
-];
-
 interface SignupActivityStepProps {
-  activityLevel: ActivityLevel | null;
-  onChangeActivityLevel: (value: ActivityLevel) => void;
+  info: ActivityStepInfo;
+  /** Selected option `id` (sent as `activity_level_id`). */
+  activityLevelId: number | null;
+  onChangeActivityLevel: (id: number) => void;
   onBack: () => void;
   onNext: () => void;
-  onClose: () => void;
+  /** Logs out (onboarding is mandatory, so there is no close button). */
+  onExit?: () => void;
+  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
 
 export default function SignupActivityStep({
-  activityLevel,
+  info,
+  activityLevelId,
   onChangeActivityLevel,
   onBack,
   onNext,
-  onClose,
+  onExit,
+  isExiting = false,
   currentStep = 5,
-  totalSteps = 7,
+  totalSteps = 8,
 }: SignupActivityStepProps) {
-  const canProceed = activityLevel !== null;
+  const canProceed = activityLevelId !== null;
+  const options = info.options;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -101,7 +46,7 @@ export default function SignupActivityStep({
       noValidate
       className="relative flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 min-[400px]:pt-5 min-[400px]:pb-7 sm:px-7 sm:pt-6 sm:pb-8 [@media(max-height:580px)]:pt-3.5 [@media(max-height:580px)]:pb-4"
     >
-      {/* Header: Progress Bar + Aligned Close Button */}
+      {/* Header: Progress Bar + Log out */}
       <div className="flex items-center justify-between gap-2">
         <span className="h-8 w-8 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -110,35 +55,16 @@ export default function SignupActivityStep({
             totalSteps={totalSteps}
           />
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close signup modal"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#4B5563] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
-        >
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
+        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
       </div>
 
       {/* Heading & Subtitle */}
       <div className="mt-3 text-center sm:mt-4 [@media(max-height:580px)]:mt-2">
         <h2 className="text-balance text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[23px] sm:text-[26px]">
-          How Active Are You?
+          {info.title}
         </h2>
         <p className="mt-1.5 text-[12.5px] leading-[1.4] font-medium text-[#374151] min-[400px]:text-[13.5px] sm:text-[14.5px]">
-          The more active you are, the more energy your body needs.
+          {info.description}
         </p>
       </div>
 
@@ -148,28 +74,33 @@ export default function SignupActivityStep({
         aria-label="Select your activity level"
         className="mt-4 grid grid-cols-2 gap-2.5 min-[400px]:mt-5 min-[400px]:gap-3 sm:gap-3.5"
       >
-        {ACTIVITY_OPTIONS.map((option, idx) => {
-          const isSelected = activityLevel === option.value;
+        {options.map((option, idx) => {
+          const isSelected = activityLevelId === option.id;
           const isLastOdd =
-            ACTIVITY_OPTIONS.length % 2 === 1 &&
-            idx === ACTIVITY_OPTIONS.length - 1;
+            options.length % 2 === 1 && idx === options.length - 1;
           return (
             <button
-              key={option.value}
+              key={option.id}
               type="button"
               role="radio"
               aria-checked={isSelected}
-              onClick={() => onChangeActivityLevel(option.value)}
+              onClick={() => onChangeActivityLevel(option.id)}
+              style={{
+                backgroundColor: option.bg_color || undefined,
+                borderColor: isSelected
+                  ? option.border_color || "#006B2E"
+                  : "transparent",
+              }}
               className={`group relative flex cursor-pointer items-center justify-center rounded-[16px] border-[1.5px] px-2.5 py-3.5 transition duration-200 focus-visible:ring-3 focus-visible:ring-[#006B2E]/25 focus-visible:outline-none active:scale-[0.98] min-[400px]:rounded-[18px] min-[400px]:px-3 min-[400px]:py-4 sm:rounded-[20px] sm:px-3.5 ${
                 isLastOdd
                   ? "col-span-2 min-h-[80px] flex-row gap-3.5 px-5 text-left min-[400px]:min-h-[88px] sm:min-h-[92px]"
                   : "min-h-[112px] flex-col text-center min-[400px]:min-h-[122px] sm:min-h-[128px]"
               } ${
-                option.bgClass
+                option.bg_color ? "" : "bg-[#F7F9F8]"
               } ${
                 isSelected
-                  ? `${option.selectedBorderClass} shadow-[0_8px_20px_rgba(0,0,0,0.07)] ring-2 ring-[#006B2E]/15`
-                  : `border-transparent ${option.hoverClass}`
+                  ? "shadow-[0_8px_20px_rgba(0,0,0,0.07)] ring-2 ring-[#006B2E]/15"
+                  : "hover:brightness-[0.97]"
               }`}
             >
               {isSelected && (
@@ -192,12 +123,7 @@ export default function SignupActivityStep({
                 </span>
               )}
 
-              <span
-                aria-hidden="true"
-                className="shrink-0 text-[28px] leading-none transition-transform duration-200 select-none group-hover:scale-110 min-[400px]:text-[32px] sm:text-[36px]"
-              >
-                {option.emoji}
-              </span>
+              <RemoteIcon src={option.image} className="h-9 w-9 shrink-0 object-contain transition-transform duration-200 select-none group-hover:scale-110 min-[400px]:h-10 min-[400px]:w-10 sm:h-11 sm:w-11" />
 
               <span
                 className={
@@ -211,7 +137,7 @@ export default function SignupActivityStep({
                 </span>
 
                 <span className="mt-1 text-[10.5px] leading-[1.3] font-medium text-[#374151] min-[400px]:text-[11.5px] sm:text-[12px]">
-                  {option.description}
+                  {option.labelinfo}
                 </span>
               </span>
             </button>

@@ -2,107 +2,53 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import LemonIllustration from "./LemonIllustration";
+import type { AgeStepInfo } from "@/types/onboarding";
+import {
+  DOB_PLACEHOLDER,
+  ageFromDob,
+  dobToIso,
+  isoToDob,
+  isoYearsAgo,
+  maskDob,
+  parseDob,
+  shiftDobToAge,
+} from "@/lib/onboarding/dob";
+import OnboardingExitButton from "./OnboardingExitButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
-const MIN_AGE = 18;
-const MAX_AGE = 100;
-
 interface SignupAgeStepProps {
+  info: AgeStepInfo;
   age: number;
-  dob: string; // Display format DD-MM-YYYY (or empty string)
+  /** `DD/MM/YYYY` as typed, or `""` when the user picked an age instead. */
+  dob: string;
   onChangeAge: (value: number) => void;
   onChangeDob: (value: string) => void;
   onBack: () => void;
   onNext: () => void;
-  onClose: () => void;
+  /** Logs out (onboarding is mandatory, so there is no close button). */
+  onExit?: () => void;
+  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
 
-function clampAge(value: number): number {
-  return Math.max(MIN_AGE, Math.min(MAX_AGE, value));
-}
-
-function formatDobMask(raw: string): string {
-  const digits = raw.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
-  return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
-}
-
-function parseDmyToDate(dmy: string): Date | null {
-  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(dmy);
-  if (!match) return null;
-  const day = Number(match[1]);
-  const month = Number(match[2]);
-  const year = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  const date = new Date(year, month - 1, day);
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-  return date;
-}
-
-function dmyToIso(dmy: string): string {
-  const parsed = parseDmyToDate(dmy);
-  if (!parsed) return "";
-  const y = parsed.getFullYear();
-  const m = String(parsed.getMonth() + 1).padStart(2, "0");
-  const d = String(parsed.getDate()).padStart(2, "0");
-  return `${y}-${m}-${d}`;
-}
-
-function isoToDmy(iso: string): string {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (!match) return "";
-  return `${match[3]}-${match[2]}-${match[1]}`;
-}
-
-function calculateAgeFromDate(birthDate: Date): number {
-  const today = new Date();
-  let age = today.getFullYear() - birthDate.getFullYear();
-  const monthDiff = today.getMonth() - birthDate.getMonth();
-  if (
-    monthDiff < 0 ||
-    (monthDiff === 0 && today.getDate() < birthDate.getDate())
-  ) {
-    age -= 1;
-  }
-  return age;
-}
-
-function shiftDobToAge(dmy: string, targetAge: number): string {
-  const parsed = parseDmyToDate(dmy);
-  if (!parsed) return dmy;
-  const today = new Date();
-  const hadBirthdayThisYear =
-    today.getMonth() > parsed.getMonth() ||
-    (today.getMonth() === parsed.getMonth() &&
-      today.getDate() >= parsed.getDate());
-  const targetYear =
-    today.getFullYear() - targetAge - (hadBirthdayThisYear ? 0 : 1);
-  const month = parsed.getMonth();
-  const maxDayInMonth = new Date(targetYear, month + 1, 0).getDate();
-  const day = Math.min(parsed.getDate(), maxDayInMonth);
-  return `${String(day).padStart(2, "0")}-${String(month + 1).padStart(2, "0")}-${targetYear}`;
-}
-
 export default function SignupAgeStep({
+  info,
   age,
   dob,
   onChangeAge,
   onChangeDob,
   onBack,
   onNext,
-  onClose,
+  onExit,
+  isExiting = false,
   currentStep = 2,
-  totalSteps = 7,
+  totalSteps = 8,
 }: SignupAgeStepProps) {
+  const MIN_AGE = info.min;
+  const MAX_AGE = info.max;
+  const clampAge = (value: number) =>
+    Math.max(MIN_AGE, Math.min(MAX_AGE, value));
   const [dobError, setDobError] = useState<string | null>(null);
   const nativeDateRef = useRef<HTMLInputElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
@@ -115,30 +61,13 @@ export default function SignupAgeStep({
     [age]
   );
 
-  const maxIsoDate = useMemo(() => {
-    const today = new Date();
-    const maxDate = new Date(
-      today.getFullYear() - MIN_AGE,
-      today.getMonth(),
-      today.getDate()
-    );
-    return `${maxDate.getFullYear()}-${String(maxDate.getMonth() + 1).padStart(2, "0")}-${String(maxDate.getDate()).padStart(2, "0")}`;
-  }, []);
-
-  const minIsoDate = useMemo(() => {
-    const today = new Date();
-    const minDate = new Date(
-      today.getFullYear() - MAX_AGE,
-      today.getMonth(),
-      today.getDate()
-    );
-    return `${minDate.getFullYear()}-${String(minDate.getMonth() + 1).padStart(2, "0")}-${String(minDate.getDate()).padStart(2, "0")}`;
-  }, []);
+  const maxIsoDate = useMemo(() => isoYearsAgo(MIN_AGE), [MIN_AGE]);
+  const minIsoDate = useMemo(() => isoYearsAgo(MAX_AGE), [MAX_AGE]);
 
   const selectAge = (nextRaw: number) => {
     const nextAge = clampAge(nextRaw);
     onChangeAge(nextAge);
-    if (dob && parseDmyToDate(dob)) {
+    if (dob && parseDob(dob)) {
       onChangeDob(shiftDobToAge(dob, nextAge));
       setDobError(null);
     }
@@ -172,12 +101,12 @@ export default function SignupAgeStep({
       setDobError(null);
       return;
     }
-    const parsed = parseDmyToDate(formatted);
+    const parsed = parseDob(formatted);
     if (!parsed) {
-      setDobError("Please enter a valid date (DD-MM-YYYY).");
+      setDobError(`Please enter a valid date (${DOB_PLACEHOLDER}).`);
       return;
     }
-    const computedAge = calculateAgeFromDate(parsed);
+    const computedAge = ageFromDob(parsed);
     if (computedAge < MIN_AGE) {
       setDobError(`You must be at least ${MIN_AGE} years old.`);
       return;
@@ -191,14 +120,14 @@ export default function SignupAgeStep({
   };
 
   const handleDobInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const formatted = formatDobMask(e.target.value);
+    const formatted = maskDob(e.target.value);
     applyDobValue(formatted);
   };
 
   const handleNativeDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const iso = e.target.value;
     if (!iso) return;
-    applyDobValue(isoToDmy(iso));
+    applyDobValue(isoToDob(iso));
   };
 
   const handleOpenCalendar = () => {
@@ -239,7 +168,7 @@ export default function SignupAgeStep({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (hasIncompleteDob) {
-      setDobError("Please enter your full birthdate (DD-MM-YYYY).");
+      setDobError(`Please enter your full birthdate (${DOB_PLACEHOLDER}).`);
       return;
     }
     if (!canProceed) return;
@@ -252,7 +181,7 @@ export default function SignupAgeStep({
       noValidate
       className="relative flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 min-[400px]:pt-5 min-[400px]:pb-7 sm:px-8 sm:pt-6 sm:pb-8 [@media(max-height:580px)]:pt-3.5 [@media(max-height:580px)]:pb-4"
     >
-      {/* Header: Progress Bar + Aligned Close Button */}
+      {/* Header: Progress Bar + Log out */}
       <div className="flex items-center justify-between gap-2">
         <span className="h-8 w-8 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -261,35 +190,16 @@ export default function SignupAgeStep({
             totalSteps={totalSteps}
           />
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close signup modal"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#4B5563] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
-        >
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
+        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
       </div>
 
       {/* Heading & Subtitle */}
       <div className="mt-3 text-center sm:mt-4 [@media(max-height:580px)]:mt-2">
         <h2 className="text-balance text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[23px] sm:text-[26px]">
-          How Old Are You?
+          {info.title}
         </h2>
         <p className="mt-1.5 text-[12.5px] font-medium text-[#374151] min-[400px]:text-[13.5px] sm:text-[14.5px]">
-          Your body&apos;s nutrition needs change as you grow.
+          {info.description}
         </p>
       </div>
 
@@ -360,7 +270,7 @@ export default function SignupAgeStep({
           htmlFor="signup-dob"
           className="block text-center text-[13.5px] font-extrabold text-[#111827] min-[400px]:text-[14.5px] sm:text-[15.5px]"
         >
-          Enter Birthdate
+          {info.dob_text}
         </label>
 
         <div
@@ -375,7 +285,7 @@ export default function SignupAgeStep({
             id="signup-dob"
             type="text"
             inputMode="numeric"
-            placeholder="DD-MM-YYYY"
+            placeholder={DOB_PLACEHOLDER}
             maxLength={10}
             value={dob}
             onChange={handleDobInputChange}
@@ -392,7 +302,7 @@ export default function SignupAgeStep({
             aria-hidden="true"
             min={minIsoDate}
             max={maxIsoDate}
-            value={dmyToIso(dob)}
+            value={dobToIso(dob)}
             onChange={handleNativeDateChange}
             className="pointer-events-none absolute right-2.5 h-8 w-8 opacity-0"
           />

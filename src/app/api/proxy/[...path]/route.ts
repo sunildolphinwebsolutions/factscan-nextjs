@@ -5,6 +5,8 @@ import {
   isNgrokUrl,
   UPSTREAM_CONFIG_HINT,
 } from "@/lib/api/config";
+import { PROXY_BLOCKED_PATHS } from "@/lib/api/endpoints";
+import { apiFailure } from "@/lib/api/response";
 import { getRequestAuthToken } from "@/lib/auth/server";
 
 // `authorization` and `cookie` are deliberately not forwarded: the proxy sets
@@ -94,29 +96,23 @@ async function handleProxyRequest(
   }
 
   if (isInvalidPath) {
-    return NextResponse.json(
-      {
-        status: false,
-        message: "Invalid API path.",
-        data: null,
-      },
-      { status: 400 }
-    );
+    return apiFailure("Invalid API path.", 400);
+  }
+
+  const targetPath = path.map((segment) => encodeURIComponent(segment)).join("/");
+  // Token-returning endpoints go through /api/auth/* so the token stays in an httpOnly cookie.
+  if (PROXY_BLOCKED_PATHS.includes(targetPath.replace(/\/+$/, ""))) {
+    return apiFailure("This endpoint is not available through the proxy.", 404);
   }
 
   const baseUrl = getUpstreamApiBaseUrl();
   if (!baseUrl) {
-    return NextResponse.json(
-      {
-        status: false,
-        message: `API base URL is not configured or invalid. ${UPSTREAM_CONFIG_HINT}`,
-        data: null,
-      },
-      { status: 500 }
+    return apiFailure(
+      `API base URL is not configured or invalid. ${UPSTREAM_CONFIG_HINT}`,
+      500
     );
   }
 
-  const targetPath = path.map((segment) => encodeURIComponent(segment)).join("/");
   const upstreamUrl = `${baseUrl}/${targetPath}${request.nextUrl.search}`;
   const method = request.method.toUpperCase();
   const hasBody = method !== "GET" && method !== "HEAD";
@@ -144,17 +140,11 @@ async function handleProxyRequest(
     );
 
     if (clientExpectsJson && contentType.includes("text/html")) {
-      return NextResponse.json(
-        {
-          status: false,
-          message:
-            "Received an unexpected HTML response from the upstream API. Make sure the backend server is reachable.",
-          data: null,
-        },
-        {
-          status: upstreamResponse.ok ? 502 : upstreamResponse.status,
-          headers: withUpstreamDebug(new Headers(), upstreamUrl),
-        }
+      return apiFailure(
+        "Received an unexpected HTML response from the upstream API. Make sure the backend server is reachable.",
+        upstreamResponse.ok ? 502 : upstreamResponse.status,
+        null,
+        { headers: withUpstreamDebug(new Headers(), upstreamUrl) }
       );
     }
 
@@ -182,20 +172,15 @@ async function handleProxyRequest(
       error instanceof Error &&
       (error.name === "TimeoutError" || error.name === "AbortError");
 
-    return NextResponse.json(
-      {
-        status: false,
-        message: isTimeout
-          ? "The upstream API request timed out. Please try again."
-          : error instanceof Error
-            ? `Failed to reach upstream API: ${error.message}`
-            : "Failed to reach upstream API.",
-        data: null,
-      },
-      {
-        status: isTimeout ? 504 : 502,
-        headers: withUpstreamDebug(new Headers(), upstreamUrl),
-      }
+    return apiFailure(
+      isTimeout
+        ? "The upstream API request timed out. Please try again."
+        : error instanceof Error
+          ? `Failed to reach upstream API: ${error.message}`
+          : "Failed to reach upstream API.",
+      isTimeout ? 504 : 502,
+      null,
+      { headers: withUpstreamDebug(new Headers(), upstreamUrl) }
     );
   }
 }

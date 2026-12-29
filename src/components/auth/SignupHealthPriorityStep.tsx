@@ -1,70 +1,65 @@
 "use client";
 
 import React from "react";
+import type { HealthSelection } from "@/lib/onboarding/selection";
+import type { HealthOptionInfo, HealthStepInfo } from "@/types/onboarding";
+import RemoteIcon from "./RemoteIcon";
+import OnboardingExitButton from "./OnboardingExitButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
-export type HealthPriorityOption =
-  | "diabetes"
-  | "hypertension"
-  | "obesity"
-  | "weight-loss"
-  | "weight-gain"
-  | "muscle-gain";
-
-interface HealthPriorityItem {
-  value: HealthPriorityOption;
-  label: string;
-  emoji: string;
-}
-
-const HEALTH_CONDITIONS: HealthPriorityItem[] = [
-  { value: "diabetes", label: "Diabetes", emoji: "🩸" },
-  { value: "hypertension", label: "Hypertension", emoji: "💗" },
-  { value: "obesity", label: "Obesity", emoji: "⚖️" },
-];
-
-const HEALTH_GOALS: HealthPriorityItem[] = [
-  { value: "weight-loss", label: "Weight Loss", emoji: "📉" },
-  { value: "weight-gain", label: "Weight Gain", emoji: "📈" },
-  { value: "muscle-gain", label: "Muscle Gain", emoji: "💪" },
-];
+type HealthGroup = "condition" | "goal";
 
 interface SignupHealthPriorityStepProps {
-  healthPriority: HealthPriorityOption | null;
-  onChangeHealthPriority: (value: HealthPriorityOption | null) => void;
+  conditions: HealthStepInfo;
+  goals: HealthStepInfo;
+  /** Shown under the title. */
+  description: string;
+  /** Shown at the bottom, e.g. "More health options will be added…". */
+  footnote: string;
+  selection: HealthSelection;
+  onToggle: (group: HealthGroup, option: HealthOptionInfo) => void;
   onBack: () => void;
   onNext: () => void;
-  onClose: () => void;
+  /** Logs out (onboarding is mandatory, so there is no close button). */
+  onExit?: () => void;
+  isExiting?: boolean;
   currentStep?: number;
   totalSteps?: number;
 }
 
 export default function SignupHealthPriorityStep({
-  healthPriority,
-  onChangeHealthPriority,
+  conditions,
+  goals,
+  description,
+  footnote,
+  selection,
+  onToggle,
   onBack,
   onNext,
-  onClose,
+  onExit,
+  isExiting = false,
   currentStep = 6,
-  totalSteps = 7,
+  totalSteps = 8,
 }: SignupHealthPriorityStepProps) {
-  const handleToggle = (value: HealthPriorityOption) => {
-    onChangeHealthPriority(healthPriority === value ? null : value);
-  };
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onNext();
   };
 
-  const renderCard = (item: HealthPriorityItem, isLastOdd = false) => {
-    const isSelected = healthPriority === item.value;
+  const renderCard = (
+    group: HealthGroup,
+    item: HealthOptionInfo,
+    isLastOdd = false
+  ) => {
+    const selectedKey =
+      group === "condition" ? selection.conditionKey : selection.goalKey;
+    const isSelected = selectedKey === item.key;
     return (
       <button
-        key={item.value}
+        key={item.key}
         type="button"
         aria-pressed={isSelected}
-        onClick={() => handleToggle(item.value)}
+        onClick={() => onToggle(group, item)}
         className={`group relative flex cursor-pointer items-center justify-center rounded-[14px] border-[1.5px] px-2 py-3 transition duration-200 focus-visible:ring-3 focus-visible:ring-[#006B2E]/25 focus-visible:outline-none active:scale-[0.98] min-[400px]:min-h-[96px] min-[400px]:flex-col min-[400px]:gap-0 min-[400px]:rounded-[16px] min-[400px]:px-1.5 min-[400px]:text-center sm:min-h-[104px] sm:px-3 sm:py-4 ${
           isLastOdd
             ? "col-span-2 min-h-[60px] flex-row gap-2.5 text-left min-[400px]:col-span-1"
@@ -95,12 +90,7 @@ export default function SignupHealthPriorityStep({
           </span>
         )}
 
-        <span
-          aria-hidden="true"
-          className="text-[24px] leading-none transition-transform duration-200 select-none group-hover:scale-110 min-[400px]:text-[26px] sm:text-[28px]"
-        >
-          {item.emoji}
-        </span>
+        <RemoteIcon src={item.image} className="h-7 w-7 shrink-0 object-contain transition-transform duration-200 select-none group-hover:scale-110 min-[400px]:h-8 min-[400px]:w-8 sm:h-9 sm:w-9" />
 
         <span
           className={`text-[12px] leading-tight font-extrabold tracking-tight transition-colors min-[400px]:mt-2 min-[400px]:text-[11.5px] min-[440px]:text-[12.5px] sm:text-[13.5px] ${
@@ -119,7 +109,7 @@ export default function SignupHealthPriorityStep({
       noValidate
       className="relative flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 min-[400px]:pt-5 min-[400px]:pb-7 sm:px-7 sm:pt-6 sm:pb-8 [@media(max-height:580px)]:pt-3.5 [@media(max-height:580px)]:pb-4"
     >
-      {/* Header: Progress Bar + Aligned Close Button */}
+      {/* Header: Progress Bar + Log out */}
       <div className="flex items-center justify-between gap-2">
         <span className="h-8 w-8 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -128,37 +118,16 @@ export default function SignupHealthPriorityStep({
             totalSteps={totalSteps}
           />
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close signup modal"
-          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[#4B5563] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
-        >
-          <svg
-            width="17"
-            height="17"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
+        <OnboardingExitButton onClick={onExit} isBusy={isExiting} />
       </div>
 
       {/* Heading & Subtitle */}
       <div className="mt-3 text-center sm:mt-4 [@media(max-height:580px)]:mt-2">
         <h2 className="text-balance text-[20px] leading-[1.2] font-extrabold tracking-tight text-[#111827] min-[400px]:text-[22.5px] sm:text-[25.5px]">
-          What&apos;s your current health priority?
+          {conditions.title}
         </h2>
         <p className="mx-auto mt-2 max-w-[42ch] text-[12px] leading-[1.45] font-medium text-[#374151] min-[400px]:text-[13px] sm:text-[14px]">
-          Please select one option below if you have a health condition or
-          health goal. If skipped, we&apos;ll show general wellness
-          recommendations.
+          {description}
         </p>
       </div>
 
@@ -172,11 +141,12 @@ export default function SignupHealthPriorityStep({
           aria-label="Health Conditions"
           className="mt-2.5 grid grid-cols-2 gap-2 min-[400px]:grid-cols-3 min-[400px]:gap-2.5 sm:gap-3"
         >
-          {HEALTH_CONDITIONS.map((item, idx) =>
+          {conditions.options.map((item, idx) =>
             renderCard(
+              "condition",
               item,
-              HEALTH_CONDITIONS.length % 2 === 1 &&
-                idx === HEALTH_CONDITIONS.length - 1
+              conditions.options.length % 2 === 1 &&
+                idx === conditions.options.length - 1
             )
           )}
         </div>
@@ -192,16 +162,19 @@ export default function SignupHealthPriorityStep({
           aria-label="Health Goals"
           className="mt-2.5 grid grid-cols-2 gap-2 min-[400px]:grid-cols-3 min-[400px]:gap-2.5 sm:gap-3"
         >
-          {HEALTH_GOALS.map((item, idx) =>
+          {goals.options.map((item, idx) =>
             renderCard(
+              "goal",
               item,
-              HEALTH_GOALS.length % 2 === 1 && idx === HEALTH_GOALS.length - 1
+              goals.options.length % 2 === 1 &&
+                idx === goals.options.length - 1
             )
           )}
         </div>
       </div>
 
       {/* Info Notice */}
+      {footnote && (
       <p className="mt-4 flex items-center gap-2 text-[11.5px] leading-snug font-medium text-[#374151] min-[400px]:text-[12.5px] sm:mt-5 sm:text-[13px]">
         <svg
           width="15"
@@ -219,8 +192,9 @@ export default function SignupHealthPriorityStep({
           <path d="M12 16v-4" />
           <path d="M12 8h.01" />
         </svg>
-        <span>More health options will be added in future updates.</span>
+        <span>{footnote}</span>
       </p>
+      )}
 
       {/* Back + Next Row */}
       <div className="mt-5 flex items-center gap-2.5 min-[400px]:mt-6 min-[400px]:gap-3 sm:mt-6">
