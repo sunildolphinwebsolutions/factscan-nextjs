@@ -9,9 +9,7 @@ import ProductCard from "./ProductCard";
 import ProductDetailStage from "./ProductDetailStage";
 import ProductPackThumbnail from "./ProductPackThumbnail";
 import ProductWarningOctagons from "./ProductWarningOctagons";
-import HealthScoreBreakdown from "./HealthScoreBreakdown";
 import { ProductHighlightsTabs } from "./ProductHighlightsTabs";
-import VegMark from "./VegMark";
 import { InfoIcon } from "./StoreIcons";
 import { canShowBuyLinks, getGradeMeta } from "./storeService";
 import { StoreProduct } from "./types";
@@ -108,6 +106,7 @@ function ProductDetailContent({ product }: { product: StoreProduct }) {
 
   const [copiedShare, setCopiedShare] = useState(false);
   const [showScoreInfo, setShowScoreInfo] = useState(false);
+  const [showHowWeScore, setShowHowWeScore] = useState(false);
 
   const { data: betterAlternative } = useProductDetailQuery(
     product.betterAlternativeId ?? "",
@@ -251,8 +250,28 @@ function ProductDetailContent({ product }: { product: StoreProduct }) {
 
             {/* Score & Grade Ribbon Row */}
             <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-[#EEF3F0] py-4">
-              <div className="flex items-center gap-3">
-                <VegMark dietMark={product.dietMark} size="md" />
+              <div className="flex items-center gap-4">
+                {/* Grade Ribbon Flag */}
+                {!product.isUnscored && (
+                  <button
+                    type="button"
+                    onClick={() => setShowScoreInfo(true)}
+                    className="flex min-h-[54px] w-[44px] shrink-0 cursor-pointer flex-col items-center pb-3 pt-1.5 text-white shadow-xs transition-opacity hover:opacity-90"
+                    style={{
+                      backgroundColor: gradeMeta.bgColor,
+                      clipPath:
+                        "polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)",
+                    }}
+                    aria-label={`Grade ${product.grade} — View how we score`}
+                  >
+                    <span className="rounded-[2px] bg-white px-1 py-[0.5px] text-[7.5px] font-black uppercase tracking-[0.04em] text-[#14261B]">
+                      GRADE
+                    </span>
+                    <span className="mt-0.5 text-[20px] font-black leading-none">
+                      {product.grade}
+                    </span>
+                  </button>
+                )}
 
                 {product.isUnscored ? (
                   <span className="text-[15px] font-extrabold text-[#4A5E52]">
@@ -286,41 +305,208 @@ function ProductDetailContent({ product }: { product: StoreProduct }) {
               <div className="flex items-center gap-4">
                 <button
                   type="button"
-                  onClick={() => setShowScoreInfo((v) => !v)}
-                  className="inline-flex cursor-pointer items-center gap-1.5 text-[13px] font-bold text-[#4A5E52] transition hover:text-[#00843A]"
+                  onClick={() => setShowHowWeScore(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#00843A]/25 bg-[#00843A]/8 px-3.5 py-1.5 text-[13px] font-bold text-[#00843A] transition hover:border-[#00843A]/40 hover:bg-[#00843A]/15"
                 >
                   <InfoIcon className="h-4 w-4" />
                   <span>How we score</span>
                 </button>
-
-                {/* Grade Ribbon Flag */}
-                {!product.isUnscored && (
-                  <div
-                    className="flex min-h-[54px] w-[44px] flex-col items-center pb-3 pt-1.5 text-white shadow-xs"
-                    style={{
-                      backgroundColor: gradeMeta.bgColor,
-                      clipPath:
-                        "polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)",
-                    }}
-                    aria-label={`Grade ${product.grade}`}
-                  >
-                    <span className="rounded-[2px] bg-white px-1 py-[0.5px] text-[7.5px] font-black uppercase tracking-[0.04em] text-[#14261B]">
-                      GRADE
-                    </span>
-                    <span className="mt-0.5 text-[20px] font-black leading-none">
-                      {product.grade}
-                    </span>
-                  </div>
-                )}
               </div>
             </div>
 
+            {showHowWeScore && (
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="how-warnings-work-title"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+                onClick={() => setShowHowWeScore(false)}
+              >
+                <div
+                  className="relative max-h-[90dvh] w-full max-w-[460px] overflow-y-auto rounded-[16px] bg-white px-4 pb-6 pt-3.5 shadow-xl sm:rounded-[18px] sm:px-7 sm:pb-8 sm:pt-5"
+                  style={{ fontFamily: '"Red Hat Display", sans-serif' }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="mb-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setShowHowWeScore(false)}
+                      aria-label="Close"
+                      className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-[#E52E04] text-white transition-opacity hover:opacity-90 sm:h-8 sm:w-8"
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      >
+                        <path d="M4 4l8 8M12 4l-8 8" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <h3
+                    id="how-warnings-work-title"
+                    className="mb-4 mt-0 text-center text-[16px] font-bold leading-[1.3] text-[#111111] sm:mb-5 sm:text-[18px]"
+                  >
+                    How These Warnings Work
+                  </h3>
+
+                  <div className="space-y-3 text-[13px] font-medium leading-[1.55] text-[#555558] sm:space-y-4 sm:text-[14px]">
+                    <p className="m-0">
+                      FactsScan checks nutrients against defined limits per
+                      100g/100ml. A warning highlights a specific nutrient to be
+                      mindful of and does not mean the entire product is
+                      unhealthy.
+                    </p>
+                    <p className="m-0">
+                      These warnings can help you make informed choices and
+                      manage your risk of lifestyle-related conditions.
+                    </p>
+                    <p className="m-0">
+                      <strong className="font-bold text-[#111111]">
+                        Reference:
+                      </strong>{" "}
+                      General adult reference values based on FSSAI/ICMR
+                      guidelines. Individual nutritional needs may vary.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {showScoreInfo && (
-              <div className="mb-4 rounded-xl border border-[#DCE5DF] bg-[#F7FBF8] px-4 py-3 text-xs font-semibold leading-relaxed text-[#4A5E52]">
-                FactsScan scores packaged foods from 0–100 using independent
-                nutrient thresholds (protein, fibre, added sugar, saturated fat,
-                sodium) and ingredient processing level. Brands cannot pay to
-                change a score or grade.
+              <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="score-info-title"
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+                onClick={() => setShowScoreInfo(false)}
+              >
+                <div
+                  className="relative max-h-[90vh] w-full max-w-[540px] overflow-y-auto rounded-[16px] bg-white px-4 pb-6 pt-4 shadow-xl sm:rounded-[18px] sm:px-6 sm:pb-7 sm:pt-5"
+                  style={{ fontFamily: '"Red Hat Display", sans-serif' }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="mb-2 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setShowScoreInfo(false)}
+                      aria-label="Close"
+                      className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-[#E52E04] text-white transition-opacity hover:opacity-90"
+                    >
+                      <svg
+                        viewBox="0 0 16 16"
+                        className="h-3.5 w-3.5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        strokeLinecap="round"
+                      >
+                        <path d="M4 4l8 8M12 4l-8 8" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <h3
+                    id="score-info-title"
+                    className="mb-4 mt-0 text-center text-[16px] font-bold leading-[1.3] text-[#111111] sm:mb-5 sm:text-[18px]"
+                  >
+                    How Does the FactsScan Scoring System Works?
+                  </h3>
+
+                  <div className="mb-5">
+                    <h4 className="mb-2.5 text-[15px] font-bold text-[#111111]">
+                      FactsScan Scoring
+                    </h4>
+                    <ul className="mb-3 list-disc space-y-1.5 pl-5 text-[14px] font-medium text-[#666669]">
+                      <li>Nutritional value (60%)</li>
+                      <li>Presence of additives (20%)</li>
+                      <li>Processing Level (20%)</li>
+                    </ul>
+                    <p className="m-0 text-[13px] font-medium italic leading-[1.45] text-[#666669]">
+                      * Some products may be scored using a different algorithm
+                      due to their nature.
+                    </p>
+                  </div>
+
+                  <div className="mb-5">
+                    <h4 className="mb-3 text-[15px] font-bold text-[#111111]">
+                      Scoring Scale
+                    </h4>
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-5 sm:gap-2.5">
+                      {[
+                        {
+                          grade: "A",
+                          label: "Excellent",
+                          bg: "bg-[#EAF8EF]",
+                          image: "/images/grades/grade-a.png",
+                        },
+                        {
+                          grade: "B",
+                          label: "Good",
+                          bg: "bg-[#EAF8EF]",
+                          image: "/images/grades/grade-b.png",
+                        },
+                        {
+                          grade: "C",
+                          label: "Moderate",
+                          bg: "bg-[#FEF9E7]",
+                          image: "/images/grades/grade-c.png",
+                        },
+                        {
+                          grade: "D",
+                          label: "Bad",
+                          bg: "bg-[#FFF3E6]",
+                          image: "/images/grades/grade-d.png",
+                        },
+                        {
+                          grade: "E",
+                          label: "Poor",
+                          bg: "bg-[#FDEDEE]",
+                          image: "/images/grades/grade-e.png",
+                        },
+                      ].map((item) => (
+                        <div
+                          key={item.grade}
+                          className={`flex flex-col items-center justify-center rounded-xl px-1.5 py-2.5 text-center ${item.bg}`}
+                        >
+                          <img
+                            src={item.image}
+                            alt={`Grade ${item.grade}`}
+                            className="mb-1.5 h-11 w-11 object-contain sm:h-14 sm:w-14"
+                          />
+                          <span className="text-[11px] font-semibold text-[#333336]">
+                            {item.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <p className="mt-3 text-[13.5px] font-medium leading-[1.45] text-[#666669]">
+                      The product score ranges from 0 to 100, with grades from A
+                      to E for easy understanding.
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl bg-[#EAF8EF] p-3.5 sm:p-4">
+                    <div className="mb-2 flex items-center gap-2 text-[#111111]">
+                      <InfoIcon className="h-4 w-4 shrink-0" />
+                      <span className="text-[14.5px] font-bold">Disclaimer</span>
+                    </div>
+                    <p className="m-0 text-[13px] font-medium leading-[1.55] text-[#555558]">
+                      Our ratings are based on product labels and publicly
+                      available information. Since formulations and data may
+                      change over time, we recommend verifying details for
+                      important decisions. The terms &apos;excellent,&apos;
+                      &apos;good,&apos; &apos;moderate,&apos; &apos;bad,&apos;
+                      and &apos;poor&apos; describe the rating, not the product
+                      itself. FactsScan continuously improves its algorithms to
+                      provide the most accurate and up-to-date information.
+                    </p>
+                  </div>
+                </div>
               </div>
             )}
 
@@ -329,9 +515,6 @@ function ProductDetailContent({ product }: { product: StoreProduct }) {
           </div>
         </div>
       </section>
-
-      {/* Health Score & Traffic-Light Breakdown */}
-      {product.isUnscored ? null : <HealthScoreBreakdown product={product} />}
 
       {/* Highlights & FAQ Tabs */}
       <ProductHighlightsTabs product={product} />
