@@ -18,6 +18,8 @@ export type StoreFilterTag =
   | "weight-management"
   | "kids-tiffin";
 
+import type { ExploreStoreProductDetailResponse } from "@/types/exploreStore";
+
 export type StoreCategory =
   | "All"
   | "Breakfast & Oats"
@@ -116,6 +118,12 @@ export interface StoreProduct {
   isUnscored?: boolean;
   /** `null` when the API sends no diet; left out for mock products (all veg). */
   dietMark?: "veg" | "nonveg" | null;
+  /** Whether the current user has premium access for full highlights. */
+  isPremium?: boolean;
+  /** Raw highlights from the product detail API. */
+  highlights?: ExploreStoreProductDetailResponse["highlights"];
+  /** Processing level string from the product detail API (e.g. "Processed foods"). */
+  processingLevel?: string;
 }
 
 export interface StoreFilterOption {

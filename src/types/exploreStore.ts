@@ -209,6 +209,8 @@ export interface ExploreStoreHighlightNutrientItem {
 }
 
 export interface ExploreStoreProductDetailResponse {
+  is_logged_in?: boolean;
+  is_premium?: boolean;
   product: {
     id: number;
     name: string;

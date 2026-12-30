@@ -261,6 +261,29 @@ export function mapApiMostScannedToRanked(
   };
 }
 
+function extractFoplWarnings(foplWarning: unknown): string[] {
+  if (!foplWarning) return [];
+  if (Array.isArray(foplWarning)) {
+    return foplWarning
+      .map((entry) => {
+        if (typeof entry === "string") return entry.trim();
+        if (entry && typeof entry === "object") {
+          const obj = entry as Record<string, unknown>;
+          const val = obj.label ?? obj.name ?? obj.title ?? obj.text;
+          return typeof val === "string" ? val.trim() : "";
+        }
+        return "";
+      })
+      .filter(Boolean);
+  }
+  if (typeof foplWarning === "object") {
+    const obj = foplWarning as Record<string, unknown>;
+    if (Array.isArray(obj.items)) return extractFoplWarnings(obj.items);
+    if (Array.isArray(obj.warnings)) return extractFoplWarnings(obj.warnings);
+  }
+  return [];
+}
+
 export function mapApiProductDetailToStoreProduct(
   detail: ExploreStoreProductDetailResponse,
 ): StoreProduct {
@@ -277,7 +300,17 @@ export function mapApiProductDetailToStoreProduct(
   return {
     ...toBaseStoreProduct(item),
     images,
+    warnings: extractFoplWarnings(detail.fopl_warning),
     positives: highlights?.positives?.items?.map((p) => p.label) ?? [],
     nutritionPer100g: toNutritionPer100g(nutrients),
+    isPremium: Boolean(detail.is_premium),
+    highlights,
+    processingLevel:
+      item.processing_level &&
+      !["none", "n/a", "na", "null"].includes(
+        item.processing_level.trim().toLowerCase(),
+      )
+        ? item.processing_level.trim()
+        : undefined,
   };
 }

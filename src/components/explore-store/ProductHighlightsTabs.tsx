@@ -16,20 +16,32 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
     "negatives",
   );
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [showUpfInfo, setShowUpfInfo] = useState(false);
 
   const np = product.nutritionPer100g;
+  const isPremium = Boolean(product.isPremium);
+  const apiHighlights = product.highlights;
 
-  const nutritionRows = [
-    { label: "Energy (kcal)", value: np?.energyKcal ?? 436.3, indent: false },
-    {
-      label: "Total carbohydrates (g)",
-      value: np ? Number((np.sugarG * 2.4 + 24).toFixed(1)) : 53.2,
-      indent: false,
-    },
-    { label: "Total sugar (g)", value: np?.sugarG ?? 12.1, indent: true },
-  ];
+  const nutritionRows =
+    isPremium && apiHighlights?.nutrition?.items?.length
+      ? apiHighlights.nutrition.items.map((item) => ({
+          label: item.unit
+            ? `${item.formatted_name || item.name} (${item.unit})`
+            : item.formatted_name || item.name,
+          value: item.weightage,
+          indent: false,
+        }))
+      : [
+          { label: "Energy (kcal)", value: np?.energyKcal ?? 436.3, indent: false },
+          {
+            label: "Total carbohydrates (g)",
+            value: np ? Number((np.sugarG * 2.4 + 24).toFixed(1)) : 53.2,
+            indent: false,
+          },
+          { label: "Total sugar (g)", value: np?.sugarG ?? 12.1, indent: true },
+        ];
 
-  const negativeRows =
+  const baseNegativeRows =
     product.warnings.length > 0
       ? product.warnings.slice(0, 3).map((w, i) => ({
           title: w,
@@ -75,6 +87,24 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
             iconColor: "#CA8A04",
           },
         ];
+
+  const negativeRows =
+    product.processingLevel &&
+    !baseNegativeRows.some((r) =>
+      r.title.toLowerCase().includes("processing level"),
+    )
+      ? [
+          {
+            title: "Processing Level",
+            sub: product.processingLevel,
+            val: "",
+            dot: "#E3262B",
+            bg: "#FFF1F2",
+            iconColor: "#D82024",
+          },
+          ...baseNegativeRows,
+        ]
+      : baseNegativeRows;
 
   const positiveRows =
     product.positives.length > 0
@@ -240,46 +270,48 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
               ))}
             </div>
 
-            {/* Blurred locked rows + floating pill */}
-            <div className="relative mt-1 flex-1 overflow-hidden">
-              <div
-                className="pointer-events-none select-none divide-y divide-[#EEF3F0] blur-[5px] opacity-60"
-                aria-hidden="true"
-              >
-                <div className="flex items-center justify-between py-2.5 pl-3 text-[14px] text-[#4A5E52]">
-                  <span>Added sugar (g)</span>
-                  <span className="font-black text-[#14261B]">8.4</span>
-                </div>
-                <div className="flex items-center justify-between py-2.5 text-[14px] font-bold text-[#14261B]">
-                  <span>Total protein (g)</span>
-                  <span className="font-black">12.0</span>
-                </div>
-              </div>
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white/90 to-transparent" />
-
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Link
-                  href="/#download"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E6EEE9] bg-white px-4 py-2 text-[12.5px] font-extrabold text-[#14261B] shadow-[0_6px_20px_rgba(20,38,27,0.12)] transition group-hover:border-[#00843A] group-hover:text-[#00843A]"
+            {/* Blurred locked rows + floating pill (hidden for premium users) */}
+            {!isPremium && (
+              <div className="relative mt-1 flex-1 overflow-hidden">
+                <div
+                  className="pointer-events-none select-none divide-y divide-[#EEF3F0] blur-[5px] opacity-60"
+                  aria-hidden="true"
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#00843A"
-                    strokeWidth={2.2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-3.5 w-3.5"
-                    aria-hidden="true"
+                  <div className="flex items-center justify-between py-2.5 pl-3 text-[14px] text-[#4A5E52]">
+                    <span>Added sugar (g)</span>
+                    <span className="font-black text-[#14261B]">8.4</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5 text-[14px] font-bold text-[#14261B]">
+                    <span>Total protein (g)</span>
+                    <span className="font-black">12.0</span>
+                  </div>
+                </div>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white/90 to-transparent" />
+
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Link
+                    href="/#download"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E6EEE9] bg-white px-4 py-2 text-[12.5px] font-extrabold text-[#14261B] shadow-[0_6px_20px_rgba(20,38,27,0.12)] transition group-hover:border-[#00843A] group-hover:text-[#00843A]"
                   >
-                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                  6 more nutrients in the app
-                  <span aria-hidden="true">↗</span>
-                </Link>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#00843A"
+                      strokeWidth={2.2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="11" width="18" height="11" rx="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    6 more nutrients in the app
+                    <span aria-hidden="true">↗</span>
+                  </Link>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
           {/* Card 2: Ingredients */}
@@ -360,64 +392,84 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
               </div>
             </div>
 
-            {/* Blurred locked ingredients + floating pill */}
-            <div className="relative mt-2 flex-1 overflow-hidden">
-              <div
-                className="pointer-events-none select-none space-y-2 blur-[5px] opacity-60"
-                aria-hidden="true"
-              >
-                <div className="flex items-center justify-between gap-2 rounded-[12px] bg-[#F7FAF8] px-3 py-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-[12px] font-black text-[#4A5E52]">
-                      4
-                    </span>
-                    <span className="text-[14px] font-bold text-[#14261B]">
-                      Ingredient name here
-                    </span>
-                  </div>
-                  <span className="rounded-[8px] bg-[#FFEDD5] px-2 py-0.5 text-[11px] font-extrabold text-[#C2410C]">
-                    Tag
-                  </span>
-                </div>
-                <div className="flex items-center justify-between gap-2 rounded-[12px] bg-[#F7FAF8] px-3 py-2.5">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-[12px] font-black text-[#4A5E52]">
-                      5
-                    </span>
-                    <span className="text-[14px] font-bold text-[#14261B]">
-                      Another ingredient
-                    </span>
-                  </div>
-                  <span className="rounded-[8px] bg-[#FEE2E2] px-2 py-0.5 text-[11px] font-extrabold text-[#B91C1C]">
-                    Tag
-                  </span>
-                </div>
-              </div>
-              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white/90 to-transparent" />
-
-              <div className="absolute inset-0 flex items-center justify-center">
-                <Link
-                  href="/#download"
-                  className="inline-flex items-center gap-1.5 rounded-full border border-[#E6EEE9] bg-white px-4 py-2 text-[12.5px] font-extrabold text-[#14261B] shadow-[0_6px_20px_rgba(20,38,27,0.12)] transition group-hover:border-[#00843A] group-hover:text-[#00843A]"
+            {/* Blurred locked ingredients + floating pill (hidden for premium users) */}
+            {!isPremium ? (
+              <div className="relative mt-2 flex-1 overflow-hidden">
+                <div
+                  className="pointer-events-none select-none space-y-2 blur-[5px] opacity-60"
+                  aria-hidden="true"
                 >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="#00843A"
-                    strokeWidth={2.2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="h-3.5 w-3.5"
-                    aria-hidden="true"
+                  <div className="flex items-center justify-between gap-2 rounded-[12px] bg-[#F7FAF8] px-3 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-[12px] font-black text-[#4A5E52]">
+                        4
+                      </span>
+                      <span className="text-[14px] font-bold text-[#14261B]">
+                        Ingredient name here
+                      </span>
+                    </div>
+                    <span className="rounded-[8px] bg-[#FFEDD5] px-2 py-0.5 text-[11px] font-extrabold text-[#C2410C]">
+                      Tag
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-[12px] bg-[#F7FAF8] px-3 py-2.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-[12px] font-black text-[#4A5E52]">
+                        5
+                      </span>
+                      <span className="text-[14px] font-bold text-[#14261B]">
+                        Another ingredient
+                      </span>
+                    </div>
+                    <span className="rounded-[8px] bg-[#FEE2E2] px-2 py-0.5 text-[11px] font-extrabold text-[#B91C1C]">
+                      Tag
+                    </span>
+                  </div>
+                </div>
+                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-white/90 to-transparent" />
+
+                <div className="absolute inset-0 flex items-center justify-center">
+                  <Link
+                    href="/#download"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E6EEE9] bg-white px-4 py-2 text-[12.5px] font-extrabold text-[#14261B] shadow-[0_6px_20px_rgba(20,38,27,0.12)] transition group-hover:border-[#00843A] group-hover:text-[#00843A]"
                   >
-                    <rect x="3" y="11" width="18" height="11" rx="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                  5 more ingredients in the app
-                  <span aria-hidden="true">↗</span>
-                </Link>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="#00843A"
+                      strokeWidth={2.2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      className="h-3.5 w-3.5"
+                      aria-hidden="true"
+                    >
+                      <rect x="3" y="11" width="18" height="11" rx="2" />
+                      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                    </svg>
+                    5 more ingredients in the app
+                    <span aria-hidden="true">↗</span>
+                  </Link>
+                </div>
               </div>
-            </div>
+            ) : apiHighlights?.ingredients?.items?.length ? (
+              <div className="mt-2 space-y-2">
+                {apiHighlights.ingredients.items.slice(3).map((ing, idx) => (
+                  <div
+                    key={`${ing}-${idx}`}
+                    className="flex items-center justify-between gap-2 rounded-[12px] bg-[#F7FAF8] px-3 py-2.5"
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-[12px] font-black text-[#4A5E52]">
+                        {idx + 4}
+                      </span>
+                      <span className="text-[14px] font-bold text-[#14261B]">
+                        {ing}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : null}
 
             {/* Allergens footer */}
             <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-dashed border-[#E6EEE9] pt-2.5 text-[12.5px]">
@@ -512,9 +564,24 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
                           </svg>
                         </span>
                         <div>
-                          <p className="text-[14px] font-black text-[#14261B]">
-                            {item.title}
-                          </p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="text-[14px] font-black text-[#14261B]">
+                              {item.title}
+                            </p>
+                            {negPosTab === "negatives" &&
+                              item.title
+                                .toLowerCase()
+                                .includes("processing level") && (
+                                <button
+                                  type="button"
+                                  onClick={() => setShowUpfInfo(true)}
+                                  aria-label="About Ultra-Processed Food (UPF)"
+                                  className="grid h-4 w-4 cursor-pointer place-items-center rounded-full border border-[#14261B]/40 text-[10px] font-bold text-[#14261B] transition-colors hover:bg-[#14261B]/10"
+                                >
+                                  i
+                                </button>
+                              )}
+                          </div>
                           <p className="text-[11.5px] font-semibold text-[#4A5E52]">
                             {item.sub}
                           </p>
@@ -536,44 +603,45 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
                 )}
               </div>
 
-              {/* Blurred locked rows + floating pill */}
-              <div className="relative mt-1 flex-1 overflow-hidden">
-                <div
-                  className="pointer-events-none select-none divide-y divide-[#EEF3F0] blur-[5px] opacity-60"
-                  aria-hidden="true"
-                >
-                  {[1, 2].map((n) => (
-                    <div
-                      key={n}
-                      className="flex items-center justify-between gap-2 py-2.5"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#FFF1F2]" />
-                        <div>
-                          <p className="text-[14px] font-black text-[#14261B]">
-                            Locked item
-                          </p>
-                          <p className="text-[11.5px] font-semibold text-[#4A5E52]">
-                            Locked detail
-                          </p>
+              {/* Blurred locked rows + floating pill (hidden for premium users) */}
+              {!isPremium && (
+                <div className="relative mt-1 flex-1 overflow-hidden">
+                  <div
+                    className="pointer-events-none select-none divide-y divide-[#EEF3F0] blur-[5px] opacity-60"
+                    aria-hidden="true"
+                  >
+                    {[1, 2].map((n) => (
+                      <div
+                        key={n}
+                        className="flex items-center justify-between gap-2 py-2.5"
+                      >
+                        <div className="flex items-center gap-3">
+                          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] bg-[#FFF1F2]" />
+                          <div>
+                            <p className="text-[14px] font-black text-[#14261B]">
+                              Locked item
+                            </p>
+                            <p className="text-[11.5px] font-semibold text-[#4A5E52]">
+                              Locked detail
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="h-2.5 w-2.5 rounded-full bg-[#E3262B]" />
+                          <span className="text-[13.5px] font-black text-[#14261B]">
+                            88 g
+                          </span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1.5">
-                        <span className="h-2.5 w-2.5 rounded-full bg-[#E3262B]" />
-                        <span className="text-[13.5px] font-black text-[#14261B]">
-                          88 g
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white/90 to-transparent" />
+                    ))}
+                  </div>
+                  <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-white/90 to-transparent" />
 
-                <div className="absolute inset-0 flex items-center justify-center">
-                  <Link
-                    href="/#download"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#E6EEE9] bg-white px-4 py-2 text-[12.5px] font-extrabold text-[#14261B] shadow-[0_6px_20px_rgba(20,38,27,0.12)] transition group-hover:border-[#00843A] group-hover:text-[#00843A]"
-                  >
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <Link
+                      href="/#download"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#E6EEE9] bg-white px-4 py-2 text-[12.5px] font-extrabold text-[#14261B] shadow-[0_6px_20px_rgba(20,38,27,0.12)] transition group-hover:border-[#00843A] group-hover:text-[#00843A]"
+                    >
                     <svg
                       viewBox="0 0 24 24"
                       fill="none"
@@ -592,6 +660,7 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
                   </Link>
                 </div>
               </div>
+              )}
             </div>
           </div>
         </div>
@@ -647,7 +716,133 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
               );
             })}
           </div>
-        </section>
+          {showUpfInfo && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="upf-info-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+          onClick={() => setShowUpfInfo(false)}
+        >
+          <div
+            className="relative w-full max-w-[460px] rounded-[16px] bg-white px-5 pb-6 pt-4 shadow-xl sm:rounded-[18px] sm:px-6 sm:pb-7 sm:pt-5"
+            style={{ fontFamily: '"Red Hat Display", sans-serif' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowUpfInfo(false)}
+                aria-label="Close"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-[#E52E04] text-white transition-opacity hover:opacity-90"
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                >
+                  <path d="M4 4l8 8M12 4l-8 8" />
+                </svg>
+              </button>
+            </div>
+
+            <h3
+              id="upf-info-title"
+              className="mb-4 mt-0 flex items-center justify-center gap-2 text-center text-[17px] font-bold leading-[1.3] text-[#111111] sm:text-[18px]"
+            >
+              <span
+                className="inline-block h-4 w-4 shrink-0 rounded-full bg-gradient-to-br from-[#FF4D4D] to-[#C81018] shadow-inner"
+                aria-hidden="true"
+              />
+              <span>Ultra-Processed Food (UPF)</span>
+            </h3>
+
+            <hr className="mb-4 border-[#EBEBEF]" />
+
+            <p className="mb-5 text-[14px] font-medium leading-[1.55] text-[#666669]">
+              Ultra-processed foods are heavily changed and include added
+              colors, flavors, or chemicals. They often taste good but usually
+              offer less nutrition and can affect your health if eaten often.
+            </p>
+
+            <div className="rounded-xl bg-[#FFF0F0] p-4">
+              <p className="m-0 text-[13.5px] font-semibold leading-[1.5] text-[#555558]">
+                <span aria-hidden="true">⚠️ </span>
+                Regular consumption of UPFs is linked to obesity, diabetes, and
+                heart disease. Choose fresh or minimally processed alternatives
+                when possible.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+    </section>
+      )}
+      {showUpfInfo && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="upf-info-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4"
+          onClick={() => setShowUpfInfo(false)}
+        >
+          <div
+            className="relative w-full max-w-[460px] rounded-[16px] bg-white px-5 pb-6 pt-4 shadow-xl sm:rounded-[18px] sm:px-6 sm:pb-7 sm:pt-5"
+            style={{ fontFamily: '"Red Hat Display", sans-serif' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-1 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowUpfInfo(false)}
+                aria-label="Close"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-[#E52E04] text-white transition-opacity hover:opacity-90"
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                >
+                  <path d="M4 4l8 8M12 4l-8 8" />
+                </svg>
+              </button>
+            </div>
+
+            <h3
+              id="upf-info-title"
+              className="mb-4 mt-0 flex items-center justify-center gap-2 text-center text-[17px] font-bold leading-[1.3] text-[#111111] sm:text-[18px]"
+            >
+              <span
+                className="inline-block h-4 w-4 shrink-0 rounded-full bg-gradient-to-br from-[#FF4D4D] to-[#C81018] shadow-inner"
+                aria-hidden="true"
+              />
+              <span>Ultra-Processed Food (UPF)</span>
+            </h3>
+
+            <hr className="mb-4 border-[#EBEBEF]" />
+
+            <p className="mb-5 text-[14px] font-medium leading-[1.55] text-[#666669]">
+              Ultra-processed foods are heavily changed and include added
+              colors, flavors, or chemicals. They often taste good but usually
+              offer less nutrition and can affect your health if eaten often.
+            </p>
+
+            <div className="rounded-xl bg-[#FFF0F0] p-4">
+              <p className="m-0 text-[13.5px] font-semibold leading-[1.5] text-[#555558]">
+                <span aria-hidden="true">⚠️ </span>
+                Regular consumption of UPFs is linked to obesity, diabetes, and
+                heart disease. Choose fresh or minimally processed alternatives
+                when possible.
+              </p>
+            </div>
+          </div>
+        </div>
       )}
     </section>
   );

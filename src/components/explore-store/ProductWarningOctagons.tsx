@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { CircleCheckIcon } from "./StoreIcons";
 import { StoreProduct } from "./types";
 
@@ -100,6 +100,16 @@ export default function ProductWarningOctagons({
   product,
 }: ProductWarningOctagonsProps) {
   const [copiedBarcode, setCopiedBarcode] = useState(false);
+  const [showFoplInfo, setShowFoplInfo] = useState(false);
+
+  useEffect(() => {
+    if (!showFoplInfo) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setShowFoplInfo(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [showFoplInfo]);
 
   const barcode = useMemo(() => generateEan13(product.id), [product.id]);
 
@@ -118,8 +128,8 @@ export default function ProductWarningOctagons({
 
   return (
     <div className="space-y-4">
-      {/* Front-of-Pack Warning Labels OR Clean Label */}
-      {product.warnings.length > 0 ? (
+      {/* Front-of-Pack Warning Labels */}
+      {product.warnings.length > 0 && (
         <section
           aria-labelledby="warning-title"
           className="rounded-2xl border border-[#D82024]/35 bg-[#FFF5F5] px-[18px] pb-[17px] pt-[14px]"
@@ -131,12 +141,15 @@ export default function ProductWarningOctagons({
             >
               Front-of-Pack Warning Labels
             </h2>
-            <span
-              className="grid h-6 w-6 place-items-center rounded-full border border-[#D82024]/45 text-xs font-black text-[#D82024]"
-              title="Based on ICMR-NIN / FSSAI front-of-pack thresholds"
+            <button
+              type="button"
+              onClick={() => setShowFoplInfo(true)}
+              aria-label="How Front-of-Pack Warning Labels work"
+              title="How These Warnings Work"
+              className="grid h-6 w-6 cursor-pointer place-items-center rounded-full border border-[#D82024]/45 text-xs font-black text-[#D82024] transition-colors hover:bg-[#D82024]/10"
             >
               !
-            </span>
+            </button>
           </div>
 
           <ul className="mt-3.5 flex flex-wrap gap-3.5">
@@ -175,24 +188,67 @@ export default function ProductWarningOctagons({
             ))}
           </ul>
         </section>
-      ) : (
-        <div className="rounded-2xl border border-[#00A651]/30 bg-[#F4FBF6] p-4">
-          <div className="flex items-center gap-2 text-[14px] font-extrabold text-[#0A5C2B]">
-            <CircleCheckIcon className="h-4 w-4 text-[#00A651]" />
-            <span>No Red Front-of-Pack Warning Labels</span>
-          </div>
-          {product.positives.length > 0 && (
-            <ul className="mt-2.5 flex flex-wrap gap-2">
-              {product.positives.map((pos) => (
-                <li
-                  key={pos}
-                  className="rounded-full bg-[#E8F5EC] px-3 py-1 text-xs font-bold text-[#0D5E33]"
+      )}
+
+      {showFoplInfo && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fopl-info-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+          onClick={() => setShowFoplInfo(false)}
+        >
+          <div
+            className="relative w-full max-w-[620px] rounded-[16px] bg-white px-6 pb-7 pt-5 shadow-xl"
+            style={{ fontFamily: '"Red Hat Display", sans-serif' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-2 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowFoplInfo(false)}
+                aria-label="Close"
+                className="grid h-7 w-7 cursor-pointer place-items-center rounded-full bg-[#E52E04] text-white transition-opacity hover:opacity-90"
+              >
+                <svg
+                  viewBox="0 0 16 16"
+                  className="h-3.5 w-3.5"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
                 >
-                  ✓ {pos}
-                </li>
-              ))}
-            </ul>
-          )}
+                  <path d="M4 4l8 8M12 4l-8 8" />
+                </svg>
+              </button>
+            </div>
+
+            <h3
+              id="fopl-info-title"
+              className="mb-4 mt-0 text-center text-[17px] font-bold leading-[22px] text-[#111111]"
+            >
+              How These Warnings Work
+            </h3>
+
+            <div className="space-y-4 text-[14px] font-medium leading-[1.55] text-[#666669]">
+              <p className="m-0">
+                FactsScan checks nutrients against defined limits per
+                100g/100ml. A warning highlights a specific nutrient to be
+                mindful of and does not mean the entire product is unhealthy.
+              </p>
+
+              <p className="m-0">
+                These warnings can help you make informed choices and manage
+                your risk of lifestyle-related conditions.
+              </p>
+
+              <p className="m-0">
+                <strong className="font-bold text-[#111111]">Reference:</strong>{" "}
+                General adult reference values based on FSSAI/ICMR guidelines.
+                Individual nutritional needs may vary.
+              </p>
+            </div>
+          </div>
         </div>
       )}
 
