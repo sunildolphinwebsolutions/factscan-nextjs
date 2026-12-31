@@ -393,4 +393,4 @@ Never tell the user "payment failed" after Razorpay's success handler ran. Say
 ## 8. Coming later (not available yet)
 
 - Website OTP login APIs (send OTP / verify OTP → token)
-- "My subscription" status API (current plan, expiry, auto-renew) for an account page
+- ~~"My subscription" status API~~ Available: `GET /api/web/subscription/history`, used by `/profile/subscription`

@@ -131,3 +131,57 @@ export interface SubscriptionStatus {
     durationDays: number;
   };
 }
+
+// GET /api/web/subscription/history
+// Dates are display text from the backend, e.g. "14 Jul 2026 01:22 PM".
+
+export interface CurrentPlan {
+  is_premium: boolean;
+  premium_source: string | null;
+  /** e.g. "expired". */
+  state: string;
+  message: string | null;
+  /** "web", "android" or "ios". */
+  platform: string | null;
+  plan: {
+    title: string;
+    price: string | null;
+    duration_days: number;
+    badge: string | null;
+    is_free: boolean;
+    is_free_trial: boolean;
+  } | null;
+  purchase_date: string | null;
+  expiry_date: string | null;
+  next_billing_date: string | null;
+  auto_renewing: boolean;
+  actions: {
+    show_cancel_button: boolean;
+    show_buy_button: boolean;
+  };
+}
+
+export interface PaymentOrder {
+  plan_title: string;
+  platform: string;
+  status: string;
+  /** "Purchased On" or "Renewed On"; belongs to `purchase_date`. */
+  status_text: string;
+  purchase_date: string;
+  expiry_date: string | null;
+  price: string;
+  is_free: boolean;
+  is_free_trial: boolean;
+  payment_id: string | null;
+}
+
+export interface PaymentYear {
+  year: number;
+  payment_count: number;
+  orders: PaymentOrder[];
+}
+
+export interface SubscriptionHistory {
+  current_plan: CurrentPlan | null;
+  payment_history: PaymentYear[];
+}

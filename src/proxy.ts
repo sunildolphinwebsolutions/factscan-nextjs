@@ -8,6 +8,11 @@ import {
 } from "@/lib/auth/returnPath";
 import { ROUTES } from "@/lib/routes";
 
+const LOGIN_REQUIRED_PAGES: readonly string[] = [
+  ROUTES.personalisation,
+  ROUTES.mySubscription,
+];
+
 function redirectTo(path: string, request: NextRequest): NextResponse {
   const response = NextResponse.redirect(new URL(path, request.url));
   // Depends on the cookies, so it must never be reused for a later visit.
@@ -20,7 +25,7 @@ function redirectTo(path: string, request: NextRequest): NextResponse {
  * redirects to `/onboarding`, so there is nothing to reveal by editing the
  * page in DevTools. Guests and fully logged-in customers browse normally, but
  * `/login` is for guests only and `/onboarding` for pending customers only.
- * The personalisation page needs a login, so guests go to `/login` first.
+ * `LOGIN_REQUIRED_PAGES` need a login, so guests go to `/login` first.
  * API calls are checked in `/api/proxy`, not here.
  */
 export function proxy(request: NextRequest) {
@@ -35,7 +40,7 @@ export function proxy(request: NextRequest) {
     return redirectTo(buildOnboardingPath(returnPath), request);
   }
 
-  if (status === "guest" && pathname === ROUTES.personalisation) {
+  if (status === "guest" && LOGIN_REQUIRED_PAGES.includes(pathname)) {
     return redirectTo(buildLoginPath(`${pathname}${search}`), request);
   }
 

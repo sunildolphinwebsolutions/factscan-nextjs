@@ -1,12 +1,10 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback } from "react";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { type CheckoutPhase, useProCheckout } from "@/hooks/useProCheckout";
 import { useSubscription } from "@/hooks/useSubscription";
-import type { SubscriptionStatus } from "@/types/subscription";
 import BenefitsTable from "./BenefitsTable";
-import CancelSubscriptionPanel from "./CancelSubscriptionPanel";
 import CheckoutResume from "./CheckoutResume";
 import CheckoutResultCard, {
   type CheckoutResultVariant,
@@ -45,8 +43,6 @@ export default function SubscriptionPageClient() {
   const { isAuthenticated, isLoaded: isSessionLoaded } = useAuthSession();
   const checkout = useProCheckout({ isAuthenticated });
   const { startCheckout, clearInlineError } = checkout;
-  const [cancelledStatus, setCancelledStatus] =
-    useState<SubscriptionStatus | null>(null);
 
   const handleSelectPlan = useCallback(
     (planId: number) => {
@@ -64,11 +60,11 @@ export default function SubscriptionPageClient() {
     void startCheckout(selectedPlan);
   }, [selectedPlan, startCheckout]);
 
-  const resultVariant: CheckoutResultVariant | null = cancelledStatus
-    ? "cancelled"
-    : RESULT_PHASES.has(checkout.phase)
-      ? (checkout.phase as CheckoutResultVariant)
-      : null;
+  const resultVariant: CheckoutResultVariant | null = RESULT_PHASES.has(
+    checkout.phase
+  )
+    ? (checkout.phase as CheckoutResultVariant)
+    : null;
 
   if (isLoading) {
     return <SubscriptionSkeleton />;
@@ -169,7 +165,7 @@ export default function SubscriptionPageClient() {
           {resultVariant ? (
             <CheckoutResultCard
               variant={resultVariant}
-              subscription={cancelledStatus ?? checkout.subscription}
+              subscription={checkout.subscription}
               message={
                 resultVariant === "processing" ? checkout.processingMessage : null
               }
@@ -189,14 +185,6 @@ export default function SubscriptionPageClient() {
             />
           )}
         </section>
-
-        {/* TEMPORARY (see AGENTS.md): move to the account page later. */}
-        {isAuthenticated && !cancelledStatus && (
-          <CancelSubscriptionPanel
-            expiryDate={checkout.subscription?.expiryDate}
-            onCancelled={setCancelledStatus}
-          />
-        )}
 
         {content?.highlights && (
           <ProHighlights highlights={content.highlights} />

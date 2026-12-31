@@ -4,6 +4,7 @@ import type {
   CheckoutRequestPayload,
   CheckoutSession,
   ProContent,
+  SubscriptionHistory,
   SubscriptionPlan,
   SubscriptionStatus,
   VerifyPaymentPayload,
@@ -68,5 +69,19 @@ export async function verifyPayment(
 export async function cancelSubscription(): Promise<SubscriptionStatus> {
   return apiPost<SubscriptionStatus>(API_ENDPOINTS.subscription.cancel, undefined, {
     fallbackMessage: "Could not cancel the subscription. Please try again.",
+  });
+}
+
+/** The current plan and all payments, grouped by year. Auth required. */
+export async function getSubscriptionHistory(
+  signal?: AbortSignal
+): Promise<SubscriptionHistory> {
+  return apiGet<SubscriptionHistory>(API_ENDPOINTS.subscription.history, {
+    signal,
+    fallbackMessage: "Failed to load your subscription.",
+    validate: (data): data is SubscriptionHistory =>
+      Boolean(data) &&
+      typeof data === "object" &&
+      Array.isArray((data as SubscriptionHistory).payment_history),
   });
 }

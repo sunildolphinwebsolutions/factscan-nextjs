@@ -37,6 +37,9 @@ Open temporary shortcuts that must be fixed before production are listed in
   the login modal is gone. An interrupted checkout resumes afterwards.
 - **Onboarding layout like the mobile app: done.** Mascot artwork with the scale
   and podium is still missing (see `AGENTS.md`).
+- **My subscription: done, not tested on the real backend.**
+  `/profile/subscription`, opened from the account menu: current plan, payment
+  history by year and "Cancel subscription" (moved from the plans page).
 - **Next phase:** "Resend code", referral API.
 - **Razorpay Pro subscription:** built (see `Pro_Subscription_Payment_flow.md`);
   now uses the real login instead of the dev token.
@@ -44,6 +47,22 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-31
+
+### Added: "My subscription" page with payment history
+
+- `/profile/subscription` (`GET /api/web/subscription/history`): current plan and
+  payments by year, collapsible, first 10 then "Show all"; a table on desktop,
+  a list on phones. Linked in the account menu; guests go to `/login` first.
+- Moved "Cancel subscription" here from the plans page and removed
+  `CancelSubscriptionPanel`. It shows only when the API sends
+  `show_cancel_button` for a website plan; auto-renewing app plans point to
+  Google Play / App Store. The page reloads its data after cancelling.
+- An expired login while cancelling now logs the user out, like other calls.
+- Verified in Chrome with mocked API answers: expired, active, cancelling, app
+  plan, no plan, error, phone width, guest redirect. Not tested against the
+  real backend.
+- Found, not changed: `ProductCard` and `ProductDetailStage` import
+  `./FavoriteListPopover`, which is not in the repo, so the type check fails.
 
 ### Changed: all listing filters come from the API
 

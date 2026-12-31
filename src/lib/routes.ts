@@ -28,6 +28,8 @@ export const ROUTES = {
   onboarding: "/onboarding",
   /** "Edit Personalisation Details"; logged-in customers only. */
   personalisation: "/profile/personalisation",
+  /** "My subscription": plan and payment history; logged-in customers only. */
+  mySubscription: "/profile/subscription",
   brand: (brand: BrandRef, page = 1) =>
     `/brand/${buildBrandSlug(brand)}${page > 1 ? `/page/${page}` : ""}`,
   favorites: "/profile/favorites",
@@ -45,6 +47,7 @@ export type AppRoute =
   | typeof ROUTES.login
   | typeof ROUTES.onboarding
   | typeof ROUTES.personalisation
+  | typeof ROUTES.mySubscription
   | ReturnType<typeof ROUTES.brand>
   | typeof ROUTES.favorites
   | typeof ROUTES.store.root
