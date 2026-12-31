@@ -1,22 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { createPortal } from "react-dom";
 import CustomAllergyPopup from "@/components/auth/CustomAllergyPopup";
 import { StepEditContext } from "@/components/auth/OnboardingStepShell";
-import SignupActivityStep from "@/components/auth/SignupActivityStep";
 import SignupAgeStep from "@/components/auth/SignupAgeStep";
-import SignupAllergiesStep from "@/components/auth/SignupAllergiesStep";
-import SignupDietStep from "@/components/auth/SignupDietStep";
-import SignupGenderStep from "@/components/auth/SignupGenderStep";
-import SignupHealthPriorityStep from "@/components/auth/SignupHealthPriorityStep";
-import SignupHeightStep, {
+import {
   getHeightCmLimits,
   type HeightUnit,
 } from "@/components/auth/SignupHeightStep";
-import SignupWeightStep, {
-  getWeightKgLimits,
-} from "@/components/auth/SignupWeightStep";
+import { getWeightKgLimits } from "@/components/auth/SignupWeightStep";
 import type { usePersonalisation } from "@/hooks/usePersonalisation";
 import { notify } from "@/lib/notify";
 import {
@@ -37,6 +36,14 @@ import type {
   PersonalisationSummary,
   PersonalisationSummaryItem,
 } from "@/types/onboarding";
+import { EditHeightStep, EditWeightStep } from "./EditMeasurementStep";
+import {
+  EditActivityStep,
+  EditAllergensStep,
+  EditDietStep,
+  EditGenderStep,
+  EditHealthPriorityStep,
+} from "./EditOptionSteps";
 import EditorLayout from "./EditorLayout";
 
 const DEFAULT_AGE = 25;
@@ -58,6 +65,8 @@ interface PersonalisationEditorProps {
     ReturnType<typeof usePersonalisation>,
     "saveChanges" | "saveAllergens" | "isSaving"
   >;
+  /** The other details, shown next to this one on wide screens. */
+  nav: ReactNode;
   /** Back to the list. */
   onClose: () => void;
 }
@@ -89,6 +98,7 @@ export default function PersonalisationEditor({
   summary,
   allergies,
   personalisation,
+  nav,
   onClose,
 }: PersonalisationEditorProps) {
   const { saveChanges, saveAllergens, isSaving } = personalisation;
@@ -155,12 +165,11 @@ export default function PersonalisationEditor({
     switch (field.key) {
       case "gender":
         return (
-          <SignupGenderStep
+          <EditGenderStep
             info={info.gender}
             gender={gender}
-            onChangeGender={setGender}
-            onBack={onClose}
-            onNext={() => {
+            onChange={setGender}
+            onSave={() => {
               if (!gender) return;
               const option = info.gender.options.find((o) => o.key === gender);
               save({ gender }, { gender, gender_text: option?.label ?? gender });
@@ -189,37 +198,34 @@ export default function PersonalisationEditor({
       case "height": {
         const value = clamp(height, getHeightCmLimits(info.height));
         return (
-          <SignupHeightStep
+          <EditHeightStep
             info={info.height}
             heightCm={value}
             unit={heightUnit}
             onChangeHeightCm={setHeight}
             onChangeUnit={setHeightUnit}
-            onBack={onClose}
-            onNext={() => save({ height: value }, { height_cm: value })}
+            onSave={() => save({ height: value }, { height_cm: value })}
           />
         );
       }
       case "weight": {
         const value = clamp(weight, getWeightKgLimits(info.weight));
         return (
-          <SignupWeightStep
+          <EditWeightStep
             info={info.weight}
             weightKg={value}
             onChangeWeightKg={setWeight}
-            onBack={onClose}
-            onNext={() => save({ weight: value }, { weight_kg: value })}
+            onSave={() => save({ weight: value }, { weight_kg: value })}
           />
         );
       }
       case "activity":
         return (
-          <SignupActivityStep
+          <EditActivityStep
             info={info.activity_levels}
             activityLevelId={activityId}
-            onChangeActivityLevel={setActivityId}
-            onBack={onClose}
-            onNext={() => {
+            onChange={setActivityId}
+            onSave={() => {
               const option = info.activity_levels.options.find(
                 (o) => o.id === activityId
               );
@@ -233,10 +239,9 @@ export default function PersonalisationEditor({
         );
       case "health-priority":
         return (
-          <SignupHealthPriorityStep
+          <EditHealthPriorityStep
             conditions={info.health_conditions}
             goals={info.health_goals}
-            description=""
             footnote={summary.future_goal_disclaimer}
             selection={health}
             onToggle={(group, option) =>
@@ -247,8 +252,7 @@ export default function PersonalisationEditor({
                 ])
               )
             }
-            onBack={onClose}
-            onNext={() =>
+            onSave={() =>
               // Both, so switching from a condition to a goal clears the first.
               save(
                 {
@@ -271,12 +275,11 @@ export default function PersonalisationEditor({
         );
       case "diet":
         return (
-          <SignupDietStep
+          <EditDietStep
             info={info.diet_preferences}
             diet={diet}
-            onChangeDiet={setDiet}
-            onBack={onClose}
-            onNext={() => {
+            onChange={setDiet}
+            onSave={() => {
               if (!diet) return;
               const option = info.diet_preferences.options.find(
                 (o) => o.key === diet
@@ -287,14 +290,10 @@ export default function PersonalisationEditor({
         );
       case "allergens":
         return (
-          <SignupAllergiesStep
-            info={info.allergies}
-            allergies={allergies.items}
-            isLoadingAllergies={allergies.isLoading}
-            allergiesError={allergies.error}
-            onRetryAllergies={allergies.retry}
+          <EditAllergensStep
+            allergies={allergies}
             selectedIds={allergyIds}
-            onToggleAllergy={(id) =>
+            onToggle={(id) =>
               setChangedAllergyIds(
                 allergyIds.includes(id)
                   ? allergyIds.filter((item) => item !== id)
@@ -308,10 +307,8 @@ export default function PersonalisationEditor({
               )
             }
             onOpenCustomAllergies={() => setShowCustomAllergies(true)}
-            onBack={onClose}
-            onFinish={() => void finish(saveAllergens(allergyIds, customNames))}
-            isSubmitting={isSaving}
-            hasSaveError={false}
+            onSave={() => void finish(saveAllergens(allergyIds, customNames))}
+            isSaving={isSaving}
           />
         );
     }
@@ -320,6 +317,7 @@ export default function PersonalisationEditor({
   return (
     <EditorLayout
       field={field}
+      nav={nav}
       disclaimer={
         field.key === "health-priority" && summary.condition_goal_disclaimer
       }

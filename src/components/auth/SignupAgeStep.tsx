@@ -1,7 +1,11 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import OnboardingMascot from "@/components/onboarding/OnboardingMascot";
+import {
+  EditStage,
+  EditStageMascot,
+} from "@/components/personalisation/EditStage";
 import type { AgeStepInfo } from "@/types/onboarding";
 import {
   DOB_PLACEHOLDER,
@@ -13,7 +17,19 @@ import {
   parseDob,
   shiftDobToAge,
 } from "@/lib/onboarding/dob";
-import OnboardingStepShell from "./OnboardingStepShell";
+import OnboardingStepShell, { StepEditContext } from "./OnboardingStepShell";
+
+/** By distance from the selected age. */
+const AGE_CLASSES = [
+  "rounded-[18px] border-2 border-fs-app-green bg-fs-app-mint text-[32px] font-bold text-fs-app-green sm:text-[36px]",
+  "rounded-[18px] text-[25px] font-semibold text-fs-app-green/50 hover:text-fs-app-green",
+  "rounded-[18px] text-[19px] font-semibold text-fs-app-green/35 hover:text-fs-app-green",
+];
+const EDIT_AGE_CLASSES = [
+  "rounded-[22px] bg-[#007A37] text-[48px] font-extrabold tracking-[-0.03em] text-white",
+  "rounded-[22px] text-[26px] font-extrabold tracking-[-0.03em] text-[#40614E] hover:bg-white/70",
+  "rounded-[22px] text-[19px] font-extrabold tracking-[-0.03em] text-[#40614E] hover:bg-white/70",
+];
 
 interface SignupAgeStepProps {
   info: AgeStepInfo;
@@ -39,6 +55,7 @@ export default function SignupAgeStep({
   currentStep = 2,
   totalSteps = 8,
 }: SignupAgeStepProps) {
+  const isEdit = useContext(StepEditContext) !== null;
   const MIN_AGE = info.min;
   const MAX_AGE = info.max;
   const clampAge = (value: number) =>
@@ -169,26 +186,23 @@ export default function SignupAgeStep({
     onNext();
   };
 
-  return (
-    <OnboardingStepShell
-      title={info.title}
-      description={info.description}
-      progress={{ currentStep, totalSteps }}
-      onBack={onBack}
-      backLabel="Back to gender"
-      onSubmit={handleSubmit}
-      canSubmit={canProceed}
-      bodyClassName="items-center justify-evenly gap-2.5 px-5"
-    >
-      <div className="relative max-h-[204px] min-h-[96px] w-full flex-1 sm:max-h-[260px]">
-        <OnboardingMascot
-          variant="default"
-          sizes="260px"
-          eager
-          className="absolute inset-0 h-full w-full"
-        />
-      </div>
+  const mascot = isEdit ? (
+    <EditStage className="md:flex-[1_1_0%]">
+      <EditStageMascot variant="default" />
+    </EditStage>
+  ) : (
+    <div className="relative max-h-[204px] min-h-[96px] w-full flex-1 sm:max-h-[260px]">
+      <OnboardingMascot
+        variant="default"
+        sizes="260px"
+        eager
+        className="absolute inset-0 h-full w-full"
+      />
+    </div>
+  );
 
+  const fields = (
+    <>
       {/* Horizontal Age Picker (fixed height & slot keys prevent layout shifts) */}
       <div
         ref={pickerRef}
@@ -199,7 +213,11 @@ export default function SignupAgeStep({
         onPointerLeave={handlePointerUp}
         role="group"
         aria-label="Select your age"
-        className="grid h-[86px] w-full shrink-0 touch-pan-y grid-cols-[1fr_1fr_86px_1fr_1fr] items-center gap-1 select-none sm:h-[98px] sm:grid-cols-[1fr_1fr_98px_1fr_1fr] [@media(max-height:720px)]:h-[70px] [@media(max-height:720px)]:grid-cols-[1fr_1fr_70px_1fr_1fr]"
+        className={
+          isEdit
+            ? "grid h-[104px] w-full shrink-0 touch-pan-y grid-cols-[1fr_1fr_1.7fr_1fr_1fr] items-center gap-1.5 select-none"
+            : "grid h-[86px] w-full shrink-0 touch-pan-y grid-cols-[1fr_1fr_86px_1fr_1fr] items-center gap-1 select-none sm:h-[98px] sm:grid-cols-[1fr_1fr_98px_1fr_1fr] [@media(max-height:720px)]:h-[70px] [@media(max-height:720px)]:grid-cols-[1fr_1fr_70px_1fr_1fr]"
+        }
       >
         {visibleAges.map((val, idx) => {
           const distance = Math.abs(idx - 2);
@@ -222,13 +240,7 @@ export default function SignupAgeStep({
               onClick={() => selectAge(val)}
               aria-pressed={distance === 0}
               aria-label={`${val} years old`}
-              className={`flex h-full w-full cursor-pointer items-center justify-center rounded-[18px] leading-none tabular-nums transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-fs-app-green/30 focus-visible:outline-none ${
-                distance === 0
-                  ? "border-2 border-fs-app-green bg-fs-app-mint text-[32px] font-bold text-fs-app-green sm:text-[36px]"
-                  : distance === 1
-                    ? "text-[25px] font-semibold text-fs-app-green/50 hover:text-fs-app-green"
-                    : "text-[19px] font-semibold text-fs-app-green/35 hover:text-fs-app-green"
-              }`}
+              className={`flex h-full w-full cursor-pointer items-center justify-center leading-none tabular-nums transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-fs-app-green/30 focus-visible:outline-none ${(isEdit ? EDIT_AGE_CLASSES : AGE_CLASSES)[distance]}`}
             >
               {val}
             </button>
@@ -237,29 +249,41 @@ export default function SignupAgeStep({
       </div>
 
       {/* "or" Divider */}
-      <div className="flex w-full shrink-0 items-center gap-6">
-        <div className="h-px flex-1 bg-[#E8E8EC]" />
+      <div className={`flex w-full shrink-0 items-center ${isEdit ? "gap-4" : "gap-6"}`}>
+        <div className={`h-px flex-1 ${isEdit ? "bg-[#CFE0D6]" : "bg-[#E8E8EC]"}`} />
         <span className="text-[17px] leading-tight font-medium text-[#6F6F76]">or</span>
-        <div className="h-px flex-1 bg-[#E8E8EC]" />
+        <div className={`h-px flex-1 ${isEdit ? "bg-[#CFE0D6]" : "bg-[#E8E8EC]"}`} />
       </div>
 
       {/* Enter Birthdate */}
-      <div className="w-full max-w-[400px] shrink-0 min-[360px]:w-[84%]">
+      <div
+        className={
+          isEdit
+            ? "w-full"
+            : "w-full max-w-[400px] shrink-0 min-[360px]:w-[84%]"
+        }
+      >
         <label
           htmlFor="signup-dob"
-          className="block text-center text-[17px] leading-tight font-bold text-[#0A0A0A]"
+          className={`block leading-tight font-bold ${
+            isEdit ? "text-[15px]" : "text-center text-[17px] text-[#0A0A0A]"
+          }`}
         >
           {info.dob_text}
         </label>
 
         <div
-          className={`relative mt-2.5 flex h-[50px] items-center rounded-[12px] border-[1.5px] bg-fs-app-mint px-2.5 transition ${
+          className={`relative flex items-center border-[1.5px] px-2.5 transition ${
+            isEdit
+              ? "mt-2 h-14 rounded-[14px] bg-white"
+              : "mt-2.5 h-[50px] rounded-[12px] bg-fs-app-mint"
+          } ${
             dobError
               ? "border-[#DC2626] focus-within:ring-3 focus-within:ring-[#FEE2E2]"
-              : "border-transparent focus-within:border-fs-app-green focus-within:ring-3 focus-within:ring-[#DCFCE7]"
+              : `${isEdit ? "border-[#C9DCD1]" : "border-transparent"} focus-within:border-fs-app-green focus-within:ring-3 focus-within:ring-[#DCFCE7]`
           }`}
         >
-          <span className="h-8 w-8 shrink-0" aria-hidden="true" />
+          {!isEdit && <span className="h-8 w-8 shrink-0" aria-hidden="true" />}
           <input
             id="signup-dob"
             type="text"
@@ -270,7 +294,11 @@ export default function SignupAgeStep({
             onChange={handleDobInputChange}
             aria-invalid={Boolean(dobError)}
             aria-describedby={dobError ? "signup-dob-error" : undefined}
-            className="min-w-0 flex-1 bg-transparent text-center text-[18px] font-bold text-fs-app-green tabular-nums placeholder:text-fs-app-green focus:outline-none"
+            className={`min-w-0 flex-1 bg-transparent text-[18px] font-bold tabular-nums focus:outline-none ${
+              isEdit
+                ? "px-2 text-[#14261B] placeholder:text-[#5F6E65]"
+                : "text-center text-fs-app-green placeholder:text-fs-app-green"
+            }`}
           />
 
           {/* Hidden native date input for reliable calendar popup */}
@@ -323,6 +351,33 @@ export default function SignupAgeStep({
           )}
         </div>
       </div>
+    </>
+  );
+
+  return (
+    <OnboardingStepShell
+      title={info.title}
+      description={info.description}
+      progress={{ currentStep, totalSteps }}
+      onBack={onBack}
+      backLabel="Back to gender"
+      onSubmit={handleSubmit}
+      canSubmit={canProceed}
+      bodyClassName="items-center justify-evenly gap-2.5 px-5"
+    >
+      {isEdit ? (
+        <div className="flex flex-col gap-5 md:flex-row md:items-center lg:gap-9">
+          {mascot}
+          <div className="flex min-w-0 flex-col gap-6 md:flex-[1.35_1_0%]">
+            {fields}
+          </div>
+        </div>
+      ) : (
+        <>
+          {mascot}
+          {fields}
+        </>
+      )}
     </OnboardingStepShell>
   );
 }

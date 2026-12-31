@@ -22,6 +22,8 @@ import RazorpayScript from "./RazorpayScript";
 import { AlertCircleIcon, RefreshIcon } from "./SubscriptionIcons";
 import SubscriptionSkeleton from "./SubscriptionSkeleton";
 
+const PLANS_SECTION_ID = "plans";
+
 const RESULT_PHASES: ReadonlySet<CheckoutPhase> = new Set([
   "verifying",
   "processing",
@@ -176,7 +178,12 @@ export default function SubscriptionPageClient() {
           </div>
         )}
 
-        {content?.hero && <ProHero hero={content.hero} />}
+        {content?.hero && (
+          <ProHero
+            hero={content.hero}
+            plansId={memberPlan ? undefined : PLANS_SECTION_ID}
+          />
+        )}
 
         {memberPlan && (
           <ProMemberCard
@@ -194,6 +201,7 @@ export default function SubscriptionPageClient() {
 
         {showPlans && !isPlansLoading && (
           <section
+            id={PLANS_SECTION_ID}
             ref={plansRef}
             aria-labelledby={content?.choose_plan ? "choose-plan-heading" : undefined}
             aria-label={!content?.choose_plan ? "Subscription plans" : undefined}
