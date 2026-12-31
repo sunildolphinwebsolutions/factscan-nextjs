@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { BenefitCell, BenefitsContent } from "@/types/subscription";
 import { CheckIcon, CrossIcon } from "./SubscriptionIcons";
 
@@ -52,7 +53,6 @@ export default function BenefitsTable({ benefits }: BenefitsTableProps) {
   );
   const featureHeader = headerMap.get("feature") ?? "Features";
   const freeHeader = headerMap.get("free") ?? "Free";
-  const proHeader = headerMap.get("pro") ?? "Pro";
 
   return (
     <section aria-labelledby="comparison-heading">
@@ -65,13 +65,27 @@ export default function BenefitsTable({ benefits }: BenefitsTableProps) {
       </h2>
 
       <div className="rounded-2xl overflow-hidden border border-[#e5e7eb] bg-white">
-        <div className="grid grid-cols-12 px-4 py-3 sm:px-6 text-xs sm:text-sm font-bold bg-[#eaf6ee] text-[#0d5e33]">
+        <div className="grid grid-cols-12 items-center px-4 py-3 sm:px-6 text-xs sm:text-sm font-bold bg-[#eaf6ee] text-[#0d5e33]">
           <div className="col-span-6 sm:col-span-8">{featureHeader}</div>
           <div className="col-span-3 sm:col-span-2 text-center">
             {freeHeader}
           </div>
-          <div className="col-span-3 sm:col-span-2 text-center">
-            {proHeader}
+          {/* The logo and badge replace the API's "pro" label. */}
+          <div className="col-span-3 sm:col-span-2 flex flex-col items-center">
+            <Image
+              src="/images/subscription/factsscan-logo-outlined.png"
+              alt="FactsScan"
+              width={401}
+              height={112}
+              className="h-auto w-[76px] max-w-full sm:w-[96px] lg:w-[124px]"
+            />
+            <Image
+              src="/images/subscription/pro-plus-badge.png"
+              alt="Pro+"
+              width={166}
+              height={58}
+              className="-mt-0.5 h-auto w-[36px] sm:w-[44px] lg:w-[54px]"
+            />
           </div>
         </div>
 

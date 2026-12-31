@@ -3,7 +3,9 @@ import { API_ENDPOINTS, apiGet, apiPost } from "@/lib/api";
 import type {
   CheckoutRequestPayload,
   CheckoutSession,
+  CurrentPlan,
   ProContent,
+  SubscriptionHistory,
   SubscriptionPlan,
   SubscriptionStatus,
   VerifyPaymentPayload,
@@ -68,5 +70,33 @@ export async function verifyPayment(
 export async function cancelSubscription(): Promise<SubscriptionStatus> {
   return apiPost<SubscriptionStatus>(API_ENDPOINTS.subscription.cancel, undefined, {
     fallbackMessage: "Could not cancel the subscription. Please try again.",
+  });
+}
+
+/** The current plan, including free Pro access. Auth required. */
+export async function getCurrentPlan(
+  signal?: AbortSignal
+): Promise<CurrentPlan> {
+  return apiGet<CurrentPlan>(API_ENDPOINTS.subscription.currentPlan, {
+    signal,
+    fallbackMessage: "Failed to load your current plan.",
+    validate: (data): data is CurrentPlan =>
+      Boolean(data) &&
+      typeof data === "object" &&
+      typeof (data as CurrentPlan).is_premium === "boolean",
+  });
+}
+
+/** The current plan and all payments, grouped by year. Auth required. */
+export async function getSubscriptionHistory(
+  signal?: AbortSignal
+): Promise<SubscriptionHistory> {
+  return apiGet<SubscriptionHistory>(API_ENDPOINTS.subscription.history, {
+    signal,
+    fallbackMessage: "Failed to load your subscription.",
+    validate: (data): data is SubscriptionHistory =>
+      Boolean(data) &&
+      typeof data === "object" &&
+      Array.isArray((data as SubscriptionHistory).payment_history),
   });
 }

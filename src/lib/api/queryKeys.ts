@@ -23,6 +23,10 @@ export const queryKeys = {
     all: ["subscription"] as const,
     plans: () => [...queryKeys.subscription.all, "plans"] as const,
     proContent: () => [...queryKeys.subscription.all, "pro-content"] as const,
+    currentPlan: (customerId: number | null) =>
+      [...queryKeys.subscription.all, "current-plan", customerId] as const,
+    history: (customerId: number | null) =>
+      [...queryKeys.subscription.all, "history", customerId] as const,
   },
   backend: {
     all: ["backend"] as const,

@@ -1,12 +1,14 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import Spinner from "@/components/common/Spinner";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { useCurrentPlan } from "@/hooks/useCurrentPlan";
 import { type CheckoutPhase, useProCheckout } from "@/hooks/useProCheckout";
 import { useSubscription } from "@/hooks/useSubscription";
-import type { SubscriptionStatus } from "@/types/subscription";
+import { CHECKOUT_PARAM } from "@/lib/checkoutResume";
 import BenefitsTable from "./BenefitsTable";
-import CancelSubscriptionPanel from "./CancelSubscriptionPanel";
 import CheckoutResume from "./CheckoutResume";
 import CheckoutResultCard, {
   type CheckoutResultVariant,
@@ -15,6 +17,7 @@ import PlanSelector from "./PlanSelector";
 import PlanSummary from "./PlanSummary";
 import ProHero from "./ProHero";
 import ProHighlights from "./ProHighlights";
+import ProMemberCard from "./ProMemberCard";
 import RazorpayScript from "./RazorpayScript";
 import { AlertCircleIcon, RefreshIcon } from "./SubscriptionIcons";
 import SubscriptionSkeleton from "./SubscriptionSkeleton";
@@ -26,13 +29,29 @@ const RESULT_PHASES: ReadonlySet<CheckoutPhase> = new Set([
   "already_pro",
 ]);
 
+/**
+ * The Pro page. The current plan is loaded first: customers with Pro see it
+ * instead of the plans. Everyone else, and anyone whose plan could not be
+ * loaded, sees the plans; the backend refuses a second purchase.
+ */
 export default function SubscriptionPageClient() {
+  const { currentPlan, isReady } = useCurrentPlan();
+  const memberPlan = currentPlan?.is_premium ? currentPlan : null;
+
+  // A customer with free Pro from a campaign can still buy a plan.
+  const canMemberBuy = memberPlan?.actions.show_buy_button ?? false;
+  const [isPlansOpen, setIsPlansOpen] = useState(false);
+  const isResumingCheckout = useSearchParams().has(CHECKOUT_PARAM);
+  const showPlans =
+    !memberPlan || (canMemberBuy && (isPlansOpen || isResumingCheckout));
+
   const {
     plans,
     content,
     selectedPlanId,
     selectedPlan,
-    isLoading,
+    isPlansLoading,
+    isContentLoading,
     isRefetching,
     error,
     plansError,
@@ -40,18 +59,18 @@ export default function SubscriptionPageClient() {
     isNetworkError,
     selectPlan,
     retry,
-  } = useSubscription();
+  } = useSubscription({ enabled: isReady, plansEnabled: showPlans });
 
   const { isAuthenticated, isLoaded: isSessionLoaded } = useAuthSession();
   const checkout = useProCheckout({ isAuthenticated });
   const { startCheckout, clearInlineError } = checkout;
-  const [cancelledStatus, setCancelledStatus] =
-    useState<SubscriptionStatus | null>(null);
 
   const handleSelectPlan = useCallback(
     (planId: number) => {
       clearInlineError();
       selectPlan(planId);
+      // Keeps them open once a resumed checkout has left the URL.
+      setIsPlansOpen(true);
     },
     [clearInlineError, selectPlan]
   );
@@ -64,19 +83,27 @@ export default function SubscriptionPageClient() {
     void startCheckout(selectedPlan);
   }, [selectedPlan, startCheckout]);
 
-  const resultVariant: CheckoutResultVariant | null = cancelledStatus
-    ? "cancelled"
-    : RESULT_PHASES.has(checkout.phase)
-      ? (checkout.phase as CheckoutResultVariant)
-      : null;
+  const resultVariant: CheckoutResultVariant | null = RESULT_PHASES.has(
+    checkout.phase
+  )
+    ? (checkout.phase as CheckoutResultVariant)
+    : null;
 
-  if (isLoading) {
-    return <SubscriptionSkeleton />;
+  const plansRef = useRef<HTMLElement>(null);
+  // Once the plans have loaded, so there is something to scroll to.
+  const isMemberChoosing =
+    Boolean(memberPlan) && isPlansOpen && !isPlansLoading;
+  useEffect(() => {
+    if (isMemberChoosing) plansRef.current?.scrollIntoView();
+  }, [isMemberChoosing]);
+
+  if (!isReady || isContentLoading || (!memberPlan && isPlansLoading)) {
+    return <SubscriptionSkeleton isMember={Boolean(memberPlan)} />;
   }
 
   const bothFailed = Boolean(plansError) && Boolean(contentError);
 
-  if (bothFailed || (!content && plans.length === 0)) {
+  if (!memberPlan && (bothFailed || (!content && plans.length === 0))) {
     return (
       <div className="min-h-screen bg-[#fafbf9] text-[#111827]">
         <main className="w-full max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20">
@@ -117,8 +144,8 @@ export default function SubscriptionPageClient() {
 
   return (
     <div className="min-h-screen bg-[#fafbf9] text-[#111827]">
-      <RazorpayScript />
-      {isSessionLoaded && plans.length > 0 && (
+      {showPlans && <RazorpayScript />}
+      {isSessionLoaded && showPlans && plans.length > 0 && (
         <Suspense fallback={null}>
           <CheckoutResume
             plans={plans}
@@ -151,54 +178,63 @@ export default function SubscriptionPageClient() {
 
         {content?.hero && <ProHero hero={content.hero} />}
 
-        <section
-          aria-labelledby={content?.choose_plan ? "choose-plan-heading" : undefined}
-          aria-label={!content?.choose_plan ? "Subscription plans" : undefined}
-          className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start mb-12 sm:mb-14"
-        >
-          <PlanSelector
-            heading={content?.choose_plan}
-            plans={plans}
-            selectedPlanId={selectedPlanId}
-            onSelectPlan={handleSelectPlan}
-            error={plansError}
-            isRetrying={isRefetching}
-            onRetry={handleRetry}
-          />
-
-          {resultVariant ? (
-            <CheckoutResultCard
-              variant={resultVariant}
-              subscription={cancelledStatus ?? checkout.subscription}
-              message={
-                resultVariant === "processing" ? checkout.processingMessage : null
-              }
-              onBack={
-                resultVariant === "processing" || resultVariant === "already_pro"
-                  ? checkout.reset
-                  : undefined
-              }
-            />
-          ) : (
-            <PlanSummary
-              summary={content?.summary ?? null}
-              selectedPlan={selectedPlan}
-              isCheckingOut={checkout.isBusy}
-              checkoutError={checkout.inlineError}
-              onCheckout={handleCheckout}
-            />
-          )}
-        </section>
-
-        {/* TEMPORARY (see AGENTS.md): move to the account page later. */}
-        {isAuthenticated && !cancelledStatus && (
-          <CancelSubscriptionPanel
-            expiryDate={checkout.subscription?.expiryDate}
-            onCancelled={setCancelledStatus}
+        {memberPlan && (
+          <ProMemberCard
+            current={memberPlan}
+            isPlansOpen={showPlans}
+            onTogglePlans={() => setIsPlansOpen(!showPlans)}
           />
         )}
 
-        {content?.highlights && (
+        {showPlans && isPlansLoading && (
+          <div className="mb-12 flex justify-center py-10 text-[#007A37]">
+            <Spinner className="h-7 w-7" label="Loading plans" />
+          </div>
+        )}
+
+        {showPlans && !isPlansLoading && (
+          <section
+            ref={plansRef}
+            aria-labelledby={content?.choose_plan ? "choose-plan-heading" : undefined}
+            aria-label={!content?.choose_plan ? "Subscription plans" : undefined}
+            className="scroll-mt-28 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start mb-12 sm:mb-14"
+          >
+            <PlanSelector
+              heading={content?.choose_plan}
+              plans={plans}
+              selectedPlanId={selectedPlanId}
+              onSelectPlan={handleSelectPlan}
+              error={plansError}
+              isRetrying={isRefetching}
+              onRetry={handleRetry}
+            />
+
+            {resultVariant ? (
+              <CheckoutResultCard
+                variant={resultVariant}
+                subscription={checkout.subscription}
+                message={
+                  resultVariant === "processing" ? checkout.processingMessage : null
+                }
+                onBack={
+                  resultVariant === "processing" || resultVariant === "already_pro"
+                    ? checkout.reset
+                    : undefined
+                }
+              />
+            ) : (
+              <PlanSummary
+                summary={content?.summary ?? null}
+                selectedPlan={selectedPlan}
+                isCheckingOut={checkout.isBusy}
+                checkoutError={checkout.inlineError}
+                onCheckout={handleCheckout}
+              />
+            )}
+          </section>
+        )}
+
+        {!memberPlan && content?.highlights && (
           <ProHighlights highlights={content.highlights} />
         )}
 

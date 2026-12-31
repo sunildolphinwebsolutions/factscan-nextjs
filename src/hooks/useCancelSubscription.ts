@@ -1,29 +1,27 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
-import { normalizeApiError } from "@/lib/api";
+import { queryKeys } from "@/lib/api";
 import { notify } from "@/lib/notify";
 import { cancelSubscription } from "@/services/subscription.service";
-import type { SubscriptionStatus } from "@/types/subscription";
-
-interface UseCancelSubscriptionOptions {
-  onCancelled?: (status: SubscriptionStatus) => void;
-}
+import { useSessionErrors } from "./useSessionErrors";
 
 /** Stops auto-renewal of the website (Razorpay) subscription. */
-export function useCancelSubscription({
-  onCancelled,
-}: UseCancelSubscriptionOptions = {}) {
+export function useCancelSubscription() {
+  const queryClient = useQueryClient();
+  const { handleError } = useSessionErrors();
+
   const mutation = useMutation({
     mutationFn: cancelSubscription,
     onSuccess: (status) => {
       notify.success(`Auto-renew off. Pro until ${status.expiryDate}.`);
-      onCancelled?.(status);
     },
-    onError: (err) => {
-      notify.error(normalizeApiError(err).message, { id: "cancel-error" });
-    },
+    onError: (err) => handleError(err, "cancel-error"),
+    // Also after an error: it may already be cancelled. Returned, so the
+    // request counts as pending until the page shows the new state.
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.subscription.all }),
   });
 
   const { mutate } = mutation;

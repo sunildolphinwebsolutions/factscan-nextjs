@@ -356,7 +356,8 @@ Never tell the user "payment failed" after Razorpay's success handler ran. Say
 | Payment failed           | Show the error; keep the plan selected; allow retry                          |
 | Verifying                | "Confirming your payment…" (don't let the user close or refresh)             |
 | Verified                 | Success screen: plan title + "Pro active until {expiryDate}"                 |
-| Already Pro (409)        | "You're already a Pro member", hide checkout                                 |
+| Already Pro              | Current plan card instead of the plans (`website-current-plan-api.md`)       |
+| Already Pro (409)        | "You're already a Pro member", then the current plan card                    |
 | Cancelled                | "Auto-renew off. Pro until {expiryDate}"                                     |
 
 ---
@@ -393,4 +394,4 @@ Never tell the user "payment failed" after Razorpay's success handler ran. Say
 ## 8. Coming later (not available yet)
 
 - Website OTP login APIs (send OTP / verify OTP → token)
-- "My subscription" status API (current plan, expiry, auto-renew) for an account page
+- ~~"My subscription" status API~~ Available: `GET /api/web/subscription/history`, used by `/profile/subscription`

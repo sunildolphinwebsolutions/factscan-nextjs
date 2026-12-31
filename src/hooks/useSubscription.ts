@@ -16,6 +16,8 @@ export interface UseSubscriptionResult {
   selectedPlanId: number | null;
   selectedPlan: SubscriptionPlan | null;
   isLoading: boolean;
+  isPlansLoading: boolean;
+  isContentLoading: boolean;
   isRefetching: boolean;
   error: string | null;
   plansError: string | null;
@@ -27,8 +29,18 @@ export interface UseSubscriptionResult {
 
 const EMPTY_PLANS: SubscriptionPlan[] = [];
 
+interface UseSubscriptionOptions {
+  /** `false` until it is known whether the customer already has Pro. */
+  enabled?: boolean;
+  /** `false` when the plans are not shown, so they are not requested. */
+  plansEnabled?: boolean;
+}
+
 /** Plans + Pro page content and the selected plan. Checkout lives in `useProCheckout`. */
-export function useSubscription(): UseSubscriptionResult {
+export function useSubscription({
+  enabled = true,
+  plansEnabled = true,
+}: UseSubscriptionOptions = {}): UseSubscriptionResult {
   const [selectedPlanIdState, setSelectedPlanIdState] = useState<number | null>(
     null
   );
@@ -36,11 +48,13 @@ export function useSubscription(): UseSubscriptionResult {
   const plansQuery = useQuery({
     queryKey: queryKeys.subscription.plans(),
     queryFn: ({ signal }) => getSubscriptionPlans(signal),
+    enabled: enabled && plansEnabled,
   });
 
   const contentQuery = useQuery({
     queryKey: queryKeys.subscription.proContent(),
     queryFn: ({ signal }) => getProContent(signal),
+    enabled,
   });
 
   const plans = plansQuery.data ?? EMPTY_PLANS;
@@ -84,8 +98,11 @@ export function useSubscription(): UseSubscriptionResult {
   }, []);
 
   const retry = useCallback(async () => {
-    await Promise.allSettled([plansQuery.refetch(), contentQuery.refetch()]);
-  }, [plansQuery, contentQuery]);
+    await Promise.allSettled([
+      plansEnabled ? plansQuery.refetch() : null,
+      contentQuery.refetch(),
+    ]);
+  }, [plansEnabled, plansQuery, contentQuery]);
 
   return {
     plans,
@@ -93,6 +110,8 @@ export function useSubscription(): UseSubscriptionResult {
     selectedPlanId,
     selectedPlan,
     isLoading: plansQuery.isLoading || contentQuery.isLoading,
+    isPlansLoading: plansQuery.isLoading,
+    isContentLoading: contentQuery.isLoading,
     isRefetching: plansQuery.isRefetching || contentQuery.isRefetching,
     error: plansError ?? contentError,
     plansError,

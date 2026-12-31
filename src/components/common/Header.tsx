@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, Heart, LogOut, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, CreditCard, Heart, LogOut, SlidersHorizontal } from "lucide-react";
 import FactsScanLogo from "./FactsScanLogo";
 import HeaderSearch from "./HeaderSearch";
 import RemoteIcon from "@/components/auth/RemoteIcon";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { useCurrentPlan } from "@/hooks/useCurrentPlan";
 import { useCustomerProfile } from "@/hooks/useCustomerProfile";
 import { buildLoginPath, buildOnboardingPath } from "@/lib/auth/returnPath";
 import { useLogout } from "@/hooks/useLogout";
@@ -200,6 +201,7 @@ export default function Header() {
 
   const { isAuthenticated, onboardingCompleted } = useAuthSession();
   const { name: customerName, mobile, photoUrl } = useCustomerProfile();
+  const { currentPlan } = useCurrentPlan();
   const { logout, isLoggingOut } = useLogout();
 
   useEffect(() => {
@@ -308,6 +310,7 @@ export default function Header() {
   };
 
   const isLoggedIn = mounted && isAuthenticated;
+  const isPremium = isLoggedIn && (currentPlan?.is_premium ?? false);
 
   // Onboarding is mandatory. `src/proxy.ts` enforces it on every page request;
   // this covers a page shown without a request: by the browser's Back button, or
@@ -388,6 +391,7 @@ export default function Header() {
               tagline={config.brand.tagline}
               href={config.brand.href}
               imgClassName="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] sm:h-8 lg:h-9"
+              isPremium={isPremium}
             />
 
             <span
@@ -525,6 +529,31 @@ export default function Header() {
                           </span>
                           <span className="block text-[12.5px] leading-[17px] font-medium text-[#55695D]">
                             Diet, allergies and health goals
+                          </span>
+                        </span>
+                        <ChevronRight
+                          size={16}
+                          aria-hidden="true"
+                          className="shrink-0 text-[#7F9487]"
+                        />
+                      </Link>
+                      <Link
+                        href={ROUTES.mySubscription}
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center gap-3 rounded-[10px] py-2.5 pr-2 pl-2.5 transition-colors hover:bg-[#F2F9F5] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none"
+                      >
+                        <CreditCard
+                          size={20}
+                          strokeWidth={1.9}
+                          aria-hidden="true"
+                          className="shrink-0 text-[#007A37]"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[14px] leading-5 font-semibold text-[#14261B]">
+                            My subscription
+                          </span>
+                          <span className="block text-[12.5px] leading-[17px] font-medium text-[#55695D]">
+                            Plan and payment history
                           </span>
                         </span>
                         <ChevronRight

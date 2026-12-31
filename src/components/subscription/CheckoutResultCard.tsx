@@ -9,8 +9,7 @@ export type CheckoutResultVariant =
   | "verifying"
   | "processing"
   | "success"
-  | "already_pro"
-  | "cancelled";
+  | "already_pro";
 
 interface CheckoutResultCardProps {
   variant: CheckoutResultVariant;
@@ -66,16 +65,6 @@ function getContent(
         iconWrapClass: "bg-[#edfbf2] text-[#00843A]",
         title: "You're already a Pro member",
         body: "Your FactsScan Pro subscription is active. No need to buy it again.",
-        live: "polite",
-      };
-    case "cancelled":
-      return {
-        icon: <CheckIcon className="w-6 h-6" />,
-        iconWrapClass: "bg-[#f3f4f6] text-[#374151]",
-        title: "Auto-renew off",
-        body: expiry
-          ? `Pro until ${expiry}. You won't be charged again.`
-          : "Your subscription won't renew. Pro stays active until the end of the current period.",
         live: "polite",
       };
   }

@@ -37,6 +37,15 @@ Open temporary shortcuts that must be fixed before production are listed in
   the login modal is gone. An interrupted checkout resumes afterwards.
 - **Onboarding layout like the mobile app: done.** Mascot artwork with the scale
   and podium is still missing (see `AGENTS.md`).
+- **My subscription: done, not tested on the real backend.**
+  `/profile/subscription`, opened from the account menu: current plan, payment
+  history by year and "Cancel subscription" (moved from the plans page).
+- **Current plan on the Pro page: done, not tested on the real backend.**
+  Pro members see their plan instead of the plans and "Why upgrade to Pro?".
+- **Pro page banner artwork: done.** FactsScan logo, with the PRO+ badge
+  below it for everyone. The benefits table's Pro column has the same artwork.
+- **PRO+ badge in the site header: done, not tested on the real backend.** Next to
+  the logo, for premium customers only.
 - **Next phase:** "Resend code", referral API.
 - **Razorpay Pro subscription:** built (see `Pro_Subscription_Payment_flow.md`);
   now uses the real login instead of the dev token.
@@ -44,6 +53,96 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-31
+
+### Changed: logo and PRO+ badge in the Pro benefits table
+
+- The last column's header in `BenefitsTable` shows the FactsScan logo and PRO+
+  badge instead of text, for everyone; the API's `pro` header label is no longer
+  used. Sizes follow the screen width.
+- Verified: lint, and headless Chrome on `/plans` at 320, 390, 768 and 1280 px.
+
+### Changed: Pro page banner shows the PRO+ badge to everyone
+
+- Removed the premium-only rule from `ProHero` and the skeleton, and reduced the
+  gap between the logo and the badge. The header badge is still premium only.
+- Verified: lint, and headless Chrome on `/plans` at 390 and 1280 px as guest,
+  free and premium, with mocked session and current-plan answers.
+
+### Added: PRO+ badge next to the header logo
+
+- `FactsScanLogo` has an `isPremium` prop; `Header` sets it from
+  `useCurrentPlan` (`is_premium`). The badge is part of the link to the home page.
+- `GET subscription/current-plan` is therefore now called on every page with the
+  header for logged-in customers, once per full page load; the Pro page shares
+  the cached answer. Guests skip it. No badge while it loads or if it fails.
+- Verified: lint, and headless Chrome on the home page at 320, 390, 768, 1024
+  and 1280 px as guest, free and premium, with mocked session and current-plan
+  answers. Not tested with a real premium account.
+
+### Changed: PRO+ badge only for premium customers
+
+- The Pro page banner shows the PRO+ badge only when the current plan has
+  `is_premium`. Guests, free customers, and anyone whose plan could not be
+  loaded see just the logo. The skeleton matches.
+- The API's `hero.badge` is no longer used in the banner.
+- Verified: lint, and headless Chrome at 390 and 1280 px as guest, free and
+  premium, with mocked session and current-plan answers. Not tested with a real
+  premium account.
+
+### Changed: logo and PRO+ badge in the Pro page banner
+
+- `ProHero` shows the FactsScan logo with the PRO+ badge image below it, instead
+  of the yellow text chip. Both scale with the screen; the skeleton matches.
+- The API's `hero.badge` text is now only the badge's alt text; without it the
+  badge is hidden, as before.
+- Images moved from the project root to `public/images/subscription/`
+  (`factsscan-logo-outlined.png`, `pro-plus-badge.png`).
+- Verified: lint, and headless Chrome on `/plans` at 320, 390, 768 and 1280 px.
+  The type check still fails only on the missing `FavoriteListPopover`.
+
+### Changed: "days left" uses the ISO expiry date
+
+- The backend confirmed that all plan dates are Indian time and is adding
+  `*_iso` fields. "Days left" uses `expiry_date_iso`, or the text date until
+  that is deployed (see `AGENTS.md`).
+- Verified with example values in Node, in three time zones. Not tested against
+  the real backend; the ISO fields are not deployed yet.
+
+### Added: current plan on the Pro page
+
+- `/plans` and `/subscription` call `GET /api/web/subscription/current-plan`
+  (see `website-current-plan-api.md`) before plans and pro-content. With
+  `is_premium` a `ProMemberCard` replaces "Choose Your Plan" and "Why upgrade to
+  Pro?"; the banner and benefits table stay. Guests skip the call.
+- Campaign customers (`show_buy_button`) can open the plans from the card. The
+  plans are requested only when shown.
+- If the call fails, the plans are shown (the backend refuses a second purchase).
+- After a payment, or a 409 "already Pro", the page reloads the current plan and
+  switches to the card.
+- `other_active_platforms` is now shown as a note on the card and on "My
+  subscription", which also shows admin accounts and the real state
+  (e.g. "Cancelled").
+- A restricted account (`SpamUserDetected`) sees the backend's message when it
+  is logged out.
+- Verified in Chrome with mocked API answers: every sample in the API doc,
+  cancelled, on hold, 401, 500, guest, buying, resuming a checkout after login,
+  phone and tablet width. Not tested against the real backend.
+
+### Added: "My subscription" page with payment history
+
+- `/profile/subscription` (`GET /api/web/subscription/history`): current plan and
+  payments by year, collapsible, first 10 then "Show all"; a table on desktop,
+  a list on phones. Linked in the account menu; guests go to `/login` first.
+- Moved "Cancel subscription" here from the plans page and removed
+  `CancelSubscriptionPanel`. It shows only when the API sends
+  `show_cancel_button` for a website plan; auto-renewing app plans point to
+  Google Play / App Store. The page reloads its data after cancelling.
+- An expired login while cancelling now logs the user out, like other calls.
+- Verified in Chrome with mocked API answers: expired, active, cancelling, app
+  plan, no plan, error, phone width, guest redirect. Not tested against the
+  real backend.
+- Found, not changed: `ProductCard` and `ProductDetailStage` import
+  `./FavoriteListPopover`, which is not in the repo, so the type check fails.
 
 ### Changed: all listing filters come from the API
 

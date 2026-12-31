@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import SubscriptionPageClient from "@/components/subscription/SubscriptionPageClient";
+import SubscriptionSkeleton from "@/components/subscription/SubscriptionSkeleton";
 
 export const metadata: Metadata = {
   title: "FactsScan Pro — See beyond the label",
@@ -8,5 +10,10 @@ export const metadata: Metadata = {
 };
 
 export default function SubscriptionPage() {
-  return <SubscriptionPageClient />;
+  return (
+    // An interrupted checkout is in the URL (`?checkout=…`).
+    <Suspense fallback={<SubscriptionSkeleton />}>
+      <SubscriptionPageClient />
+    </Suspense>
+  );
 }

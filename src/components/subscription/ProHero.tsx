@@ -1,5 +1,5 @@
+import Image from "next/image";
 import type { ProHeroContent } from "@/types/subscription";
-import { SparklesIcon } from "./SubscriptionIcons";
 
 interface ProHeroProps {
   hero: ProHeroContent;
@@ -24,16 +24,28 @@ export default function ProHero({ hero }: ProHeroProps) {
       />
 
       <div className="relative z-10 max-w-2xl mx-auto">
-        {hero.badge && (
-          <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#FFC800] text-[#111827] text-xs font-extrabold tracking-wider uppercase shadow-sm mb-4">
-            <SparklesIcon className="w-3.5 h-3.5" />
-            {hero.badge}
-          </span>
-        )}
+        <Image
+          src="/images/subscription/factsscan-logo-outlined.png"
+          alt="FactsScan"
+          width={401}
+          height={112}
+          loading="eager"
+          className="mx-auto h-auto w-[180px] max-w-full sm:w-[220px] lg:w-[260px]"
+        />
+
+        {/* Pulled up over the empty space at the bottom of the logo image. */}
+        <Image
+          src="/images/subscription/pro-plus-badge.png"
+          alt="Pro+"
+          width={166}
+          height={58}
+          loading="eager"
+          className="mx-auto -mt-1 h-auto w-[84px] sm:w-[96px] lg:w-[108px]"
+        />
 
         <h1
           id="pro-hero-heading"
-          className="text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight leading-[1.12] text-white"
+          className="mt-4 text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight leading-[1.12] text-white"
         >
           {hero.title}
         </h1>
