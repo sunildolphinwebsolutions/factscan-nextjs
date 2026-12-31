@@ -3,7 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useId, useState } from "react";
 import type { PaymentOrder, PaymentYear } from "@/types/subscription";
-import { getPlatformLabel, splitDateTime } from "./format";
+import { getPlatformLabel, splitDateTime } from "@/lib/subscriptionDisplay";
 import StatusChip from "./StatusChip";
 
 /** Renewals add up quickly, so the rest is behind "Show all". */

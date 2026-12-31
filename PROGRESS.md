@@ -40,6 +40,8 @@ Open temporary shortcuts that must be fixed before production are listed in
 - **My subscription: done, not tested on the real backend.**
   `/profile/subscription`, opened from the account menu: current plan, payment
   history by year and "Cancel subscription" (moved from the plans page).
+- **Current plan on the Pro page: done, not tested on the real backend.**
+  Pro members see their plan instead of the plans and "Why upgrade to Pro?".
 - **Next phase:** "Resend code", referral API.
 - **Razorpay Pro subscription:** built (see `Pro_Subscription_Payment_flow.md`);
   now uses the real login instead of the dev token.
@@ -47,6 +49,34 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-31
+
+### Changed: "days left" uses the ISO expiry date
+
+- The backend confirmed that all plan dates are Indian time and is adding
+  `*_iso` fields. "Days left" uses `expiry_date_iso`, or the text date until
+  that is deployed (see `AGENTS.md`).
+- Verified with example values in Node, in three time zones. Not tested against
+  the real backend; the ISO fields are not deployed yet.
+
+### Added: current plan on the Pro page
+
+- `/plans` and `/subscription` call `GET /api/web/subscription/current-plan`
+  (see `website-current-plan-api.md`) before plans and pro-content. With
+  `is_premium` a `ProMemberCard` replaces "Choose Your Plan" and "Why upgrade to
+  Pro?"; the banner and benefits table stay. Guests skip the call.
+- Campaign customers (`show_buy_button`) can open the plans from the card. The
+  plans are requested only when shown.
+- If the call fails, the plans are shown (the backend refuses a second purchase).
+- After a payment, or a 409 "already Pro", the page reloads the current plan and
+  switches to the card.
+- `other_active_platforms` is now shown as a note on the card and on "My
+  subscription", which also shows admin accounts and the real state
+  (e.g. "Cancelled").
+- A restricted account (`SpamUserDetected`) sees the backend's message when it
+  is logged out.
+- Verified in Chrome with mocked API answers: every sample in the API doc,
+  cancelled, on hold, 401, 500, guest, buying, resuming a checkout after login,
+  phone and tablet width. Not tested against the real backend.
 
 ### Added: "My subscription" page with payment history
 

@@ -113,6 +113,10 @@ export function useProCheckout({ isAuthenticated }: UseProCheckoutOptions) {
           return;
         case 409:
           setPhase("already_pro");
+          // The page then shows the current plan instead of the plans.
+          void queryClient.invalidateQueries({
+            queryKey: queryKeys.subscription.all,
+          });
           return;
         case 422:
           notify.error(error.message);
@@ -138,6 +142,10 @@ export function useProCheckout({ isAuthenticated }: UseProCheckoutOptions) {
         setSubscription(status);
         setPhase("success");
         notify.success("Payment successful. Welcome to FactsScan Pro!");
+        // The page then shows the new plan instead of the plans.
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.subscription.all,
+        });
       } catch (err) {
         // Never say "failed" after Razorpay's success handler: webhooks still activate Pro.
         setProcessingMessage(getProcessingMessage(normalizeApiError(err)));
@@ -146,7 +154,7 @@ export function useProCheckout({ isAuthenticated }: UseProCheckoutOptions) {
         inFlightRef.current = false;
       }
     },
-    [verify]
+    [queryClient, verify]
   );
 
   const router = useRouter();

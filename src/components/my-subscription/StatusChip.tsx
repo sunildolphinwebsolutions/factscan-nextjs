@@ -1,4 +1,4 @@
-import { formatStatus } from "./format";
+import { formatStatus } from "@/lib/subscriptionDisplay";
 
 export default function StatusChip({ status }: { status: string }) {
   return (

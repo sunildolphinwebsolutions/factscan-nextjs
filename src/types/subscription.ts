@@ -132,34 +132,52 @@ export interface SubscriptionStatus {
   };
 }
 
-// GET /api/web/subscription/history
+// GET /api/web/subscription/current-plan (see website-current-plan-api.md) and
+// the `current_plan` of GET /api/web/subscription/history.
 // Dates are display text from the backend, e.g. "14 Jul 2026 01:22 PM".
 
 export interface CurrentPlan {
+  /** Has Pro access, which is not always a paid plan. */
   is_premium: boolean;
-  premium_source: string | null;
-  /** e.g. "expired". */
+  /** Can be `null` for a premium customer whose payment failed. */
+  premium_source: "subscription" | "free_coupon" | "campaign" | "admin" | null;
+  /**
+   * "active", "cancelled", "grace_period", "halted", "on_hold", "paused",
+   * "pending", "revoked", "expired" or "never_subscribed".
+   */
   state: string;
   message: string | null;
-  /** "web", "android" or "ios". */
+  /** "web", "android" or "ios"; `null` when there is no order. */
   platform: string | null;
+  /** `null` for admin accounts, even though they are premium. */
   plan: {
     title: string;
+    /** "FREE" for a trial, coupon or campaign. */
     price: string | null;
-    duration_days: number;
+    duration_days: number | null;
     badge: string | null;
     is_free: boolean;
     is_free_trial: boolean;
   } | null;
   purchase_date: string | null;
   expiry_date: string | null;
+  /**
+   * `expiry_date` for calculations, e.g. "2027-01-30T10:15:00+05:30". Missing
+   * until the backend has deployed it.
+   */
+  expiry_date_iso?: string | null;
   next_billing_date: string | null;
   auto_renewing: boolean;
+  /** Other platforms with an active plan, e.g. ["android"]. */
+  other_active_platforms: string[];
   actions: {
     show_cancel_button: boolean;
+    /** Can be `true` for a premium customer (campaign). */
     show_buy_button: boolean;
   };
 }
+
+// GET /api/web/subscription/history
 
 export interface PaymentOrder {
   plan_title: string;

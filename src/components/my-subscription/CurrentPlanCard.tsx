@@ -6,7 +6,8 @@ import ConfirmDialog from "@/components/common/ConfirmDialog";
 import { useCancelSubscription } from "@/hooks/useCancelSubscription";
 import { ROUTES } from "@/lib/routes";
 import type { CurrentPlan } from "@/types/subscription";
-import { getPlatformLabel, splitDateTime } from "./format";
+import OtherPlatformsNote from "@/components/subscription/OtherPlatformsNote";
+import { getPlatformLabel, splitDateTime } from "@/lib/subscriptionDisplay";
 import StatusChip from "./StatusChip";
 
 const WEBSITE_PLATFORM = "web";
@@ -23,10 +24,12 @@ export default function CurrentPlanCard({
 
   const facts: [label: string, value: string][] = [];
   if (current && plan) {
-    if (plan.is_free) facts.push(["Price", "Free"]);
-    else if (plan.price) facts.push(["Price", plan.price]);
+    if (plan.price) facts.push(["Price", plan.price]);
     if (current.platform) {
-      facts.push(["Bought through", getPlatformLabel(current.platform)]);
+      facts.push([
+        plan.is_free ? "Added through" : "Bought through",
+        getPlatformLabel(current.platform),
+      ]);
     }
     if (current.purchase_date) {
       facts.push(["Started", splitDateTime(current.purchase_date).date]);
@@ -49,13 +52,11 @@ export default function CurrentPlanCard({
               id="current-plan-heading"
               className="text-[20px] leading-7 font-extrabold"
             >
-              {plan?.title ?? "No Pro plan yet"}
+              {plan?.title ??
+                (current?.is_premium ? "FactsScan Pro" : "No Pro plan yet")}
             </h2>
-            {current && plan && (
-              // A cancelled plan stays active until it expires.
-              <StatusChip
-                status={current.is_premium ? "active" : current.state}
-              />
+            {current && (plan || current.is_premium) && (
+              <StatusChip status={current.state} />
             )}
           </div>
           <p className="mt-1.5 text-[14.5px] leading-[22px] font-medium text-[#4B5A51]">
@@ -68,6 +69,9 @@ export default function CurrentPlanCard({
               To cancel, open your subscriptions in{" "}
               {getPlatformLabel(current.platform)}.
             </p>
+          )}
+          {current && (
+            <OtherPlatformsNote platforms={current.other_active_platforms} />
           )}
         </div>
 

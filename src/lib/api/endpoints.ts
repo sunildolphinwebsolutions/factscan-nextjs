@@ -38,6 +38,8 @@ export const API_ENDPOINTS = {
     createCheckoutSession: `${WEB_API}/subscription/create-checkout-session`,
     verifyPayment: `${WEB_API}/subscription/verify-payment`,
     cancel: `${WEB_API}/subscription/cancel`,
+    /** The current plan alone, including free Pro access. */
+    currentPlan: `${WEB_API}/subscription/current-plan`,
     /** The current plan and all payments, grouped by year. */
     history: `${WEB_API}/subscription/history`,
   },
