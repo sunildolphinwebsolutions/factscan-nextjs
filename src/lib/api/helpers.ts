@@ -1,23 +1,12 @@
 import type { AxiosRequestConfig } from "axios";
 import type { ApiRequestOptions, ApiResponse } from "@/types/api";
 import { apiClient } from "./client";
-import {
-  getPublicApiBaseUrl,
-  getUpstreamApiBaseUrl,
-  shouldUseSameOriginProxy,
-  UPSTREAM_CONFIG_HINT,
-} from "./config";
+import { getUpstreamApiBaseUrl, UPSTREAM_CONFIG_HINT } from "./config";
 import { ApiError } from "./errors";
 
 function ensureBaseUrlConfigured(): void {
-  if (typeof window !== "undefined") {
-    if (!shouldUseSameOriginProxy() && !getPublicApiBaseUrl()) {
-      throw new ApiError(
-        "API base URL is not configured. NEXT_PUBLIC_USE_DIRECT_API=true needs NEXT_PUBLIC_API_BASE_URL in .env (or set NEXT_PUBLIC_USE_DIRECT_API=false to use /api/proxy)."
-      );
-    }
-    return;
-  }
+  // The browser uses the same-origin proxy, which checks its own config.
+  if (typeof window !== "undefined") return;
 
   if (!getUpstreamApiBaseUrl()) {
     throw new ApiError(

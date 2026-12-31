@@ -42,20 +42,6 @@ export function getUpstreamApiBaseUrl(): string {
 export const UPSTREAM_CONFIG_HINT =
   "Set API_BASE_URL in .env to an absolute http(s) URL (e.g. your ngrok URL) and restart the dev server.";
 
-/**
- * Direct client-side API base URL, used only when `NEXT_PUBLIC_USE_DIRECT_API=true`.
- */
-export function getPublicApiBaseUrl(): string {
-  return normalizeBaseUrl(process.env.NEXT_PUBLIC_API_BASE_URL);
-}
-
-export function shouldUseSameOriginProxy(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    process.env.NEXT_PUBLIC_USE_DIRECT_API !== "true"
-  );
-}
-
 export function isNgrokUrl(url: string): boolean {
   if (!url) return false;
   try {
