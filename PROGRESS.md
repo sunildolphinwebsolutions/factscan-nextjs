@@ -56,6 +56,18 @@ Open temporary shortcuts that must be fixed before production are listed in
 
 ## 2026-12-31
 
+### Removed: direct API mode and the unused BackendPanel
+
+- Removed `NEXT_PUBLIC_USE_DIRECT_API` and its code (`getPublicApiBaseUrl`,
+  `shouldUseSameOriginProxy`). Browser requests now always use `/api/proxy`,
+  which was already the default; direct mode broke every logged-in call.
+- Deleted `src/components/common/BackendPanel.tsx`, which nothing imported.
+- Removed the flag from `.env`, `.env.example` and the list in `AGENTS.md`.
+- Kept `NEXT_PUBLIC_API_BASE_URL` as the server-side fallback for
+  `API_BASE_URL`, until every deployment is known to set `API_BASE_URL`.
+- Verified: type-check and ESLint (`src/lib/api`) pass. Not tested in the browser
+  and no production build was run.
+
 ### Added: staging switch that blocks search engines and AI crawlers
 
 - `DISABLE_INDEXING=true` (read at build time, `src/lib/indexing.ts`) sends

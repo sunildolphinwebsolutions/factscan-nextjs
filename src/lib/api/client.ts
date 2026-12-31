@@ -2,19 +2,14 @@ import axios from "axios";
 import {
   API_PROXY_PREFIX,
   DEFAULT_API_TIMEOUT_MS,
-  getPublicApiBaseUrl,
   getUpstreamApiBaseUrl,
   isNgrokUrl,
-  shouldUseSameOriginProxy,
 } from "./config";
 import { normalizeApiError } from "./errors";
 
 function resolveRequestBaseUrl(): string {
-  if (typeof window !== "undefined") {
-    return shouldUseSameOriginProxy()
-      ? API_PROXY_PREFIX
-      : getPublicApiBaseUrl();
-  }
+  // The browser always goes through the proxy, which adds the Bearer token.
+  if (typeof window !== "undefined") return API_PROXY_PREFIX;
   return getUpstreamApiBaseUrl();
 }
 
