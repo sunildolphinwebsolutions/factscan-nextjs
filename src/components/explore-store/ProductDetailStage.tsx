@@ -6,6 +6,7 @@ import { ROUTES } from "@/lib/routes";
 import { ChevronRightIcon } from "./StoreIcons";
 import { getProductImages } from "./storeService";
 import { StoreProduct } from "./types";
+import { FavoriteListPopover } from "./FavoriteListPopover";
 
 interface ProductDetailStageProps {
   product: StoreProduct;
@@ -22,6 +23,7 @@ export default function ProductDetailStage({
   onToggleSave,
   onShare,
 }: ProductDetailStageProps) {
+  const [listPopoverOpen, setListPopoverOpen] = useState(false);
   const images = getProductImages(product);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const imageSrc = images[selectedIndex] ?? images[0];
@@ -164,13 +166,14 @@ export default function ProductDetailStage({
         <div className="absolute right-4 top-4 z-10 flex flex-col gap-2">
           <button
             type="button"
-            onClick={onToggleSave}
+            onClick={() => setListPopoverOpen((prev) => !prev)}
             aria-label={
               isSaved
-                ? `Remove ${product.name} from My List`
-                : `Save ${product.name} to My List`
+                ? `Manage ${product.name} in lists`
+                : `Save ${product.name} to a list`
             }
             aria-pressed={isSaved}
+            aria-expanded={listPopoverOpen}
             className="grid h-10 w-10 cursor-pointer place-items-center rounded-full border border-[#E6EEE9] bg-white text-[#4A5E52] shadow-xs transition hover:scale-105 hover:text-[#E3262B]"
           >
             <svg
@@ -186,6 +189,12 @@ export default function ProductDetailStage({
               <path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" />
             </svg>
           </button>
+
+          <FavoriteListPopover
+            product={product}
+            isOpen={listPopoverOpen}
+            onClose={() => setListPopoverOpen(false)}
+          />
 
           <button
             type="button"

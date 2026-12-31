@@ -317,4 +317,15 @@ export interface ExploreStoreProductDetailResponse {
     }>;
   };
   recommended_products: unknown[];
+  buy_now?: {
+    is_buy_now: boolean;
+    links: Record<
+      string,
+      {
+        link: string;
+        name: string;
+        icon_url?: string;
+      }
+    >;
+  } | null;
 }

@@ -25,8 +25,29 @@ export type BooleanFilterKey =
   | "noPalmOilOnly"
   | "milletOnly";
 
+export interface FavoriteList {
+  id: string;
+  name: string;
+  productIds: string[];
+}
+
+const DEFAULT_FAVORITE_LISTS: FavoriteList[] = [
+  { id: "favourite", name: "Favourite", productIds: [] },
+];
+
+function computeSavedIds(lists: FavoriteList[]): string[] {
+  const seen = new Set<string>();
+  for (const list of lists) {
+    for (const id of list.productIds) {
+      seen.add(id);
+    }
+  }
+  return Array.from(seen);
+}
+
 interface ExploreStoreState {
   savedIds: string[];
+  favoriteLists: FavoriteList[];
   recentIds: string[];
   selectedCity: string;
   filters: ProductFilterState;
@@ -34,6 +55,8 @@ interface ExploreStoreState {
   myListOpen: boolean;
 
   toggleSave: (productId: string) => void;
+  toggleProductInList: (listId: string, productId: string) => void;
+  createFavoriteList: (name: string, initialProductId?: string) => string;
   recordRecent: (productId: string) => void;
   setSelectedCity: (city: string) => void;
   setFilters: (
@@ -51,6 +74,7 @@ export const useExploreStore = create<ExploreStoreState>()(
   persist(
     (set) => ({
       savedIds: [],
+      favoriteLists: DEFAULT_FAVORITE_LISTS,
       recentIds: DEFAULT_RECENT_IDS,
       selectedCity: "Delhi NCR",
       filters: INITIAL_FILTER_STATE,
@@ -58,11 +82,65 @@ export const useExploreStore = create<ExploreStoreState>()(
       myListOpen: false,
 
       toggleSave: (productId) =>
-        set((state) => ({
-          savedIds: state.savedIds.includes(productId)
-            ? state.savedIds.filter((id) => id !== productId)
-            : [productId, ...state.savedIds],
-        })),
+        set((state) => {
+          const isCurrentlySaved = state.savedIds.includes(productId);
+          const nextLists = isCurrentlySaved
+            ? state.favoriteLists.map((list) => ({
+                ...list,
+                productIds: list.productIds.filter((id) => id !== productId),
+              }))
+            : state.favoriteLists.map((list, idx) =>
+                list.id === "favourite" || idx === 0
+                  ? {
+                      ...list,
+                      productIds: list.productIds.includes(productId)
+                        ? list.productIds
+                        : [productId, ...list.productIds],
+                    }
+                  : list
+              );
+          return {
+            favoriteLists: nextLists,
+            savedIds: computeSavedIds(nextLists),
+          };
+        }),
+
+      toggleProductInList: (listId, productId) =>
+        set((state) => {
+          const nextLists = state.favoriteLists.map((list) => {
+            if (list.id !== listId) return list;
+            const exists = list.productIds.includes(productId);
+            return {
+              ...list,
+              productIds: exists
+                ? list.productIds.filter((id) => id !== productId)
+                : [productId, ...list.productIds],
+            };
+          });
+          return {
+            favoriteLists: nextLists,
+            savedIds: computeSavedIds(nextLists),
+          };
+        }),
+
+      createFavoriteList: (name, initialProductId) => {
+        const trimmed = name.trim();
+        if (!trimmed) return "";
+        const id = `list-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        set((state) => {
+          const newList: FavoriteList = {
+            id,
+            name: trimmed,
+            productIds: initialProductId ? [initialProductId] : [],
+          };
+          const nextLists = [...state.favoriteLists, newList];
+          return {
+            favoriteLists: nextLists,
+            savedIds: computeSavedIds(nextLists),
+          };
+        });
+        return id;
+      },
 
       recordRecent: (productId) =>
         set((state) => ({
@@ -100,6 +178,7 @@ export const useExploreStore = create<ExploreStoreState>()(
       skipHydration: true,
       partialize: (state) => ({
         savedIds: state.savedIds,
+        favoriteLists: state.favoriteLists,
         recentIds: state.recentIds,
         selectedCity: state.selectedCity,
       }),

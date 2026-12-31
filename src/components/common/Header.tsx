@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronRight, LogOut, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, Heart, LogOut, SlidersHorizontal } from "lucide-react";
 import FactsScanLogo from "./FactsScanLogo";
 import HeaderSearch from "./HeaderSearch";
 import RemoteIcon from "@/components/auth/RemoteIcon";
@@ -525,6 +525,31 @@ export default function Header() {
                           </span>
                           <span className="block text-[12.5px] leading-[17px] font-medium text-[#55695D]">
                             Diet, allergies and health goals
+                          </span>
+                        </span>
+                        <ChevronRight
+                          size={16}
+                          aria-hidden="true"
+                          className="shrink-0 text-[#7F9487]"
+                        />
+                      </Link>
+                      <Link
+                        href={ROUTES.favorites}
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex items-center gap-3 rounded-[10px] py-2.5 pr-2 pl-2.5 transition-colors hover:bg-[#F2F9F5] focus-visible:ring-2 focus-visible:ring-[#007A37]/40 focus-visible:outline-none"
+                      >
+                        <Heart
+                          size={20}
+                          strokeWidth={1.9}
+                          aria-hidden="true"
+                          className="shrink-0 text-[#007A37]"
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[14px] leading-5 font-semibold text-[#14261B]">
+                            My Favorites
+                          </span>
+                          <span className="block text-[12.5px] leading-[17px] font-medium text-[#55695D]">
+                            Saved products & custom lists
                           </span>
                         </span>
                         <ChevronRight

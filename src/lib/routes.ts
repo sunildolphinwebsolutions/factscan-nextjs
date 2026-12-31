@@ -30,6 +30,7 @@ export const ROUTES = {
   personalisation: "/profile/personalisation",
   brand: (brand: BrandRef, page = 1) =>
     `/brand/${buildBrandSlug(brand)}${page > 1 ? `/page/${page}` : ""}`,
+  favorites: "/profile/favorites",
   store: {
     root: "/store",
     basket: "/store/basket",
@@ -45,6 +46,7 @@ export type AppRoute =
   | typeof ROUTES.onboarding
   | typeof ROUTES.personalisation
   | ReturnType<typeof ROUTES.brand>
+  | typeof ROUTES.favorites
   | typeof ROUTES.store.root
   | typeof ROUTES.store.basket
   | ReturnType<typeof ROUTES.store.product>;

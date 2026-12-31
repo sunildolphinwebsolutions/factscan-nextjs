@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { ROUTES } from "@/lib/routes";
+import { useState } from "react";
 import { useExploreStore } from "@/store/useExploreStore";
 import VegMark from "./VegMark";
 import ProductPackThumbnail from "./ProductPackThumbnail";
 import { getGradeMeta } from "./storeService";
 import { HealthGrade, StoreProduct } from "./types";
+import { FavoriteListPopover } from "./FavoriteListPopover";
 
 const GRADE_TINT: Record<HealthGrade, string> = {
   A: "#EAF7EF",
@@ -29,15 +31,14 @@ export default function ProductCard({
   const href = ROUTES.store.product(product.id);
   const gradeMeta = getGradeMeta(product.grade);
   const savedIds = useExploreStore((state) => state.savedIds);
-  const toggleSave = useExploreStore((state) => state.toggleSave);
   const isSaved = savedIds.includes(product.id);
+  const [listPopoverOpen, setListPopoverOpen] = useState(false);
 
   return (
     <article
       style={{ transition: "box-shadow 0.25s" }}
-      className={`group flex min-w-0 flex-col rounded-[20px] border bg-white p-2.5 hover:shadow-[0_18px_36px_rgba(10,92,43,0.13)] min-[375px]:p-2 sm:rounded-[22px] ${
-        product.isSponsored ? "border-[#F2DF8D]" : "border-[#E6EEE9]"
-      }`}
+      className={`group flex min-w-0 flex-col rounded-[20px] border bg-white p-2.5 hover:shadow-[0_18px_36px_rgba(10,92,43,0.13)] min-[375px]:p-2 sm:rounded-[22px] ${product.isSponsored ? "border-[#F2DF8D]" : "border-[#E6EEE9]"
+        }`}
     >
       {/* Top Visual Stage (compact height below 375px, square from 375px+) */}
       <div
@@ -72,14 +73,15 @@ export default function ProductCard({
           type="button"
           onClick={(e) => {
             e.stopPropagation();
-            toggleSave(product.id);
+            setListPopoverOpen(true);
           }}
           aria-label={
             isSaved
-              ? `Remove ${product.name} from My List`
-              : `Save ${product.name} to My List`
+              ? `Manage ${product.name} in lists`
+              : `Save ${product.name} to a list`
           }
           aria-pressed={isSaved}
+          aria-expanded={listPopoverOpen}
           className="absolute right-3 top-3 z-10 grid h-8 w-8 cursor-pointer place-items-center rounded-full bg-white text-[#4A5E52] shadow-xs transition hover:scale-105 hover:text-[#E3262B] min-[375px]:right-2.5 min-[375px]:top-2.5"
         >
           <svg
@@ -226,6 +228,11 @@ export default function ProductCard({
           </Link>
         </div>
       </div>
+      <FavoriteListPopover
+        product={product}
+        isOpen={listPopoverOpen}
+        onClose={() => setListPopoverOpen(false)}
+      />
     </article>
   );
 }
