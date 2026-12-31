@@ -57,7 +57,8 @@ export function FavoriteListPopover({
   const [hideCreateButton, setHideCreateButton] = useState(false);
   const [isLoadingLists, setIsLoadingLists] = useState(false);
   const [isSubmittingList, setIsSubmittingList] = useState(false);
-  const [savingListId, setSavingListId] = useState<string | null>(null);
+  const [isSavingDone, setIsSavingDone] = useState(false);
+  const [pendingChecked, setPendingChecked] = useState<Record<string, boolean>>({});
   const [listsError, setListsError] = useState<string | null>(null);
 
   const { isAuthenticated, isLoaded: isSessionLoaded } = useAuthSession();
@@ -79,6 +80,8 @@ export function FavoriteListPopover({
       setIsCreating(false);
       setNewListName("");
       setLoginPrompt(false);
+      setPendingChecked({});
+      setIsSavingDone(false);
       setListsError(null);
       return;
     }
@@ -187,99 +190,97 @@ export function FavoriteListPopover({
     }
   };
 
-  const handleToggleList = async (listId: string, currentlyChecked: boolean) => {
-    if (!isAuthenticated) {
-      toggleProductInList(listId, product.id);
-      return;
-    }
-
-    const numericListId = Number(listId);
-    const numericProductId = Number(product.id);
-    if (!Number.isFinite(numericListId) || !Number.isFinite(numericProductId)) {
-      toggleProductInList(listId, product.id);
-      return;
-    }
-
-    if (currentlyChecked) {
-      toggleProductInList(listId, product.id);
-      setRemoteLists((prev) =>
-        prev
-          ? prev.map((item) => {
-              if (item.id !== numericListId) return item;
-              const nextCount = Math.max(0, item.total_items_count - 1);
-              return {
-                ...item,
-                total_items_count: nextCount,
-                total_items_text: `${nextCount} ${nextCount === 1 ? "item" : "items"}`,
-              };
-            })
-          : prev
-      );
-      return;
-    }
-
-    setSavingListId(listId);
+  const handleToggleList = (listId: string, currentlyChecked: boolean) => {
     setListsError(null);
-    toggleProductInList(listId, product.id);
-    setRemoteLists((prev) =>
-      prev
-        ? prev.map((item) => {
-            if (item.id !== numericListId) return item;
-            const nextCount = item.total_items_count + 1;
-            return {
-              ...item,
-              total_items_count: nextCount,
-              total_items_text: `${nextCount} ${nextCount === 1 ? "item" : "items"}`,
-            };
-          })
-        : prev
-    );
-    try {
-      await addCustomerListItems({
-        list_id: [numericListId],
-        product_id: [numericProductId],
-      });
-    } catch (err: unknown) {
-      toggleProductInList(listId, product.id);
-      setRemoteLists((prev) =>
-        prev
-          ? prev.map((item) => {
-              if (item.id !== numericListId) return item;
-              const nextCount = Math.max(0, item.total_items_count - 1);
-              return {
-                ...item,
-                total_items_count: nextCount,
-                total_items_text: `${nextCount} ${nextCount === 1 ? "item" : "items"}`,
-              };
-            })
-          : prev
-      );
-      const message =
-        err instanceof Error
-          ? err.message
-          : "Could not add product to the list.";
-      setListsError(message);
-    } finally {
-      setSavingListId(null);
+    setPendingChecked((prev) => ({
+      ...prev,
+      [listId]: !currentlyChecked,
+    }));
+  };
+
+  const handleDone = async () => {
+    const changedEntries = Object.entries(pendingChecked);
+    if (changedEntries.length === 0) {
+      onClose();
+      return;
     }
+
+    if (!isAuthenticated) {
+      for (const [listId, nextChecked] of changedEntries) {
+        const list = displayLists.find((l) => l.id === listId);
+        if (list && list.baseChecked !== nextChecked) {
+          toggleProductInList(listId, product.id);
+        }
+      }
+      onClose();
+      return;
+    }
+
+    const numericProductId = Number(product.id);
+    const newlyCheckedIds: string[] = [];
+    const newlyCheckedNumericIds: number[] = [];
+    const newlyUncheckedIds: string[] = [];
+
+    for (const [listId, nextChecked] of changedEntries) {
+      const list = displayLists.find((l) => l.id === listId);
+      if (!list || list.baseChecked === nextChecked) continue;
+      if (nextChecked) {
+        newlyCheckedIds.push(listId);
+        const numId = Number(listId);
+        if (Number.isFinite(numId)) {
+          newlyCheckedNumericIds.push(numId);
+        }
+      } else {
+        newlyUncheckedIds.push(listId);
+      }
+    }
+
+    if (
+      newlyCheckedNumericIds.length > 0 &&
+      Number.isFinite(numericProductId)
+    ) {
+      setIsSavingDone(true);
+      setListsError(null);
+      try {
+        await addCustomerListItems({
+          list_id: newlyCheckedNumericIds,
+          product_id: [numericProductId],
+        });
+      } catch (err: unknown) {
+        const message =
+          err instanceof Error
+            ? err.message
+            : "Could not add product to the list.";
+        setListsError(message);
+        setIsSavingDone(false);
+        return;
+      }
+      setIsSavingDone(false);
+    }
+
+    for (const listId of [...newlyCheckedIds, ...newlyUncheckedIds]) {
+      toggleProductInList(listId, product.id);
+    }
+    onClose();
   };
 
   const guestFavouriteLists = favoriteLists.filter(
     (l) => l.id === "favourite" || l.name.toLowerCase() === "favourite"
   );
-  const displayLists = isAuthenticated
+  const displayLists = (isAuthenticated
     ? remoteLists
       ? remoteLists.map((item) => {
           const localMatch =
             favoriteLists.find((l) => l.id === String(item.id)) ??
             favoriteLists.find((l) => l.name === item.name);
+          const baseChecked = localMatch
+            ? localMatch.productIds.includes(product.id)
+            : false;
           return {
             id: String(item.id),
             name: item.name,
             itemsText: item.total_items_text,
-            checked: localMatch
-              ? localMatch.productIds.includes(product.id)
-              : false,
+            baseChecked,
           };
         })
       : favoriteLists.map((l) => ({
@@ -288,7 +289,7 @@ export function FavoriteListPopover({
           itemsText: `${l.productIds.length} ${
             l.productIds.length === 1 ? "item" : "items"
           }`,
-          checked: l.productIds.includes(product.id),
+          baseChecked: l.productIds.includes(product.id),
         }))
     : (guestFavouriteLists.length > 0
         ? guestFavouriteLists.slice(0, 1)
@@ -299,8 +300,13 @@ export function FavoriteListPopover({
         itemsText: `${l.productIds.length} ${
           l.productIds.length === 1 ? "item" : "items"
         }`,
-        checked: l.productIds.includes(product.id),
-      }));
+        baseChecked: l.productIds.includes(product.id),
+      }))
+  ).map((l) => ({
+    ...l,
+    checked:
+      l.id in pendingChecked ? pendingChecked[l.id] : l.baseChecked,
+  }));
 
   return (
     <div
@@ -479,10 +485,11 @@ export function FavoriteListPopover({
         {/* Done Button */}
         <button
           type="button"
-          onClick={onClose}
-          className="mt-4 w-full cursor-pointer rounded-xl bg-[#00843A] py-2.5 text-[14px] font-extrabold text-white transition hover:bg-[#0A5C2B]"
+          onClick={handleDone}
+          disabled={isSavingDone}
+          className="mt-4 w-full cursor-pointer rounded-xl bg-[#00843A] py-2.5 text-[14px] font-extrabold text-white transition hover:bg-[#0A5C2B] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Done
+          {isSavingDone ? "Saving..." : "Done"}
         </button>
       </div>
     </div>

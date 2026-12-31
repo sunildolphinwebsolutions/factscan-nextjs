@@ -57,6 +57,7 @@ interface ExploreStoreState {
   toggleSave: (productId: string) => void;
   toggleProductInList: (listId: string, productId: string) => void;
   createFavoriteList: (name: string, initialProductId?: string) => string;
+  clearGuestFavorites: () => void;
   recordRecent: (productId: string) => void;
   setSelectedCity: (city: string) => void;
   setFilters: (
@@ -177,6 +178,12 @@ export const useExploreStore = create<ExploreStoreState>()(
       setActiveTab: (tab) => set({ activeTab: tab }),
 
       setMyListOpen: (open) => set({ myListOpen: open }),
+
+      clearGuestFavorites: () =>
+        set({
+          favoriteLists: DEFAULT_FAVORITE_LISTS,
+          savedIds: [],
+        }),
     }),
     {
       name: "factscan-explore-store",

@@ -8,6 +8,7 @@ import FactsScanLogo from "./FactsScanLogo";
 import HeaderSearch from "./HeaderSearch";
 import RemoteIcon from "@/components/auth/RemoteIcon";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { useSyncGuestFavorites } from "@/hooks/useSyncGuestFavorites";
 import { useCurrentPlan } from "@/hooks/useCurrentPlan";
 import { useCustomerProfile } from "@/hooks/useCustomerProfile";
 import { buildLoginPath, buildOnboardingPath } from "@/lib/auth/returnPath";
@@ -200,6 +201,7 @@ export default function Header() {
   const profileRef = useRef<HTMLDivElement>(null);
 
   const { isAuthenticated, onboardingCompleted } = useAuthSession();
+  useSyncGuestFavorites();
   const { name: customerName, mobile, photoUrl } = useCustomerProfile();
   const { currentPlan } = useCurrentPlan();
   const { logout, isLoggingOut } = useLogout();
