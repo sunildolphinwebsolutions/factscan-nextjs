@@ -74,7 +74,7 @@ export interface ExploreStoreFilterCategoryNode {
   name: string;
   level: number;
   product_count: number;
-  /** Not sent at the moment: the API lists only level 1 categories. */
+  /** Sent only for the categories on the path of the requested one. */
   children?: ExploreStoreFilterCategoryNode[];
 }
 
@@ -204,8 +204,8 @@ export interface ExploreStoreBrand {
 }
 
 /**
- * Takes the same parameters as the product filter. `products` covers only the
- * brand, but the counts and categories in `filters` cover the whole store.
+ * Takes the same parameters as the product filter. `products` and the
+ * categories cover only the brand; the other counts cover the whole store.
  */
 export interface ExploreStoreBrandResponse extends ExploreStoreFilterResponse {
   brand: ExploreStoreBrand;

@@ -15,7 +15,10 @@ import { ROUTES } from "@/lib/routes";
 import { useExploreStore } from "@/store/useExploreStore";
 import type {
   ExploreStoreBrand,
+  ExploreStoreFilterAllergyOption,
   ExploreStoreFilterCategoryNode,
+  ExploreStoreFilterNutritionOption,
+  ExploreStoreFilterOption,
   ExploreStorePagination,
 } from "@/types/exploreStore";
 
@@ -30,6 +33,9 @@ interface BrandCatalogClientProps {
   products: StoreProduct[];
   pagination: ExploreStorePagination;
   categories: ExploreStoreFilterCategoryNode[];
+  diets: ExploreStoreFilterOption[];
+  nutrition: ExploreStoreFilterNutritionOption[];
+  allergies: ExploreStoreFilterAllergyOption[];
 }
 
 /**
@@ -42,6 +48,9 @@ export default function BrandCatalogClient({
   products,
   pagination,
   categories,
+  diets,
+  nutrition,
+  allergies,
 }: BrandCatalogClientProps) {
   const listingRef = useRef<HTMLDivElement>(null);
   const [filters, setFilters] = useState(INITIAL_FILTER_STATE);
@@ -82,6 +91,9 @@ export default function BrandCatalogClient({
     [data]
   );
 
+  // The filtered response has the children of the selected category.
+  const filterOptions = isFiltered ? data?.filters : undefined;
+
   return (
     <div ref={listingRef} className="scroll-mt-24">
       <h2 className="sr-only">{brand.name} products</h2>
@@ -106,9 +118,10 @@ export default function BrandCatalogClient({
         isUpdating={isFiltered && isFetching && (!data || isPlaceholderData)}
         onRetry={isFiltered && isError ? () => void refetch() : undefined}
         filters={filters}
-        apiCategories={categories}
-        // The API counts the whole store here, not this brand.
-        showCategoryCounts={false}
+        apiCategories={filterOptions?.categories ?? categories}
+        apiDiets={diets}
+        apiNutrition={filterOptions?.nutrition ?? nutrition}
+        apiAllergies={allergies}
         selectedCategoryId={category?.id}
         onSelectCategoryId={(id, level = 1) =>
           setCategory(id === undefined ? undefined : { id, level })

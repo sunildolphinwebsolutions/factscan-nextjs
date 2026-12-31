@@ -3,22 +3,19 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type {
+  ExploreStoreFilterAllergyOption,
   ExploreStoreFilterCategoryNode,
+  ExploreStoreFilterNutritionOption,
+  ExploreStoreFilterOption,
   ExploreStorePagination,
 } from "@/types/exploreStore";
+import { findCategoryPath, withCategoryPath } from "./categoryTree";
 import { STORE_FILTER_OPTIONS } from "./mockData";
 import ProductCard from "./ProductCard";
-import ProductFiltersSidebar, {
-  ALLERGEN_OPTIONS,
-  NUTRITION_OPTIONS,
-} from "./ProductFiltersSidebar";
+import ProductFiltersSidebar from "./ProductFiltersSidebar";
 import { InfoIcon } from "./StoreIcons";
-import { filterStoreProducts } from "./storeService";
 import {
-  AllergenKey,
-  DietFilter,
   HealthGrade,
-  NutritionKey,
   ProductFilterState,
   StoreCategory,
   StoreProduct,
@@ -31,19 +28,20 @@ interface ProductCatalogSectionProps {
   onChangeQuery: (query: string) => void;
   onChangeCategory: (category: StoreCategory) => void;
   onToggleGrade: (grade: HealthGrade) => void;
-  onChangeDiet: (diet: DietFilter) => void;
+  onChangeDiet: (diet: string) => void;
   onChangeScoreRange: (min: number, max: number) => void;
-  onToggleNutrition: (key: NutritionKey) => void;
-  onToggleAllergen: (key: AllergenKey) => void;
+  onToggleNutrition: (value: string) => void;
+  onToggleAllergen: (value: string) => void;
   onChangeSort: (sort: StoreSortOption) => void;
   onClearSearch: () => void;
   onClearTag: () => void;
   onClearAll: () => void;
   apiCategories?: ExploreStoreFilterCategoryNode[];
-  /** See `ProductFiltersSidebar`. */
-  showCategoryCounts?: boolean;
+  apiDiets?: ExploreStoreFilterOption[];
+  apiNutrition?: ExploreStoreFilterNutritionOption[];
+  apiAllergies?: ExploreStoreFilterAllergyOption[];
   selectedCategoryId?: number;
-  onSelectCategoryId?: (categoryId: number | undefined, level?: number) => void;
+  onSelectCategoryId: (categoryId: number | undefined, level?: number) => void;
   pagination?: ExploreStorePagination;
   currentPage?: number;
   onPageChange?: (page: number) => void;
@@ -57,6 +55,13 @@ interface ProductCatalogSectionProps {
 }
 
 const PAGE_SIZE = 12;
+const NO_CATEGORIES: ExploreStoreFilterCategoryNode[] = [];
+
+/** "high_protein" → "High protein", for options the API did not send. */
+function toOptionLabel(value: string): string {
+  const text = value.replaceAll("_", " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
 
 const PAGE_STEP_CLASS =
   "grid h-9 cursor-pointer place-items-center rounded-xl border border-[#DCE5DF] bg-white px-2.5 text-[13px] font-extrabold text-[#14261B] transition hover:bg-[#E8F5EC] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white sm:h-10 sm:px-[12px] sm:text-[14.72px]";
@@ -146,8 +151,10 @@ export default function ProductCatalogSection({
   onClearSearch,
   onClearTag,
   onClearAll,
-  apiCategories,
-  showCategoryCounts,
+  apiCategories = NO_CATEGORIES,
+  apiDiets,
+  apiNutrition = [],
+  apiAllergies,
   selectedCategoryId,
   onSelectCategoryId,
   pagination,
@@ -202,44 +209,50 @@ export default function ProductCatalogSection({
     };
   }, [mobileFiltersOpen]);
 
-  const unscoredCount = useMemo(
-    () =>
-      isServerPaginated
-        ? undefined
-        : filterStoreProducts(filters, { skipScoreRange: true }).length,
-    [filters, isServerPaginated]
-  );
-
   const pagedProducts = useMemo(() => {
     if (isServerPaginated) return products;
     const start = (safePage - 1) * PAGE_SIZE;
     return products.slice(start, start + PAGE_SIZE);
   }, [isServerPaginated, products, safePage]);
 
+  // The last known path of the selected category: the API leaves the category
+  // out when nothing in it matches the other filters.
+  const [knownPath, setKnownPath] = useState(NO_CATEGORIES);
+  const foundPath = findCategoryPath(apiCategories, selectedCategoryId);
+  const categoryPath =
+    foundPath.length > 0
+      ? foundPath
+      : // Ends at the selection, which may be higher up after going back.
+        knownPath.slice(
+          0,
+          knownPath.findIndex((node) => node.id === selectedCategoryId) + 1
+        );
+  if (foundPath.length > 0 && foundPath.at(-1) !== knownPath.at(-1)) {
+    setKnownPath(foundPath);
+  }
+  const categories = withCategoryPath(apiCategories, categoryPath);
+
+  // The selection whose children have arrived.
+  const [loadedCategoryId, setLoadedCategoryId] = useState(selectedCategoryId);
+  if (!isUpdating && !onRetry && loadedCategoryId !== selectedCategoryId) {
+    setLoadedCategoryId(selectedCategoryId);
+  }
+
+  // Selected options stay listed when the API leaves them out (no matches).
+  const nutritionOptions = [
+    ...apiNutrition,
+    ...nutrition
+      .filter((value) => !apiNutrition.some((n) => n.value === value))
+      .map((value) => ({ value, label: toOptionLabel(value) })),
+  ];
+
   const activeChips: { id: string; label: string; onRemove: () => void }[] = [];
 
   if (selectedCategoryId !== undefined) {
-    const findCategoryLabel = (
-      nodes: ExploreStoreFilterCategoryNode[] | undefined,
-      targetId: number
-    ): string | undefined => {
-      if (!nodes) return undefined;
-      for (const node of nodes) {
-        if (node.id === targetId) return node.name;
-        if (node.children?.length) {
-          const found = findCategoryLabel(node.children, targetId);
-          if (found) return found;
-        }
-      }
-      return undefined;
-    };
-
-    const categoryLabel =
-      findCategoryLabel(apiCategories, selectedCategoryId) ?? "Category";
     activeChips.push({
       id: `cat-id-${selectedCategoryId}`,
-      label: categoryLabel,
-      onRemove: () => onSelectCategoryId?.(undefined, 1),
+      label: categoryPath.at(-1)?.name ?? "Category",
+      onRemove: () => onSelectCategoryId(undefined),
     });
   }
 
@@ -270,7 +283,7 @@ export default function ProductCatalogSection({
   if (diet) {
     activeChips.push({
       id: "diet",
-      label: diet === "veg" ? "Veg" : "Non-Veg",
+      label: apiDiets?.find((d) => d.value === diet)?.label ?? diet,
       onRemove: () => onChangeDiet(""),
     });
   }
@@ -282,7 +295,7 @@ export default function ProductCatalogSection({
     });
   }
   for (const nk of nutrition) {
-    const label = NUTRITION_OPTIONS.find((n) => n.key === nk)?.label ?? nk;
+    const label = nutritionOptions.find((n) => n.value === nk)?.label ?? nk;
     activeChips.push({
       id: `nut-${nk}`,
       label,
@@ -290,7 +303,7 @@ export default function ProductCatalogSection({
     });
   }
   for (const ak of allergens) {
-    const label = ALLERGEN_OPTIONS.find((a) => a.key === ak)?.label ?? ak;
+    const label = apiAllergies?.find((a) => a.value === ak)?.label ?? ak;
     activeChips.push({
       id: `alg-${ak}`,
       label: `No ${label.toLowerCase()}`,
@@ -316,13 +329,17 @@ export default function ProductCatalogSection({
           <div className="hidden lg:sticky lg:top-[88px] lg:block">
             <ProductFiltersSidebar
               filters={filters}
-              apiCategories={apiCategories}
-              showCategoryCounts={showCategoryCounts}
-              selectedCategoryId={selectedCategoryId}
+              categories={categories}
+              selectedCategoryPath={categoryPath}
+              isLoadingCategories={isUpdating}
+              isLoadingChildCategories={
+                isUpdating && loadedCategoryId !== selectedCategoryId
+              }
+              apiDiets={apiDiets}
+              apiNutrition={nutritionOptions}
+              apiAllergies={apiAllergies}
               onSelectCategoryId={onSelectCategoryId}
               filteredCount={totalProductCount}
-              unscoredCount={unscoredCount}
-              onChangeCategory={onChangeCategory}
               onToggleGrade={onToggleGrade}
               onChangeDiet={onChangeDiet}
               onChangeScoreRange={onChangeScoreRange}
@@ -663,13 +680,17 @@ export default function ProductCatalogSection({
           <div className="flex-1 overflow-y-auto px-4 py-1">
             <ProductFiltersSidebar
               filters={filters}
-              apiCategories={apiCategories}
-              showCategoryCounts={showCategoryCounts}
-              selectedCategoryId={selectedCategoryId}
+              categories={categories}
+              selectedCategoryPath={categoryPath}
+              isLoadingCategories={isUpdating}
+              isLoadingChildCategories={
+                isUpdating && loadedCategoryId !== selectedCategoryId
+              }
+              apiDiets={apiDiets}
+              apiNutrition={nutritionOptions}
+              apiAllergies={apiAllergies}
               onSelectCategoryId={onSelectCategoryId}
               filteredCount={totalProductCount}
-              unscoredCount={unscoredCount}
-              onChangeCategory={onChangeCategory}
               onToggleGrade={onToggleGrade}
               onChangeDiet={onChangeDiet}
               onChangeScoreRange={onChangeScoreRange}

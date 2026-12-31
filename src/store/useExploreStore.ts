@@ -31,7 +31,6 @@ interface ExploreStoreState {
   selectedCity: string;
   filters: ProductFilterState;
   activeTab: StoreSubTab;
-  selectedCategoryId: string | null;
   myListOpen: boolean;
 
   toggleSave: (productId: string) => void;
@@ -45,9 +44,6 @@ interface ExploreStoreState {
   toggleBooleanFilter: (key: BooleanFilterKey) => void;
   resetFilters: () => void;
   setActiveTab: (tab: StoreSubTab) => void;
-  setSelectedCategoryId: (
-    id: string | null | ((prev: string | null) => string | null)
-  ) => void;
   setMyListOpen: (open: boolean) => void;
 }
 
@@ -59,7 +55,6 @@ export const useExploreStore = create<ExploreStoreState>()(
       selectedCity: "Delhi NCR",
       filters: INITIAL_FILTER_STATE,
       activeTab: "categories",
-      selectedCategoryId: null,
       myListOpen: false,
 
       toggleSave: (productId) =>
@@ -96,12 +91,6 @@ export const useExploreStore = create<ExploreStoreState>()(
       resetFilters: () => set({ filters: INITIAL_FILTER_STATE }),
 
       setActiveTab: (tab) => set({ activeTab: tab }),
-
-      setSelectedCategoryId: (id) =>
-        set((state) => ({
-          selectedCategoryId:
-            typeof id === "function" ? id(state.selectedCategoryId) : id,
-        })),
 
       setMyListOpen: (open) => set({ myListOpen: open }),
     }),

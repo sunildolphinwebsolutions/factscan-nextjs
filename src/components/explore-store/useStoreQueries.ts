@@ -10,22 +10,16 @@ import {
 } from "@/services/exploreStore.service";
 import type { ExploreStoreFilterParams } from "@/types/exploreStore";
 import {
-  filterStoreProducts,
   getAllStoreProducts,
-  getCategoryOverviewItems,
   getStoreCollections,
   getStoreHighlights,
 } from "./storeService";
-import { ProductFilterState } from "./types";
 
 export const storeQueryKeys = {
   all: ["store"] as const,
   highlights: () => [...storeQueryKeys.all, "highlights"] as const,
-  categories: () => [...storeQueryKeys.all, "categories"] as const,
   collections: () => [...storeQueryKeys.all, "collections"] as const,
   products: () => [...storeQueryKeys.all, "products"] as const,
-  filteredProducts: (filters: ProductFilterState) =>
-    [...storeQueryKeys.products(), "filtered", filters] as const,
 };
 
 export function useStoreHighlightsQuery() {
@@ -33,14 +27,6 @@ export function useStoreHighlightsQuery() {
     queryKey: storeQueryKeys.highlights(),
     queryFn: () => getStoreHighlights(),
     initialData: () => getStoreHighlights(),
-  });
-}
-
-export function useCategoryOverviewQuery() {
-  return useQuery({
-    queryKey: storeQueryKeys.categories(),
-    queryFn: () => getCategoryOverviewItems(),
-    initialData: () => getCategoryOverviewItems(),
   });
 }
 
@@ -57,14 +43,6 @@ export function useAllStoreProductsQuery() {
     queryKey: storeQueryKeys.products(),
     queryFn: () => getAllStoreProducts(),
     initialData: () => getAllStoreProducts(),
-  });
-}
-
-export function useFilteredProductsQuery(filters: ProductFilterState) {
-  return useQuery({
-    queryKey: storeQueryKeys.filteredProducts(filters),
-    queryFn: () => filterStoreProducts(filters),
-    initialData: () => filterStoreProducts(filters),
   });
 }
 

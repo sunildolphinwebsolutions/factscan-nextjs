@@ -77,8 +77,13 @@ export default function ExploreStorePageClient() {
       ),
     [filters, selectedCategoryId, selectedCategoryLevel, currentPage]
   );
-  const { data: apiFilterData } =
-    useExploreStoreProductFilterQuery(apiFilterParams);
+  const {
+    data: apiFilterData,
+    isError: isFilterError,
+    isFetching: isFilterFetching,
+    isPlaceholderData: isFilterPlaceholder,
+    refetch: refetchFilter,
+  } = useExploreStoreProductFilterQuery(apiFilterParams);
   const displayProducts = useMemo(() => {
     if (apiFilterData?.products?.items) {
       return apiFilterData.products.items.map(mapApiProductToStoreProduct);
@@ -196,8 +201,15 @@ export default function ExploreStorePageClient() {
                 });
                 scrollToListing();
               }}
+              isUpdating={
+                isFilterFetching && (!apiFilterData || isFilterPlaceholder)
+              }
+              onRetry={isFilterError ? () => void refetchFilter() : undefined}
               filters={filters}
               apiCategories={apiFilterData?.filters?.categories}
+              apiDiets={apiFilterData?.filters?.diets}
+              apiNutrition={apiFilterData?.filters?.nutrition}
+              apiAllergies={apiFilterData?.filters?.allergies}
               selectedCategoryId={selectedCategoryId}
               onSelectCategoryId={(id, level = 1) => {
                 setSelectedCategoryId(id);

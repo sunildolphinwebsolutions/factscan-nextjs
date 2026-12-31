@@ -1,8 +1,5 @@
 import type {
-  AllergenKey,
-  DietFilter,
   HealthGrade,
-  NutritionKey,
   ProductFilterState,
   StoreCategory,
   StoreSortOption,
@@ -30,12 +27,12 @@ export function createCatalogFilterHandlers(update: UpdateFilters) {
       update((prev) => ({ ...prev, category })),
     onToggleGrade: (grade: HealthGrade) =>
       update((prev) => ({ ...prev, grades: toggle(prev.grades, grade) })),
-    onChangeDiet: (diet: DietFilter) => update((prev) => ({ ...prev, diet })),
+    onChangeDiet: (diet: string) => update((prev) => ({ ...prev, diet })),
     onChangeScoreRange: (scoreMin: number, scoreMax: number) =>
       update((prev) => ({ ...prev, scoreMin, scoreMax })),
-    onToggleNutrition: (key: NutritionKey) =>
+    onToggleNutrition: (key: string) =>
       update((prev) => ({ ...prev, nutrition: toggle(prev.nutrition, key) })),
-    onToggleAllergen: (key: AllergenKey) =>
+    onToggleAllergen: (key: string) =>
       update((prev) => ({ ...prev, allergens: toggle(prev.allergens, key) })),
     onChangeSort: (sortBy: StoreSortOption) =>
       update((prev) => ({ ...prev, sortBy })),

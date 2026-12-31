@@ -31,6 +31,9 @@ export default async function BrandPage({ slug, page }: BrandPageProps) {
         products={items}
         pagination={products.pagination}
         categories={filters.categories}
+        diets={filters.diets}
+        nutrition={filters.nutrition}
+        allergies={filters.allergies}
       />
     </main>
   );
