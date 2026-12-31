@@ -54,6 +54,16 @@ Open temporary shortcuts that must be fixed before production are listed in
 
 ## 2026-12-31
 
+### Added: crowns in the Pro page banner background
+
+- `ProHero` has small, semi-transparent crowns scattered behind the text: 4 on
+  phones and tablets, 10 from `lg`. Fixed positions, decorative only.
+  Later made about 25-30% larger, and checked again at the same widths.
+- `crown_pro.png` moved to `public/images/subscription/pro-crown.png`. It is only
+  54×35 px and the crown's top points are cut off; a better file can replace it.
+- Verified: lint, and headless Chrome on `/plans` at 320, 390, 768, 1024 and
+  1280 px.
+
 ### Changed: logo and PRO+ badge in the Pro benefits table
 
 - The last column's header in `BenefitsTable` shows the FactsScan logo and PRO+

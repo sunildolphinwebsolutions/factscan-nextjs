@@ -1,6 +1,24 @@
 import Image from "next/image";
 import type { ProHeroContent } from "@/types/subscription";
 
+/**
+ * Background crowns. Scattered by hand, not with `Math.random()`: they stay
+ * clear of the text and are the same on the server and in the browser. Phones
+ * and tablets have less free space, so some show only from `lg`.
+ */
+const CROWNS = [
+  "left-[4%] top-[5%] w-9 -rotate-12 opacity-60 lg:w-[52px]",
+  "right-[3%] top-[8%] w-10 rotate-[24deg] opacity-50 lg:w-14",
+  "left-[3%] bottom-[7%] w-10 rotate-[18deg] opacity-45 lg:w-12",
+  "right-[4%] bottom-[5%] w-9 -rotate-[20deg] opacity-60 lg:w-[52px]",
+  "hidden left-[19%] top-[24%] w-9 rotate-[32deg] opacity-40 lg:block",
+  "hidden left-[9%] top-[47%] w-10 rotate-6 opacity-50 lg:block",
+  "hidden left-[17%] bottom-[16%] w-8 -rotate-[28deg] opacity-55 lg:block",
+  "hidden right-[20%] top-[17%] w-8 -rotate-6 opacity-55 lg:block",
+  "hidden right-[11%] top-[45%] w-9 rotate-[40deg] opacity-40 lg:block",
+  "hidden right-[17%] bottom-[20%] w-10 rotate-12 opacity-45 lg:block",
+];
+
 interface ProHeroProps {
   hero: ProHeroContent;
 }
@@ -22,6 +40,19 @@ export default function ProHero({ hero }: ProHeroProps) {
         aria-hidden="true"
         className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-[#22c55e]/20 blur-2xl"
       />
+
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+        {CROWNS.map((className) => (
+          <Image
+            key={className}
+            src="/images/subscription/pro-crown.png"
+            alt=""
+            width={54}
+            height={35}
+            className={`absolute h-auto ${className}`}
+          />
+        ))}
+      </div>
 
       <div className="relative z-10 max-w-2xl mx-auto">
         <Image
