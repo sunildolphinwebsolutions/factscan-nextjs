@@ -30,10 +30,7 @@ export default async function BrandPage({ slug, page }: BrandPageProps) {
         brand={{ id: brand.id, name: brand.name }}
         products={items}
         pagination={products.pagination}
-        categories={filters.categories}
-        diets={filters.diets}
-        nutrition={filters.nutrition}
-        allergies={filters.allergies}
+        apiFilters={filters}
       />
     </main>
   );

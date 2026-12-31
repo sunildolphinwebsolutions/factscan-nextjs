@@ -2,22 +2,23 @@
 
 import { useState } from "react";
 import type {
-  ExploreStoreFilterAllergyOption,
   ExploreStoreFilterCategoryNode,
-  ExploreStoreFilterNutritionOption,
-  ExploreStoreFilterOption,
+  ExploreStoreFilters,
 } from "@/types/exploreStore";
 import CategoryFilter from "./CategoryFilter";
 import { NON_VEG_DIET } from "./exploreStoreMappers";
-import { getGradeMeta } from "./storeService";
-import { HealthGrade, ProductFilterState } from "./types";
+import ScoreFilter from "./ScoreFilter";
+import { getGradeColor } from "./storeService";
+import { ProductFilterState } from "./types";
+
+export type FilterOption = { value: string; label: string };
 
 interface ProductFiltersSidebarProps {
   filters: ProductFilterState;
   filteredCount: number;
-  onToggleGrade: (grade: HealthGrade) => void;
+  onToggleGrade: (grade: string) => void;
   onChangeDiet: (diet: string) => void;
-  onChangeScoreRange: (min: number, max: number) => void;
+  onChangeScoreRange: (min: number | null, max: number | null) => void;
   onToggleNutrition: (value: string) => void;
   onToggleAllergen: (value: string) => void;
   onClearAll: () => void;
@@ -28,14 +29,14 @@ interface ProductFiltersSidebarProps {
   selectedCategoryPath: ExploreStoreFilterCategoryNode[];
   isLoadingCategories: boolean;
   isLoadingChildCategories: boolean;
-  /** Diet, nutrition and allergen choices from the API; a section is hidden without them. */
-  apiDiets?: ExploreStoreFilterOption[];
-  apiNutrition?: Pick<ExploreStoreFilterNutritionOption, "value" | "label">[];
-  apiAllergies?: ExploreStoreFilterAllergyOption[];
+  /** Choices from the API; a section is hidden without them. */
+  grades: FilterOption[];
+  scoreRange?: ExploreStoreFilters["score_range"];
+  diets?: FilterOption[];
+  nutrition: FilterOption[];
+  allergies?: FilterOption[];
   onSelectCategoryId: (categoryId: number | undefined, level?: number) => void;
 }
-
-const GRADES: HealthGrade[] = ["A", "B", "C", "D", "E"];
 
 /** Listed first; the others are behind "Show all". The names are API values. */
 const COMMON_ALLERGENS = new Set([
@@ -50,12 +51,6 @@ const COMMON_ALLERGENS = new Set([
   "Soy",
   "Sesame Seeds",
 ]);
-
-const SCORE_PRESETS = [
-  { label: "Good 60+", min: 60, max: 100 },
-  { label: "Excellent 80+", min: 80, max: 100 },
-  { label: "Below 40", min: 0, max: 40 },
-] as const;
 
 export default function ProductFiltersSidebar({
   filters,
@@ -72,19 +67,21 @@ export default function ProductFiltersSidebar({
   selectedCategoryPath,
   isLoadingCategories,
   isLoadingChildCategories,
-  apiDiets = [],
-  apiNutrition = [],
-  apiAllergies = [],
+  grades,
+  scoreRange,
+  diets = [],
+  nutrition,
+  allergies = [],
   onSelectCategoryId,
 }: ProductFiltersSidebarProps) {
   const [nutritionOpen, setNutritionOpen] = useState(true);
   const [allergensOpen, setAllergensOpen] = useState(true);
   const [showAllAllergens, setShowAllAllergens] = useState(false);
 
-  const commonAllergies = apiAllergies.filter((a) =>
+  const commonAllergies = allergies.filter((a) =>
     COMMON_ALLERGENS.has(a.value)
   );
-  const otherAllergies = apiAllergies.filter(
+  const otherAllergies = allergies.filter(
     (a) => !COMMON_ALLERGENS.has(a.value)
   );
   // Selected ones stay visible when the list is collapsed.
@@ -97,12 +94,6 @@ export default function ProductFiltersSidebar({
         filters.allergens.includes(a.value)
     ),
   ];
-
-  const sMin = filters.scoreMin ?? 0;
-  const sMax = filters.scoreMax ?? 100;
-  const span = sMax - sMin;
-  const bgWidth = span > 0 ? (100 / span) * 100 : 100;
-  const bgPos = span > 0 && span < 100 ? (sMin / (100 - span)) * 100 : 0;
 
   return (
     <aside
@@ -169,46 +160,49 @@ export default function ProductFiltersSidebar({
       </div>
 
       {/* Health Grade */}
-      <div className="border-b border-[#E5E7EB] py-3 lg:py-3.5">
-        <h4 className="mb-2.5 flex items-center justify-between text-[0.92rem] font-extrabold text-[#14261B]">
-          <span>Health grade</span>
-          <span className="text-[0.78rem] font-bold text-[#4A5E52]">
-            A best · E worst
-          </span>
-        </h4>
+      {grades.length > 0 && (
+        <div className="border-b border-[#E5E7EB] py-3 lg:py-3.5">
+          <h4 className="mb-2.5 flex items-center justify-between text-[0.92rem] font-extrabold text-[#14261B]">
+            <span>Health grade</span>
+            <span className="text-[0.78rem] font-bold text-[#4A5E52]">
+              A best · E worst
+            </span>
+          </h4>
 
-        <div className="flex gap-[7px]">
-          {GRADES.map((grade) => {
-            const meta = getGradeMeta(grade);
-            const active = filters.grades.includes(grade);
-            return (
-              <button
-                key={grade}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onToggleGrade(grade)}
-                style={{ backgroundColor: meta.bgColor }}
-                className={`h-11 flex-1 cursor-pointer rounded-xl text-base font-black text-white transition ${
-                  active
-                    ? "opacity-100 shadow-[0_0_0_2px_#fff,0_0_0_4px_rgba(20,38,27,0.55)]"
-                    : "opacity-88 hover:-translate-y-0.5 hover:opacity-100"
-                }`}
-              >
-                {grade}
-              </button>
-            );
-          })}
+          <div className="grid grid-cols-5 gap-[7px]">
+            {grades.map(({ value: grade, label }) => {
+              const active = filters.grades.includes(grade);
+              return (
+                <button
+                  key={grade}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={label === grade ? `Grade ${grade}` : `Grade ${grade}, ${label}`}
+                  title={label}
+                  onClick={() => onToggleGrade(grade)}
+                  style={{ backgroundColor: getGradeColor(grade) }}
+                  className={`h-11 cursor-pointer rounded-xl text-base font-black text-white transition ${
+                    active
+                      ? "opacity-100 shadow-[0_0_0_2px_#fff,0_0_0_4px_rgba(20,38,27,0.55)]"
+                      : "opacity-88 hover:-translate-y-0.5 hover:opacity-100"
+                  }`}
+                >
+                  {grade}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Diet */}
-      {apiDiets.length > 0 && (
+      {diets.length > 0 && (
         <div className="border-b border-[#E5E7EB] py-3 lg:py-3.5">
           <h4 className="mb-2.5 text-[0.92rem] font-extrabold text-[#14261B]">
             Diet
           </h4>
           <div className="flex flex-wrap gap-2">
-            {apiDiets.map(({ value, label }) => {
+            {diets.map(({ value, label }) => {
               const active = filters.diet === value;
               const isNonVeg = value === NON_VEG_DIET;
               return (
@@ -242,113 +236,18 @@ export default function ProductFiltersSidebar({
         </div>
       )}
 
-      {/* Score Dual Range */}
-      <div className="border-b border-[#E5E7EB] py-3 lg:py-3.5">
-        <h4 className="mb-2.5 flex items-center justify-between text-[0.92rem] font-extrabold text-[#14261B]">
-          <span>Score</span>
-          <span className="text-[0.78rem] font-bold text-[#4A5E52]">
-            {filteredCount}
-          </span>
-        </h4>
-
-        <div className="mb-1.5 flex items-center gap-2">
-          <div className="flex-1 rounded-[10px] border-[1.5px] border-[#E5E7EB] py-1.5 text-center text-base font-black text-[#14261B]">
-            <small className="block text-[0.68rem] font-bold uppercase tracking-[0.04em] text-[#4A5E52]">
-              Min
-            </small>
-            <span>{sMin}</span>
-          </div>
-          <i className="text-sm font-extrabold not-italic text-[#4A5E52]">
-            to
-          </i>
-          <div className="flex-1 rounded-[10px] border-[1.5px] border-[#E5E7EB] py-1.5 text-center text-base font-black text-[#14261B]">
-            <small className="block text-[0.68rem] font-bold uppercase tracking-[0.04em] text-[#4A5E52]">
-              Max
-            </small>
-            <span>{sMax}</span>
-          </div>
-        </div>
-
-        {/* Dual Slider Track */}
-        <div className="relative h-[38px]">
-          <div
-            className="absolute inset-x-0 top-4 h-1.5 rounded-[3px] opacity-25"
-            style={{
-              background:
-                "linear-gradient(90deg,#E3262B 0 20%,#F58220 20% 40%,#E6B800 40% 60%,#7CC243 60% 80%,#00A651 80% 100%)",
-            }}
-          />
-          <div
-            className="absolute top-4 h-1.5 rounded-[3px]"
-            style={{
-              left: `${sMin}%`,
-              width: `${span}%`,
-              background:
-                "linear-gradient(90deg,#E3262B 0,#F58220 25%,#E6B800 50%,#7CC243 75%,#00A651 100%)",
-              backgroundSize: `${bgWidth}% 100%`,
-              backgroundPosition: `${bgPos}% 0`,
-            }}
-          />
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={sMin}
-            aria-label="Minimum score"
-            onChange={(e) => {
-              const nextMin = Math.min(+e.target.value, sMax);
-              onChangeScoreRange(nextMin, sMax);
-            }}
-            style={{ zIndex: sMin > 95 ? 3 : 1 }}
-            className="pointer-events-none absolute left-0 top-0 m-0 h-[38px] w-full appearance-none bg-transparent [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-[#007A37] [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-md [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-[#007A37] [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md"
-          />
-          <input
-            type="range"
-            min={0}
-            max={100}
-            step={1}
-            value={sMax}
-            aria-label="Maximum score"
-            onChange={(e) => {
-              const nextMax = Math.max(+e.target.value, sMin);
-              onChangeScoreRange(sMin, nextMax);
-            }}
-            className="pointer-events-none absolute left-0 top-0 z-[2] m-0 h-[38px] w-full appearance-none bg-transparent [&::-moz-range-thumb]:pointer-events-auto [&::-moz-range-thumb]:h-5 [&::-moz-range-thumb]:w-5 [&::-moz-range-thumb]:cursor-grab [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-[3px] [&::-moz-range-thumb]:border-[#007A37] [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:shadow-md [&::-webkit-slider-thumb]:pointer-events-auto [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:cursor-grab [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-[3px] [&::-webkit-slider-thumb]:border-[#007A37] [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md"
-          />
-        </div>
-
-        <div className="-mt-0.5 flex justify-between text-[0.72rem] font-extrabold text-[#4A5E52]">
-          <span>0</span>
-          <span>25</span>
-          <span>50</span>
-          <span>75</span>
-          <span>100</span>
-        </div>
-
-        <div className="mt-3 flex flex-wrap gap-1.5">
-          {SCORE_PRESETS.map((preset) => {
-            const active = sMin === preset.min && sMax === preset.max;
-            return (
-              <button
-                key={preset.label}
-                type="button"
-                onClick={() => onChangeScoreRange(preset.min, preset.max)}
-                className={`h-8 cursor-pointer rounded-full border-[1.5px] px-[11px] text-[0.78rem] font-extrabold transition ${
-                  active
-                    ? "border-[#007A37] bg-[#E8F5EC] text-[#007A37]"
-                    : "border-[#E5E7EB] bg-white text-[#14261B] hover:border-[#00A859] hover:text-[#007A37]"
-                }`}
-              >
-                {preset.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
+      {scoreRange && (
+        <ScoreFilter
+          range={scoreRange}
+          min={filters.scoreMin}
+          max={filters.scoreMax}
+          productCount={filteredCount}
+          onChange={onChangeScoreRange}
+        />
+      )}
 
       {/* Nutrition (Collapsible) */}
-      {apiNutrition.length > 0 && (
+      {nutrition.length > 0 && (
         <div className="border-b border-[#E5E7EB] py-3 lg:py-3.5">
           <button
             type="button"
@@ -377,7 +276,7 @@ export default function ProductFiltersSidebar({
 
           {nutritionOpen && (
             <div className="grid gap-0.5">
-              {apiNutrition.map((opt) => {
+              {nutrition.map((opt) => {
                 const checked = filters.nutrition.includes(opt.value);
                 return (
                   <label
@@ -400,7 +299,7 @@ export default function ProductFiltersSidebar({
       )}
 
       {/* Allergens (Collapsible) */}
-      {apiAllergies.length > 0 && (
+      {allergies.length > 0 && (
         <div className="py-3 lg:py-3.5">
           <button
             type="button"
@@ -460,7 +359,7 @@ export default function ProductFiltersSidebar({
                 >
                   {showAllAllergens
                     ? "Show less"
-                    : `Show all (${apiAllergies.length})`}
+                    : `Show all (${allergies.length})`}
                 </button>
               )}
             </div>

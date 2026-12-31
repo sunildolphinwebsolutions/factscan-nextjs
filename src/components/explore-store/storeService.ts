@@ -67,6 +67,14 @@ export function getGradeMeta(grade: HealthGrade): GradeMeta {
   return GRADE_META_MAP[grade];
 }
 
+/** For grades from the API, which may be ones we have no color for. */
+export function getGradeColor(grade: string): string {
+  return (
+    Object.values(GRADE_META_MAP).find((meta) => meta.grade === grade)
+      ?.bgColor ?? "#4A5E52"
+  );
+}
+
 export function canShowBuyLinks(grade: HealthGrade): boolean {
   return grade === "A" || grade === "B";
 }
@@ -262,17 +270,15 @@ export function filterStoreProducts(
 
   return [...filtered].sort((a, b) => {
     switch (params.sortBy) {
-      case "score-desc":
+      case "asc_grade":
         return b.score - a.score;
-      case "score-asc":
+      case "desc_grade":
         return a.score - b.score;
-      case "most-scanned":
+      case "most_scanned":
         return b.scanCount - a.scanCount;
-      case "price-asc":
-        return a.price - b.price;
-      case "name-asc":
+      case "asc_name":
         return a.name.localeCompare(b.name);
-      case "name-desc":
+      case "desc_name":
         return b.name.localeCompare(a.name);
       default:
         return 0;

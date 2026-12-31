@@ -15,10 +15,7 @@ import { ROUTES } from "@/lib/routes";
 import { useExploreStore } from "@/store/useExploreStore";
 import type {
   ExploreStoreBrand,
-  ExploreStoreFilterAllergyOption,
-  ExploreStoreFilterCategoryNode,
-  ExploreStoreFilterNutritionOption,
-  ExploreStoreFilterOption,
+  ExploreStoreFilters,
   ExploreStorePagination,
 } from "@/types/exploreStore";
 
@@ -32,10 +29,7 @@ interface BrandCatalogClientProps {
   /** The unfiltered page rendered on the server. */
   products: StoreProduct[];
   pagination: ExploreStorePagination;
-  categories: ExploreStoreFilterCategoryNode[];
-  diets: ExploreStoreFilterOption[];
-  nutrition: ExploreStoreFilterNutritionOption[];
-  allergies: ExploreStoreFilterAllergyOption[];
+  apiFilters: ExploreStoreFilters;
 }
 
 /**
@@ -47,10 +41,7 @@ export default function BrandCatalogClient({
   brand,
   products,
   pagination,
-  categories,
-  diets,
-  nutrition,
-  allergies,
+  apiFilters,
 }: BrandCatalogClientProps) {
   const listingRef = useRef<HTMLDivElement>(null);
   const [filters, setFilters] = useState(INITIAL_FILTER_STATE);
@@ -91,8 +82,19 @@ export default function BrandCatalogClient({
     [data]
   );
 
-  // The filtered response has the children of the selected category.
-  const filterOptions = isFiltered ? data?.filters : undefined;
+  // The filtered response has the children of the selected category. Diets and
+  // allergens stay complete, as the API leaves out those without matches.
+  const currentApiFilters = useMemo(
+    () =>
+      isFiltered && data
+        ? {
+            ...data.filters,
+            diets: apiFilters.diets,
+            allergies: apiFilters.allergies,
+          }
+        : apiFilters,
+    [isFiltered, data, apiFilters]
+  );
 
   return (
     <div ref={listingRef} className="scroll-mt-24">
@@ -118,15 +120,11 @@ export default function BrandCatalogClient({
         isUpdating={isFiltered && isFetching && (!data || isPlaceholderData)}
         onRetry={isFiltered && isError ? () => void refetch() : undefined}
         filters={filters}
-        apiCategories={filterOptions?.categories ?? categories}
-        apiDiets={diets}
-        apiNutrition={filterOptions?.nutrition ?? nutrition}
-        apiAllergies={allergies}
+        apiFilters={currentApiFilters}
         selectedCategoryId={category?.id}
         onSelectCategoryId={(id, level = 1) =>
           setCategory(id === undefined ? undefined : { id, level })
         }
-        searchPlaceholder={`Search ${brand.name}`}
         onClearAll={() => {
           setCategory(undefined);
           setFilters(INITIAL_FILTER_STATE);

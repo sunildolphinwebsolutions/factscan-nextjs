@@ -45,6 +45,22 @@ Open temporary shortcuts that must be fixed before production are listed in
 
 ## 2026-12-31
 
+### Changed: all listing filters come from the API
+
+- Store and brand page: grades, score presets, slider limits, sorting and the
+  search placeholder now come from the API's `filters`, passed as one
+  `apiFilters` prop. `sortBy` and `grades` hold the API's own values.
+- "Below 40" now sends `max_score=39` (was 40), as the API defines it.
+- `score_range.min` / `max` follow the other filters (e.g. 81–100 for grade A),
+  so the slider (`ScoreFilter`) does too; it is hidden when there is one score
+  or none. `scoreMin` / `scoreMax` are `null` for no limit.
+- Grades without matches are hidden, unless selected.
+- The store keeps its filter choices when a request fails.
+- Still ours: grade colors, which allergens show first, and the mock
+  `CategoryExploreView` with its own sort list.
+- Verified: type check, lint, production build, and headless Chrome against the
+  real backend (store and brand at 1280px, store at 320px).
+
 ### Changed: brand category counts, level 4 categories, unused components
 
 - The brand API now returns only the brand's categories, so their counts are

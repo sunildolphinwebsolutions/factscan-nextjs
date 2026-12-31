@@ -7,8 +7,8 @@ export const INITIAL_FILTER_STATE: ProductFilterState = {
   category: "All",
   grades: [],
   diet: "",
-  scoreMin: 0,
-  scoreMax: 100,
+  scoreMin: null,
+  scoreMax: null,
   nutrition: [],
   allergens: [],
   swadeshiOnly: false,
@@ -16,5 +16,5 @@ export const INITIAL_FILTER_STATE: ProductFilterState = {
   noPalmOilOnly: false,
   milletOnly: false,
   priceFilter: "any",
-  sortBy: "score-desc",
+  sortBy: "asc_grade",
 };

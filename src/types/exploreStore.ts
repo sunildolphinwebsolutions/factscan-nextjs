@@ -162,30 +162,34 @@ export interface ExploreStorePagination {
   has_prev_page: boolean;
 }
 
-export interface ExploreStoreFilterResponse {
-  filters: {
-    search: {
-      value: string | null;
-      placeholder: string;
-    };
-    sorting: ExploreStoreFilterSortingOption[];
-    categories: ExploreStoreFilterCategoryNode[];
-    grades: ExploreStoreFilterOption[];
-    score_range: {
+export interface ExploreStoreFilters {
+  search: {
+    value: string | null;
+    placeholder: string;
+  };
+  sorting: ExploreStoreFilterSortingOption[];
+  categories: ExploreStoreFilterCategoryNode[];
+  /** Grades without matches are left out. */
+  grades: ExploreStoreFilterOption[];
+  score_range: {
+    /** Scores found with the other filters; `null` when nothing is scored. */
+    min: number | null;
+    max: number | null;
+    buckets: Array<{
+      value: string;
+      label: string;
       min: number;
       max: number;
-      buckets: Array<{
-        value: string;
-        label: string;
-        min: number;
-        max: number;
-        product_count: number;
-      }>;
-    };
-    diets: ExploreStoreFilterOption[];
-    nutrition: ExploreStoreFilterNutritionOption[];
-    allergies: ExploreStoreFilterAllergyOption[];
+      product_count: number;
+    }>;
   };
+  diets: ExploreStoreFilterOption[];
+  nutrition: ExploreStoreFilterNutritionOption[];
+  allergies: ExploreStoreFilterAllergyOption[];
+}
+
+export interface ExploreStoreFilterResponse {
+  filters: ExploreStoreFilters;
   products: {
     items: ExploreStoreFilterProductItem[];
     pagination: ExploreStorePagination;

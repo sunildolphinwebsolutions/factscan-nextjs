@@ -1,8 +1,6 @@
 import type {
-  HealthGrade,
   ProductFilterState,
   StoreCategory,
-  StoreSortOption,
 } from "./types";
 
 type UpdateFilters = (
@@ -25,16 +23,16 @@ export function createCatalogFilterHandlers(update: UpdateFilters) {
     onChangeQuery: (query: string) => update((prev) => ({ ...prev, query })),
     onChangeCategory: (category: StoreCategory) =>
       update((prev) => ({ ...prev, category })),
-    onToggleGrade: (grade: HealthGrade) =>
+    onToggleGrade: (grade: string) =>
       update((prev) => ({ ...prev, grades: toggle(prev.grades, grade) })),
     onChangeDiet: (diet: string) => update((prev) => ({ ...prev, diet })),
-    onChangeScoreRange: (scoreMin: number, scoreMax: number) =>
+    onChangeScoreRange: (scoreMin: number | null, scoreMax: number | null) =>
       update((prev) => ({ ...prev, scoreMin, scoreMax })),
     onToggleNutrition: (key: string) =>
       update((prev) => ({ ...prev, nutrition: toggle(prev.nutrition, key) })),
     onToggleAllergen: (key: string) =>
       update((prev) => ({ ...prev, allergens: toggle(prev.allergens, key) })),
-    onChangeSort: (sortBy: StoreSortOption) =>
+    onChangeSort: (sortBy: string) =>
       update((prev) => ({ ...prev, sortBy })),
     onClearSearch: () => update((prev) => ({ ...prev, query: "" })),
     onClearTag: () => update((prev) => ({ ...prev, tag: "all" })),

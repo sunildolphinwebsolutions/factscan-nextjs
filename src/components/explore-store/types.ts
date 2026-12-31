@@ -33,25 +33,19 @@ export type StoreCategory =
   | "Herbs & Spices"
   | "Frozen & Quick Bites";
 
-export type StoreSortOption =
-  | "score-desc"
-  | "score-asc"
-  | "most-scanned"
-  | "price-asc"
-  | "name-asc"
-  | "name-desc";
-
 export type PriceFilter = "any" | "under-100" | "under-200";
 
 export interface ProductFilterState {
   query: string;
   tag: StoreFilterTag;
   category: StoreCategory;
-  grades: HealthGrade[];
+  /** Grade values from the API (e.g. "A"). */
+  grades: string[];
   /** A diet value from the API (e.g. "vg"); `""` for any diet. */
   diet: string;
-  scoreMin: number;
-  scoreMax: number;
+  /** `null` for no limit; products without a score are then included. */
+  scoreMin: number | null;
+  scoreMax: number | null;
   /** Nutrition values from the API (e.g. "high_protein"). */
   nutrition: string[];
   /** Allergy values from the API (e.g. "Tree Nuts"); products with them are hidden. */
@@ -61,7 +55,8 @@ export interface ProductFilterState {
   noPalmOilOnly: boolean;
   milletOnly: boolean;
   priceFilter: PriceFilter;
-  sortBy: StoreSortOption;
+  /** A sorting value from the API (e.g. "asc_grade"). */
+  sortBy: string;
 }
 
 export interface BuyPlatformLink {

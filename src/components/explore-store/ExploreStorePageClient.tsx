@@ -15,7 +15,7 @@ import StorePromoSlider from "./StorePromoSlider";
 import { getProductById } from "./storeService";
 import StoreTrustStrip from "./StoreTrustStrip";
 import TopCategoriesSection from "./TopCategoriesSection";
-import { StoreCategory, StoreProduct, StoreSortOption } from "./types";
+import { StoreCategory, StoreProduct } from "./types";
 import {
   mapApiProductToStoreProduct,
   mapFiltersToApiParams,
@@ -84,6 +84,11 @@ export default function ExploreStorePageClient() {
     isPlaceholderData: isFilterPlaceholder,
     refetch: refetchFilter,
   } = useExploreStoreProductFilterQuery(apiFilterParams);
+  // Kept when a request fails, so the filters can still be changed.
+  const [knownFilters, setKnownFilters] = useState(apiFilterData?.filters);
+  if (apiFilterData && apiFilterData.filters !== knownFilters) {
+    setKnownFilters(apiFilterData.filters);
+  }
   const displayProducts = useMemo(() => {
     if (apiFilterData?.products?.items) {
       return apiFilterData.products.items.map(mapApiProductToStoreProduct);
@@ -147,7 +152,7 @@ export default function ExploreStorePageClient() {
   };
 
   const handleSeeAllMostScanned = () => {
-    setFilters((prev) => ({ ...prev, sortBy: "most-scanned" }));
+    setFilters((prev) => ({ ...prev, sortBy: "most_scanned" }));
     scrollToListing();
   };
 
@@ -162,7 +167,7 @@ export default function ExploreStorePageClient() {
           onChangeQuery={(query: string) =>
             setFilters((prev) => ({ ...prev, query }))
           }
-          onChangeSort={(sortBy: StoreSortOption) =>
+          onChangeSort={(sortBy: string) =>
             setFilters((prev) => ({ ...prev, sortBy }))
           }
         />
@@ -206,10 +211,7 @@ export default function ExploreStorePageClient() {
               }
               onRetry={isFilterError ? () => void refetchFilter() : undefined}
               filters={filters}
-              apiCategories={apiFilterData?.filters?.categories}
-              apiDiets={apiFilterData?.filters?.diets}
-              apiNutrition={apiFilterData?.filters?.nutrition}
-              apiAllergies={apiFilterData?.filters?.allergies}
+              apiFilters={knownFilters}
               selectedCategoryId={selectedCategoryId}
               onSelectCategoryId={(id, level = 1) => {
                 setSelectedCategoryId(id);

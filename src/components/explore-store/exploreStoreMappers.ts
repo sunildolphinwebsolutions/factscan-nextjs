@@ -12,7 +12,6 @@ import type {
   ProductFilterState,
   ScoreVerdict,
   StoreProduct,
-  StoreSortOption,
 } from "./types";
 
 const HEALTH_GRADES: readonly HealthGrade[] = ["A", "B", "C", "D", "E"];
@@ -30,17 +29,6 @@ const VERDICT_BY_GRADE: Record<HealthGrade, ScoreVerdict> = {
 };
 
 /** Best grade first ("Grade A–E") is `asc_grade` on the API. */
-const DEFAULT_API_SORT = "asc_grade";
-
-/** `price-asc` is missing on purpose: the API has no price sort. */
-const SORT_TO_API: Partial<Record<StoreSortOption, string>> = {
-  "score-desc": DEFAULT_API_SORT,
-  "score-asc": "desc_grade",
-  "most-scanned": "most_scanned",
-  "name-asc": "asc_name",
-  "name-desc": "desc_name",
-};
-
 /** The API's diet value for non-vegetarian products. */
 export const NON_VEG_DIET = "nvg";
 
@@ -110,14 +98,14 @@ export function mapFiltersToApiParams(
 
   return {
     search: filters.query.trim() || undefined,
-    sort_by: SORT_TO_API[filters.sortBy] ?? DEFAULT_API_SORT,
+    sort_by: filters.sortBy,
     ...categoryParams,
     grade: filters.grades.length > 0 ? filters.grades : undefined,
     diet: filters.diet ? [filters.diet] : undefined,
     nutrition: filters.nutrition.length > 0 ? filters.nutrition : undefined,
     allergies: filters.allergens.length > 0 ? filters.allergens : undefined,
-    min_score: filters.scoreMin > 0 ? filters.scoreMin : undefined,
-    max_score: filters.scoreMax < 100 ? filters.scoreMax : undefined,
+    min_score: filters.scoreMin ?? undefined,
+    max_score: filters.scoreMax ?? undefined,
     page,
   };
 }
