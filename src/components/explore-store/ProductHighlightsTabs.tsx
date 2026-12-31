@@ -475,21 +475,50 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
             ) : null}
 
             {/* Allergens footer */}
-            <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-dashed border-[#E6EEE9] pt-2.5 text-[12.5px]">
-              <span className="font-bold text-[#4A5E52]">Allergens</span>
-              <span className="rounded-[8px] bg-[#FEF3C7] px-2.5 py-0.5 font-extrabold text-[#92400E]">
-                Wheat
-              </span>
-              <span className="rounded-[8px] bg-[#FEF3C7] px-2.5 py-0.5 font-extrabold text-[#92400E]">
-                Milk
-              </span>
-              <Link
-                href="/#download"
-                className="font-extrabold text-[#00843A] hover:underline"
-              >
-                +3 in app
-              </Link>
-            </div>
+            {(() => {
+              const allergensData = product.highlights?.ingredients?.allergens;
+              const allItems = allergensData?.items ?? [];
+              if (allItems.length === 0) return null;
+
+              const visibleItems = product.isPremium
+                ? allItems
+                : allItems.slice(0, 3);
+              const remainingCount = product.isPremium
+                ? 0
+                : (allergensData?.remaining_count ??
+                  Math.max(0, allItems.length - 3));
+
+              return (
+                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-dashed border-[#E6EEE9] pt-2.5 text-[12.5px]">
+                  <span className="font-bold text-[#4A5E52]">Allergens</span>
+                  {visibleItems.map((item, idx) => {
+                    const label =
+                      typeof item === "string"
+                        ? item
+                        : ((item as { name?: string; label?: string }).name ??
+                          (item as { label?: string }).label ??
+                          "");
+                    if (!label) return null;
+                    return (
+                      <span
+                        key={`${label}-${idx}`}
+                        className="rounded-[8px] bg-[#FEF3C7] px-2.5 py-0.5 font-extrabold text-[#92400E]"
+                      >
+                        {label}
+                      </span>
+                    );
+                  })}
+                  {remainingCount > 0 && (
+                    <Link
+                      href="/#download"
+                      className="font-extrabold text-[#00843A] hover:underline"
+                    >
+                      +{remainingCount} in app
+                    </Link>
+                  )}
+                </div>
+              );
+            })()}
           </div>
 
           {/* Card 3: Negatives / Positives */}
