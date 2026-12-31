@@ -2,8 +2,8 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { INITIAL_FILTER_STATE } from "@/components/explore-store/filterDefaults";
 import {
-  HealthGrade,
   ProductFilterState,
   StoreSubTab,
 } from "@/components/explore-store/types";
@@ -19,24 +19,6 @@ export const DEFAULT_RECENT_IDS = [
   "greek-curd-plain",
 ];
 
-export const INITIAL_FILTER_STATE: ProductFilterState = {
-  query: "",
-  tag: "all",
-  category: "All",
-  grades: [],
-  diet: "",
-  scoreMin: 0,
-  scoreMax: 100,
-  nutrition: [],
-  allergens: [],
-  swadeshiOnly: false,
-  noWarningsOnly: false,
-  noPalmOilOnly: false,
-  milletOnly: false,
-  priceFilter: "any",
-  sortBy: "score-desc",
-};
-
 export type BooleanFilterKey =
   | "swadeshiOnly"
   | "noWarningsOnly"
@@ -49,7 +31,6 @@ interface ExploreStoreState {
   selectedCity: string;
   filters: ProductFilterState;
   activeTab: StoreSubTab;
-  selectedCategoryId: string | null;
   myListOpen: boolean;
 
   toggleSave: (productId: string) => void;
@@ -60,13 +41,9 @@ interface ExploreStoreState {
       | ProductFilterState
       | ((prev: ProductFilterState) => ProductFilterState)
   ) => void;
-  toggleGrade: (grade: HealthGrade) => void;
   toggleBooleanFilter: (key: BooleanFilterKey) => void;
   resetFilters: () => void;
   setActiveTab: (tab: StoreSubTab) => void;
-  setSelectedCategoryId: (
-    id: string | null | ((prev: string | null) => string | null)
-  ) => void;
   setMyListOpen: (open: boolean) => void;
 }
 
@@ -78,7 +55,6 @@ export const useExploreStore = create<ExploreStoreState>()(
       selectedCity: "Delhi NCR",
       filters: INITIAL_FILTER_STATE,
       activeTab: "categories",
-      selectedCategoryId: null,
       myListOpen: false,
 
       toggleSave: (productId) =>
@@ -104,16 +80,6 @@ export const useExploreStore = create<ExploreStoreState>()(
             typeof updater === "function" ? updater(state.filters) : updater,
         })),
 
-      toggleGrade: (grade) =>
-        set((state) => ({
-          filters: {
-            ...state.filters,
-            grades: state.filters.grades.includes(grade)
-              ? state.filters.grades.filter((g) => g !== grade)
-              : [...state.filters.grades, grade],
-          },
-        })),
-
       toggleBooleanFilter: (key) =>
         set((state) => ({
           filters: {
@@ -125,12 +91,6 @@ export const useExploreStore = create<ExploreStoreState>()(
       resetFilters: () => set({ filters: INITIAL_FILTER_STATE }),
 
       setActiveTab: (tab) => set({ activeTab: tab }),
-
-      setSelectedCategoryId: (id) =>
-        set((state) => ({
-          selectedCategoryId:
-            typeof id === "function" ? id(state.selectedCategoryId) : id,
-        })),
 
       setMyListOpen: (open) => set({ myListOpen: open }),
     }),

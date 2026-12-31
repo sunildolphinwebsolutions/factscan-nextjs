@@ -46,6 +46,8 @@ export const API_ENDPOINTS = {
     productFilter: `${WEB_API}/explore-store/product/filter`,
     productDetail: (productId: string | number) =>
       `${WEB_API}/explore-store/products/${productId}`,
+    /** One brand and its products; takes the product filter parameters. */
+    brand: (brandId: number) => `${WEB_API}/explore-store/brands/${brandId}`,
   },
 } as const;
 

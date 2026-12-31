@@ -1,5 +1,6 @@
 import { API_ENDPOINTS, apiGet } from "@/lib/api";
 import type {
+  ExploreStoreBrandResponse,
   ExploreStoreData,
   ExploreStoreFilterParams,
   ExploreStoreFilterResponse,
@@ -40,6 +41,28 @@ export async function getFilteredExploreStoreProducts(
         !Array.isArray(data) &&
         Boolean((data as ExploreStoreFilterResponse).products) &&
         Array.isArray((data as ExploreStoreFilterResponse).products.items),
+    }
+  );
+}
+
+/** One brand and its products matching the filters (paginated). */
+export async function getExploreStoreBrand(
+  brandId: number,
+  params?: ExploreStoreFilterParams,
+  signal?: AbortSignal
+): Promise<ExploreStoreBrandResponse> {
+  return apiGet<ExploreStoreBrandResponse>(
+    API_ENDPOINTS.exploreStore.brand(brandId),
+    {
+      params: { ...params },
+      signal,
+      fallbackMessage: "Failed to load this brand.",
+      validate: (data): data is ExploreStoreBrandResponse =>
+        Boolean(data) &&
+        typeof data === "object" &&
+        !Array.isArray(data) &&
+        Boolean((data as ExploreStoreBrandResponse).brand) &&
+        Array.isArray((data as ExploreStoreBrandResponse).products?.items),
     }
   );
 }

@@ -33,46 +33,30 @@ export type StoreCategory =
   | "Herbs & Spices"
   | "Frozen & Quick Bites";
 
-export type StoreSortOption =
-  | "score-desc"
-  | "score-asc"
-  | "most-scanned"
-  | "price-asc"
-  | "name-asc"
-  | "name-desc";
-
 export type PriceFilter = "any" | "under-100" | "under-200";
-
-export type DietFilter = "" | "veg" | "nonveg";
-
-export type NutritionKey = "hp" | "hf" | "ls" | "lf" | "lna";
-
-export type AllergenKey =
-  | "milk"
-  | "egg"
-  | "fish"
-  | "gluten"
-  | "peanut"
-  | "treenut"
-  | "soy"
-  | "sesame";
 
 export interface ProductFilterState {
   query: string;
   tag: StoreFilterTag;
   category: StoreCategory;
-  grades: HealthGrade[];
-  diet: DietFilter;
-  scoreMin: number;
-  scoreMax: number;
-  nutrition: NutritionKey[];
-  allergens: AllergenKey[];
+  /** Grade values from the API (e.g. "A"). */
+  grades: string[];
+  /** A diet value from the API (e.g. "vg"); `""` for any diet. */
+  diet: string;
+  /** `null` for no limit; products without a score are then included. */
+  scoreMin: number | null;
+  scoreMax: number | null;
+  /** Nutrition values from the API (e.g. "high_protein"). */
+  nutrition: string[];
+  /** Allergy values from the API (e.g. "Tree Nuts"); products with them are hidden. */
+  allergens: string[];
   swadeshiOnly: boolean;
   noWarningsOnly: boolean;
   noPalmOilOnly: boolean;
   milletOnly: boolean;
   priceFilter: PriceFilter;
-  sortBy: StoreSortOption;
+  /** A sorting value from the API (e.g. "asc_grade"). */
+  sortBy: string;
 }
 
 export interface BuyPlatformLink {
@@ -85,6 +69,8 @@ export interface StoreProduct {
   id: string;
   name: string;
   brand: string;
+  /** Known only from the product detail API; needed to link to the brand. */
+  brandId?: number;
   weight: string;
   category: Exclude<StoreCategory, "All">;
   score: number;
@@ -137,40 +123,11 @@ export interface StoreStatItem {
   label: string;
 }
 
-export interface CityTrendingMetric {
-  iconType: "trend" | "cart" | "star" | "grid";
-  value: string;
-  label: string;
-  bgClass: string;
-  borderClass: string;
-  iconColor: string;
-}
-
-export interface CityTrendingProductEntry {
-  productId: string;
-  trendPercent: number;
-}
-
-export interface CityTrendingConfig {
-  city: string;
-  landmarkImage: string;
-  metrics: CityTrendingMetric[];
-  items: CityTrendingProductEntry[];
-}
-
 export type StoreSubTab =
   | "categories"
   | "trending"
   | "all-products"
   | "insights";
-
-export interface CategoryOverviewItem {
-  id: string;
-  name: string;
-  icon: string;
-  productCount: number;
-  avgScore: number;
-}
 
 export interface StoreCollectionItem {
   id: string;
@@ -180,35 +137,5 @@ export interface StoreCollectionItem {
   icon: string;
   gradientClass: string;
   filterTag?: StoreFilterTag;
-}
-
-export type InsightTabId =
-  | "best-worst"
-  | "category-health"
-  | "brand-leaderboard"
-  | "popular-swaps"
-  | "what-people-check";
-
-export interface BrandLeaderboardItem {
-  id: string;
-  initials: string;
-  name: string;
-  productCount: number;
-  avgScore: number;
-  badgeBg: string;
-}
-
-export interface PopularSwapItem {
-  id: string;
-  fromProductId: string;
-  toProductId: string;
-  switchedPercent: number;
-}
-
-export interface ShopperCheckItem {
-  id: string;
-  icon: string;
-  label: string;
-  percent: number;
 }
 

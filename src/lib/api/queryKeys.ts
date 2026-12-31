@@ -34,6 +34,8 @@ export const queryKeys = {
     index: () => [...queryKeys.exploreStore.all, "index"] as const,
     productFilter: (params: ExploreStoreFilterParams) =>
       [...queryKeys.exploreStore.all, "product-filter", params] as const,
+    brand: (brandId: number, params: ExploreStoreFilterParams) =>
+      [...queryKeys.exploreStore.all, "brand", brandId, params] as const,
     productDetail: (productId: string | number) =>
       [...queryKeys.exploreStore.all, "product-detail", String(productId)] as const,
   },

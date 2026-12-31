@@ -18,8 +18,6 @@ import {
   ProductFilterState,
   StoreCategory,
   StoreFilterTag,
-  StoreProduct,
-  StoreSortOption,
 } from "./types";
 
 interface CategoryExploreViewProps {
@@ -28,8 +26,7 @@ interface CategoryExploreViewProps {
   onSelectCategory: (category: Exclude<StoreCategory, "All">) => void;
   onBackToStore: () => void;
   onChangeQuery: (query: string) => void;
-  onChangeSort: (sort: StoreSortOption) => void;
-  onSelectProduct: (product: StoreProduct) => void;
+  onChangeSort: (sort: string) => void;
 }
 
 const CATEGORY_THUMB: Record<Exclude<StoreCategory, "All">, string> = {
@@ -52,7 +49,6 @@ export default function CategoryExploreView({
   onBackToStore,
   onChangeQuery,
   onChangeSort,
-  onSelectProduct,
 }: CategoryExploreViewProps) {
   const [selectedSubTag, setSelectedSubTag] = useState<StoreFilterTag>("all");
 
@@ -339,16 +335,16 @@ export default function CategoryExploreView({
                     id="sort"
                     value={filters.sortBy}
                     onChange={(e) =>
-                      onChangeSort(e.target.value as StoreSortOption)
+                      onChangeSort(e.target.value)
                     }
                     aria-label="Sort products"
                     className="h-[46px] w-full cursor-pointer rounded-xl border-[1.5px] border-[#E5E7EB] bg-white pl-10 pr-4 text-[16px] font-extrabold text-[#14261B] outline-none transition hover:border-[#00A859] focus:border-[#00A859] focus:shadow-[0_0_0_3px_rgba(0,178,73,0.12)] sm:w-[184px]"
                   >
-                    <option value="score-desc">Grade A–E</option>
-                    <option value="score-asc">Grade E–A</option>
-                    <option value="most-scanned">Most scanned</option>
-                    <option value="name-asc">Name A–Z</option>
-                    <option value="name-desc">Name Z–A</option>
+                    <option value="asc_grade">Grade A–E</option>
+                    <option value="desc_grade">Grade E–A</option>
+                    <option value="most_scanned">Most scanned</option>
+                    <option value="asc_name">Name A–Z</option>
+                    <option value="desc_name">Name Z–A</option>
                   </select>
                 </label>
               </div>
@@ -379,7 +375,6 @@ export default function CategoryExploreView({
                   <ProductCard
                     key={product.id}
                     product={product}
-                    onSelect={onSelectProduct}
                   />
                 ))}
               </div>

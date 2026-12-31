@@ -1,27 +1,23 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import type {
   ExploreStoreFilterCategoryNode,
+  ExploreStoreFilters,
   ExploreStorePagination,
 } from "@/types/exploreStore";
+import { findCategoryPath, withCategoryPath } from "./categoryTree";
 import { STORE_FILTER_OPTIONS } from "./mockData";
 import ProductCard from "./ProductCard";
 import ProductFiltersSidebar, {
-  ALLERGEN_OPTIONS,
-  NUTRITION_OPTIONS,
+  type FilterOption,
 } from "./ProductFiltersSidebar";
 import { InfoIcon } from "./StoreIcons";
-import { filterStoreProducts } from "./storeService";
 import {
-  AllergenKey,
-  DietFilter,
-  HealthGrade,
-  NutritionKey,
   ProductFilterState,
   StoreCategory,
   StoreProduct,
-  StoreSortOption,
 } from "./types";
 
 interface ProductCatalogSectionProps {
@@ -29,25 +25,103 @@ interface ProductCatalogSectionProps {
   filters: ProductFilterState;
   onChangeQuery: (query: string) => void;
   onChangeCategory: (category: StoreCategory) => void;
-  onToggleGrade: (grade: HealthGrade) => void;
-  onChangeDiet: (diet: DietFilter) => void;
-  onChangeScoreRange: (min: number, max: number) => void;
-  onToggleNutrition: (key: NutritionKey) => void;
-  onToggleAllergen: (key: AllergenKey) => void;
-  onChangeSort: (sort: StoreSortOption) => void;
+  onToggleGrade: (grade: string) => void;
+  onChangeDiet: (diet: string) => void;
+  onChangeScoreRange: (min: number | null, max: number | null) => void;
+  onToggleNutrition: (value: string) => void;
+  onToggleAllergen: (value: string) => void;
+  onChangeSort: (sort: string) => void;
   onClearSearch: () => void;
   onClearTag: () => void;
   onClearAll: () => void;
-  onSelectProduct: (product: StoreProduct) => void;
-  apiCategories?: ExploreStoreFilterCategoryNode[];
+  /** Filter choices from the API; missing until the first response. */
+  apiFilters?: ExploreStoreFilters;
   selectedCategoryId?: number;
-  onSelectCategoryId?: (categoryId: number | undefined, level?: number) => void;
+  onSelectCategoryId: (categoryId: number | undefined, level?: number) => void;
   pagination?: ExploreStorePagination;
   currentPage?: number;
   onPageChange?: (page: number) => void;
+  /** Makes the page numbers real links (used instead of `onPageChange`). */
+  getPageHref?: (page: number) => string;
+  /** The shown products are old; new ones are on their way. */
+  isUpdating?: boolean;
+  /** Set when loading failed: shows an error with this retry action. */
+  onRetry?: () => void;
 }
 
 const PAGE_SIZE = 12;
+const NO_CATEGORIES: ExploreStoreFilterCategoryNode[] = [];
+
+/** "high_protein" → "High protein", for options the API did not send. */
+function toOptionLabel(value: string): string {
+  const text = value.replaceAll("_", " ");
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The API's options, plus the selected ones it left out. */
+function withSelectedOptions(
+  options: FilterOption[] = [],
+  selected: string[]
+): FilterOption[] {
+  return [
+    ...options,
+    ...selected
+      .filter((value) => !options.some((option) => option.value === value))
+      .map((value) => ({ value, label: toOptionLabel(value) })),
+  ];
+}
+
+function getScoreLabel(min: number | null, max: number | null): string {
+  if (max === null) return `Score ${min}+`;
+  if (min === null) return `Score up to ${max}`;
+  return `Score ${min}–${max}`;
+}
+
+const PAGE_STEP_CLASS =
+  "grid h-9 cursor-pointer place-items-center rounded-xl border border-[#DCE5DF] bg-white px-2.5 text-[13px] font-extrabold text-[#14261B] transition hover:bg-[#E8F5EC] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white sm:h-10 sm:px-[12px] sm:text-[14.72px]";
+
+interface PageControlProps {
+  page: number;
+  className: string;
+  children: ReactNode;
+  onSelect: (page: number) => void;
+  getHref?: (page: number) => string;
+  isCurrent?: boolean;
+  disabled?: boolean;
+}
+
+/** One pagination item: a link when pages have their own URL, else a button. */
+function PageControl({
+  page,
+  className,
+  children,
+  onSelect,
+  getHref,
+  isCurrent = false,
+  disabled = false,
+}: PageControlProps) {
+  const ariaCurrent = isCurrent ? "page" : undefined;
+
+  if (getHref && !disabled) {
+    return (
+      <Link href={getHref(page)} aria-current={ariaCurrent} className={className}>
+        {children}
+      </Link>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={() => onSelect(page)}
+      disabled={disabled}
+      aria-current={ariaCurrent}
+      className={className}
+    >
+      {children}
+    </button>
+  );
+}
 
 function getPaginationItems(
   current: number,
@@ -91,23 +165,24 @@ export default function ProductCatalogSection({
   onClearSearch,
   onClearTag,
   onClearAll,
-  onSelectProduct,
-  apiCategories,
+  apiFilters,
   selectedCategoryId,
   onSelectCategoryId,
   pagination,
   currentPage,
   onPageChange,
+  getPageHref,
+  isUpdating = false,
+  onRetry,
 }: ProductCatalogSectionProps) {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const sMin = filters.scoreMin ?? 0;
-  const sMax = filters.scoreMax ?? 100;
+  const { scoreMin, scoreMax } = filters;
   const diet = filters.diet ?? "";
   const nutrition = filters.nutrition ?? [];
   const allergens = filters.allergens ?? [];
 
-  const filterKey = `${filters.query}|${filters.tag}|${filters.category}|${filters.grades.join(",")}|${diet}|${sMin}|${sMax}|${nutrition.join(",")}|${allergens.join(",")}|${filters.sortBy}|${products.length}`;
+  const filterKey = `${filters.query}|${filters.tag}|${filters.category}|${filters.grades.join(",")}|${diet}|${scoreMin}|${scoreMax}|${nutrition.join(",")}|${allergens.join(",")}|${filters.sortBy}|${products.length}`;
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
 
   const isServerPaginated = Boolean(pagination && onPageChange);
@@ -124,17 +199,9 @@ export default function ProductCatalogSection({
     ? pagination!.total
     : products.length;
 
-  const setPage = (updater: number | ((prev: number) => number)) => {
-    if (isServerPaginated && onPageChange) {
-      const next = typeof updater === "function" ? updater(safePage) : updater;
-      onPageChange(next);
-      return;
-    }
-    setPageState((prev) => {
-      const base = prev.key === filterKey ? prev.page : 1;
-      const next = typeof updater === "function" ? updater(base) : updater;
-      return { key: filterKey, page: next };
-    });
+  const setPage = (page: number) => {
+    if (isServerPaginated && onPageChange) onPageChange(page);
+    else setPageState({ key: filterKey, page });
   };
 
   useEffect(() => {
@@ -151,44 +218,57 @@ export default function ProductCatalogSection({
     };
   }, [mobileFiltersOpen]);
 
-  const unscoredCount = useMemo(
-    () =>
-      isServerPaginated
-        ? undefined
-        : filterStoreProducts(filters, { skipScoreRange: true }).length,
-    [filters, isServerPaginated]
-  );
-
   const pagedProducts = useMemo(() => {
     if (isServerPaginated) return products;
     const start = (safePage - 1) * PAGE_SIZE;
     return products.slice(start, start + PAGE_SIZE);
   }, [isServerPaginated, products, safePage]);
 
+  const apiCategories = apiFilters?.categories ?? NO_CATEGORIES;
+
+  // The last known path of the selected category: the API leaves the category
+  // out when nothing in it matches the other filters.
+  const [knownPath, setKnownPath] = useState(NO_CATEGORIES);
+  const foundPath = findCategoryPath(apiCategories, selectedCategoryId);
+  const categoryPath =
+    foundPath.length > 0
+      ? foundPath
+      : // Ends at the selection, which may be higher up after going back.
+        knownPath.slice(
+          0,
+          knownPath.findIndex((node) => node.id === selectedCategoryId) + 1
+        );
+  if (foundPath.length > 0 && foundPath.at(-1) !== knownPath.at(-1)) {
+    setKnownPath(foundPath);
+  }
+  const categories = withCategoryPath(apiCategories, categoryPath);
+
+  // The selection whose children have arrived.
+  const [loadedCategoryId, setLoadedCategoryId] = useState(selectedCategoryId);
+  if (!isUpdating && !onRetry && loadedCategoryId !== selectedCategoryId) {
+    setLoadedCategoryId(selectedCategoryId);
+  }
+
+  // Selected options stay listed when the API leaves them out (no matches).
+  const nutritionOptions = withSelectedOptions(
+    apiFilters?.nutrition,
+    nutrition
+  );
+  const gradeOptions = withSelectedOptions(
+    apiFilters?.grades,
+    filters.grades
+  ).sort((a, b) => a.value.localeCompare(b.value));
+  const sortOptions = apiFilters
+    ? withSelectedOptions(apiFilters.sorting, [filters.sortBy])
+    : [{ value: filters.sortBy, label: "Sort" }];
+
   const activeChips: { id: string; label: string; onRemove: () => void }[] = [];
 
   if (selectedCategoryId !== undefined) {
-    const findCategoryLabel = (
-      nodes: ExploreStoreFilterCategoryNode[] | undefined,
-      targetId: number
-    ): string | undefined => {
-      if (!nodes) return undefined;
-      for (const node of nodes) {
-        if (node.value === targetId) return node.label;
-        if (node.children?.length) {
-          const found = findCategoryLabel(node.children, targetId);
-          if (found) return found;
-        }
-      }
-      return undefined;
-    };
-
-    const categoryLabel =
-      findCategoryLabel(apiCategories, selectedCategoryId) ?? "Category";
     activeChips.push({
       id: `cat-id-${selectedCategoryId}`,
-      label: categoryLabel,
-      onRemove: () => onSelectCategoryId?.(undefined, 1),
+      label: categoryPath.at(-1)?.name ?? "Category",
+      onRemove: () => onSelectCategoryId(undefined),
     });
   }
 
@@ -219,19 +299,19 @@ export default function ProductCatalogSection({
   if (diet) {
     activeChips.push({
       id: "diet",
-      label: diet === "veg" ? "Veg" : "Non-Veg",
+      label: apiFilters?.diets.find((d) => d.value === diet)?.label ?? diet,
       onRemove: () => onChangeDiet(""),
     });
   }
-  if (sMin > 0 || sMax < 100) {
+  if (scoreMin !== null || scoreMax !== null) {
     activeChips.push({
       id: "score",
-      label: `Score ${sMin}–${sMax}`,
-      onRemove: () => onChangeScoreRange(0, 100),
+      label: getScoreLabel(scoreMin, scoreMax),
+      onRemove: () => onChangeScoreRange(null, null),
     });
   }
   for (const nk of nutrition) {
-    const label = NUTRITION_OPTIONS.find((n) => n.key === nk)?.label ?? nk;
+    const label = nutritionOptions.find((n) => n.value === nk)?.label ?? nk;
     activeChips.push({
       id: `nut-${nk}`,
       label,
@@ -239,7 +319,7 @@ export default function ProductCatalogSection({
     });
   }
   for (const ak of allergens) {
-    const label = ALLERGEN_OPTIONS.find((a) => a.key === ak)?.label ?? ak;
+    const label = apiFilters?.allergies.find((a) => a.value === ak)?.label ?? ak;
     activeChips.push({
       id: `alg-${ak}`,
       label: `No ${label.toLowerCase()}`,
@@ -265,12 +345,19 @@ export default function ProductCatalogSection({
           <div className="hidden lg:sticky lg:top-[88px] lg:block">
             <ProductFiltersSidebar
               filters={filters}
-              apiCategories={apiCategories}
-              selectedCategoryId={selectedCategoryId}
+              categories={categories}
+              selectedCategoryPath={categoryPath}
+              isLoadingCategories={isUpdating}
+              isLoadingChildCategories={
+                isUpdating && loadedCategoryId !== selectedCategoryId
+              }
+              grades={gradeOptions}
+              scoreRange={apiFilters?.score_range}
+              diets={apiFilters?.diets}
+              nutrition={nutritionOptions}
+              allergies={apiFilters?.allergies}
               onSelectCategoryId={onSelectCategoryId}
               filteredCount={totalProductCount}
-              unscoredCount={unscoredCount}
-              onChangeCategory={onChangeCategory}
               onToggleGrade={onToggleGrade}
               onChangeDiet={onChangeDiet}
               onChangeScoreRange={onChangeScoreRange}
@@ -313,7 +400,7 @@ export default function ProductCatalogSection({
                     value={filters.query}
                     onChange={(e) => onChangeQuery(e.target.value)}
                     aria-label="Search products"
-                    placeholder="Search products, brands or categories"
+                    placeholder={apiFilters?.search.placeholder ?? "Search products"}
                     autoComplete="off"
                     className="w-full min-w-0 flex-1 border-0 bg-transparent text-[0.95rem] font-semibold text-[#14261B] outline-none placeholder:text-[#6B7280] [&::-webkit-search-cancel-button]:hidden"
                   />
@@ -388,17 +475,15 @@ export default function ProductCatalogSection({
                   </svg>
                   <select
                     value={filters.sortBy}
-                    onChange={(e) =>
-                      onChangeSort(e.target.value as StoreSortOption)
-                    }
+                    onChange={(e) => onChangeSort(e.target.value)}
                     aria-label="Sort products"
                     className="h-[46px] w-full cursor-pointer rounded-xl border-[1.5px] border-[#E5E7EB] bg-white pl-10 pr-4 text-[0.92rem] font-extrabold text-[#14261B] outline-none transition hover:border-[#00A859] focus:border-[#00A859] sm:w-auto"
                   >
-                    <option value="score-desc">Grade A–E</option>
-                    <option value="score-asc">Grade E–A</option>
-                    <option value="most-scanned">Most scanned</option>
-                    <option value="name-asc">Name A–Z</option>
-                    <option value="name-desc">Name Z–A</option>
+                    {sortOptions.map(({ value, label }) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
                   </select>
                 </label>
               </div>
@@ -444,7 +529,26 @@ export default function ProductCatalogSection({
             )}
 
             {/* Product Grid (4 columns on xl+) */}
-            {products.length === 0 ? (
+            {onRetry ? (
+              <div
+                role="alert"
+                className="rounded-[22px] border-2 border-dashed border-[#E5E7EB] px-5 py-8 text-center text-[#4A5E52] sm:py-12"
+              >
+                <b className="mb-1.5 block text-[1.2rem] font-extrabold text-[#14261B]">
+                  We couldn&apos;t load these products
+                </b>
+                <p className="text-sm font-semibold">
+                  Please check your connection and try again.
+                </p>
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  className="mt-4 cursor-pointer rounded-full bg-[#007A37] px-5 py-2 text-xs font-extrabold text-white transition hover:bg-[#00662E]"
+                >
+                  Try again
+                </button>
+              </div>
+            ) : products.length === 0 ? (
               <div className="rounded-[22px] border-2 border-dashed border-[#E5E7EB] px-5 py-8 text-center text-[#4A5E52] sm:py-12">
                 <b className="mb-1.5 block text-[1.2rem] font-extrabold text-[#14261B]">
                   No products match
@@ -462,12 +566,15 @@ export default function ProductCatalogSection({
               </div>
             ) : (
               <>
-                <div className="grid grid-cols-1 gap-3 min-[375px]:grid-cols-2 min-[375px]:gap-2.5 sm:gap-3.5 md:grid-cols-3 xl:grid-cols-4 xl:gap-4">
-                  {pagedProducts.map((product) => (
+                <div
+                  aria-busy={isUpdating}
+                  className={`grid grid-cols-1 gap-3 transition-opacity min-[375px]:grid-cols-2 min-[375px]:gap-2.5 sm:gap-3.5 md:grid-cols-3 xl:grid-cols-4 xl:gap-4 ${isUpdating ? "opacity-50" : ""}`}
+                >
+                  {pagedProducts.map((product, idx) => (
                     <ProductCard
                       key={product.id}
                       product={product}
-                      onSelect={onSelectProduct}
+                      priority={idx < 4}
                     />
                   ))}
                 </div>
@@ -484,14 +591,15 @@ export default function ProductCatalogSection({
                       className="flex flex-wrap items-center justify-center gap-2"
                       aria-label="Pagination"
                     >
-                      <button
-                        type="button"
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      <PageControl
+                        page={safePage - 1}
                         disabled={safePage <= 1}
-                        className="grid h-9 cursor-pointer place-items-center rounded-xl border border-[#DCE5DF] bg-white px-2.5 text-[13px] font-extrabold text-[#14261B] transition hover:bg-[#E8F5EC] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white sm:h-10 sm:px-[12px] sm:text-[14.72px]"
+                        getHref={getPageHref}
+                        onSelect={setPage}
+                        className={PAGE_STEP_CLASS}
                       >
                         Prev
-                      </button>
+                      </PageControl>
 
                       {getPaginationItems(safePage, totalPages).map((item, idx) =>
                         item === "ellipsis" ? (
@@ -502,31 +610,31 @@ export default function ProductCatalogSection({
                             ...
                           </span>
                         ) : (
-                          <button
+                          <PageControl
                             key={item}
-                            type="button"
-                            onClick={() => setPage(item)}
-                            aria-current={safePage === item ? "page" : undefined}
+                            page={item}
+                            isCurrent={safePage === item}
+                            getHref={getPageHref}
+                            onSelect={setPage}
                             className={`grid h-9 min-w-[36px] cursor-pointer place-items-center rounded-xl px-2 text-[13px] font-extrabold transition sm:h-10 sm:min-w-[40px] sm:px-[10px] sm:text-[14.72px] ${safePage === item
                               ? "bg-[#00843A] text-white"
                               : "border border-[#DCE5DF] bg-white text-[#14261B] hover:bg-[#E8F5EC]"
                               }`}
                           >
                             {item}
-                          </button>
+                          </PageControl>
                         )
                       )}
 
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setPage((p) => Math.min(totalPages, p + 1))
-                        }
+                      <PageControl
+                        page={safePage + 1}
                         disabled={safePage >= totalPages}
-                        className="grid h-9 cursor-pointer place-items-center rounded-xl border border-[#DCE5DF] bg-white px-2.5 text-[13px] font-extrabold text-[#14261B] transition hover:bg-[#E8F5EC] disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white sm:h-10 sm:px-[12px] sm:text-[14.72px]"
+                        getHref={getPageHref}
+                        onSelect={setPage}
+                        className={PAGE_STEP_CLASS}
                       >
                         Next
-                      </button>
+                      </PageControl>
                     </nav>
                   </div>
                 )}
@@ -588,12 +696,19 @@ export default function ProductCatalogSection({
           <div className="flex-1 overflow-y-auto px-4 py-1">
             <ProductFiltersSidebar
               filters={filters}
-              apiCategories={apiCategories}
-              selectedCategoryId={selectedCategoryId}
+              categories={categories}
+              selectedCategoryPath={categoryPath}
+              isLoadingCategories={isUpdating}
+              isLoadingChildCategories={
+                isUpdating && loadedCategoryId !== selectedCategoryId
+              }
+              grades={gradeOptions}
+              scoreRange={apiFilters?.score_range}
+              diets={apiFilters?.diets}
+              nutrition={nutritionOptions}
+              allergies={apiFilters?.allergies}
               onSelectCategoryId={onSelectCategoryId}
               filteredCount={totalProductCount}
-              unscoredCount={unscoredCount}
-              onChangeCategory={onChangeCategory}
               onToggleGrade={onToggleGrade}
               onChangeDiet={onChangeDiet}
               onChangeScoreRange={onChangeScoreRange}

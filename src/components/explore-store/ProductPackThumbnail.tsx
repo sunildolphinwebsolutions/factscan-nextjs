@@ -4,6 +4,8 @@ import { StoreProduct } from "./types";
 interface ProductPackThumbnailProps {
   product: StoreProduct;
   size?: "sm" | "md" | "lg" | "xl" | "card";
+  /** Skip lazy loading. */
+  priority?: boolean;
 }
 
 const SIZE_CLASSES: Record<
@@ -20,6 +22,7 @@ const SIZE_CLASSES: Record<
 export default function ProductPackThumbnail({
   product,
   size = "sm",
+  priority = false,
 }: ProductPackThumbnailProps) {
   const imageSrc = getProductImage(product);
 
@@ -36,7 +39,7 @@ export default function ProductPackThumbnail({
           transitionTimingFunction: "cubic-bezier(0.2, 0.8, 0.2, 1)",
         }}
         className="h-full w-full object-contain mix-blend-multiply group-hover:-rotate-2 group-hover:scale-[1.07]"
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
       />
     </div>
   );

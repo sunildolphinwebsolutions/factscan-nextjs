@@ -70,12 +70,12 @@ export interface ExploreStoreFilterParams {
 }
 
 export interface ExploreStoreFilterCategoryNode {
-  value: number;
-  label: string;
-  parent_id: number | null;
+  id: number;
+  name: string;
   level: number;
   product_count: number;
-  children: ExploreStoreFilterCategoryNode[];
+  /** Sent only for the categories on the path of the requested one. */
+  children?: ExploreStoreFilterCategoryNode[];
 }
 
 export interface ExploreStoreFilterOption {
@@ -87,7 +87,6 @@ export interface ExploreStoreFilterOption {
 export interface ExploreStoreFilterSortingOption {
   value: string;
   label: string;
-  is_default: boolean;
 }
 
 export interface ExploreStoreFilterAllergyOption {
@@ -121,6 +120,8 @@ export interface ExploreStoreFilterProductItem {
   id: number;
   name: string;
   barcode: string;
+  /** Always `null` in the responses seen so far; the product detail has it. */
+  brand_id: number | null;
   brand: string;
   image: string | null;
   weight: string | null;
@@ -135,10 +136,10 @@ export interface ExploreStoreFilterProductItem {
   processing_level: string;
   categories: {
     category_level_id: number;
-    level_1?: string;
-    level_2?: string;
-    level_3?: string;
-    level_4?: string;
+    level_1?: string | null;
+    level_2?: string | null;
+    level_3?: string | null;
+    level_4?: string | null;
   };
   nutrition: Record<string, number>;
   allergens: {
@@ -161,34 +162,57 @@ export interface ExploreStorePagination {
   has_prev_page: boolean;
 }
 
-export interface ExploreStoreFilterResponse {
-  filters: {
-    search: {
-      value: string | null;
-      placeholder: string;
-    };
-    sorting: ExploreStoreFilterSortingOption[];
-    categories: ExploreStoreFilterCategoryNode[];
-    grades: ExploreStoreFilterOption[];
-    score_range: {
+export interface ExploreStoreFilters {
+  search: {
+    value: string | null;
+    placeholder: string;
+  };
+  sorting: ExploreStoreFilterSortingOption[];
+  categories: ExploreStoreFilterCategoryNode[];
+  /** Grades without matches are left out. */
+  grades: ExploreStoreFilterOption[];
+  score_range: {
+    /** Scores found with the other filters; `null` when nothing is scored. */
+    min: number | null;
+    max: number | null;
+    buckets: Array<{
+      value: string;
+      label: string;
       min: number;
       max: number;
-      buckets: Array<{
-        value: string;
-        label: string;
-        min: number;
-        max: number;
-        product_count: number;
-      }>;
-    };
-    diets: ExploreStoreFilterOption[];
-    nutrition: ExploreStoreFilterNutritionOption[];
-    allergies: ExploreStoreFilterAllergyOption[];
+      product_count: number;
+    }>;
   };
+  diets: ExploreStoreFilterOption[];
+  nutrition: ExploreStoreFilterNutritionOption[];
+  allergies: ExploreStoreFilterAllergyOption[];
+}
+
+export interface ExploreStoreFilterResponse {
+  filters: ExploreStoreFilters;
   products: {
     items: ExploreStoreFilterProductItem[];
     pagination: ExploreStorePagination;
   };
+}
+
+// GET /api/web/explore-store/brands/{brand} (brand id or name)
+
+export interface ExploreStoreBrand {
+  id: number;
+  name: string;
+  total_products: number;
+  /** `null` (with the grade) when none of the products is rated. */
+  average_score: number | null;
+  average_grade: string | null;
+}
+
+/**
+ * Takes the same parameters as the product filter. `products` and the
+ * categories cover only the brand; the other counts cover the whole store.
+ */
+export interface ExploreStoreBrandResponse extends ExploreStoreFilterResponse {
+  brand: ExploreStoreBrand;
 }
 
 // GET /api/web/explore-store/products/{productId}
@@ -199,13 +223,16 @@ export interface ExploreStoreHighlightNutrientItem {
   formatted_name: string;
   key: string;
   is_top_nutrients: boolean;
-  weightage: number;
+  /** Scrambled text (e.g. "sx.oe") in rows locked for non-premium users. */
+  weightage: number | string;
   unit: string;
   sort_index: number;
   percentage: string;
   type: string;
   baselinePoints: number[];
   label: string;
+  daily_intake_text: string | null;
+  daily_intake_percentage: number | string | null;
 }
 
 export interface ExploreStoreProductDetailResponse {
@@ -216,6 +243,7 @@ export interface ExploreStoreProductDetailResponse {
     name: string;
     description: string | null;
     barcode: string;
+    brand_id: number;
     brand: string;
     weight: string;
     net_weight: string;
@@ -244,6 +272,12 @@ export interface ExploreStoreProductDetailResponse {
     tags: string[];
   };
   fopl_warning: unknown | null;
+  /** Backend info pages; `null` when there is nothing to explain. */
+  info_links: {
+    how_we_score: string | null;
+    fopl_warning: string | null;
+    processing_level: string | null;
+  };
   highlights: {
     nutrition: {
       title: string;
@@ -260,6 +294,8 @@ export interface ExploreStoreProductDetailResponse {
       allergens: {
         text: string | null;
         items: ExploreStoreAllergen[];
+        total_count: number;
+        remaining_count: number;
       };
     };
     negatives: {

@@ -8,14 +8,10 @@ import type {
 } from "@/types/exploreStore";
 import type { RankedScannedProduct } from "./storeService";
 import type {
-  AllergenKey,
-  DietFilter,
   HealthGrade,
-  NutritionKey,
   ProductFilterState,
   ScoreVerdict,
   StoreProduct,
-  StoreSortOption,
 } from "./types";
 
 const HEALTH_GRADES: readonly HealthGrade[] = ["A", "B", "C", "D", "E"];
@@ -33,49 +29,16 @@ const VERDICT_BY_GRADE: Record<HealthGrade, ScoreVerdict> = {
 };
 
 /** Best grade first ("Grade A–E") is `asc_grade` on the API. */
-const DEFAULT_API_SORT = "asc_grade";
+/** The API's diet value for non-vegetarian products. */
+export const NON_VEG_DIET = "nvg";
 
-/** `price-asc` is missing on purpose: the API has no price sort. */
-const SORT_TO_API: Partial<Record<StoreSortOption, string>> = {
-  "score-desc": DEFAULT_API_SORT,
-  "score-asc": "desc_grade",
-  "most-scanned": "most_scanned",
-  "name-asc": "asc_name",
-  "name-desc": "desc_name",
-};
-
-const NUTRITION_TO_API: Record<NutritionKey, string> = {
-  hp: "high_protein",
-  hf: "high_fiber",
-  ls: "low_sugar",
-  lf: "low_fat",
-  lna: "low_sodium",
-};
-
-const DIET_TO_API: Record<Exclude<DietFilter, "">, string> = {
-  veg: "vg",
-  nonveg: "nvg",
-};
-
-/** The API ignores names it does not know, so these must match its own list. */
-const ALLERGEN_TO_API: Record<AllergenKey, string> = {
-  milk: "Milk",
-  egg: "Eggs",
-  fish: "Fish",
-  gluten: "Gluten",
-  peanut: "Peanuts",
-  treenut: "Tree Nuts",
-  soy: "Soy",
-  sesame: "Sesame Seeds",
-};
-
-/** Nutrient names used in banner links. */
-const BANNER_NUTRIENT_TO_KEY: Record<string, NutritionKey> = {
-  is_protein: "hp",
-  is_dietary_fiber: "hf",
-  is_sugar: "ls",
-  is_total_fat: "lf",
-  is_sodium: "lna",
+/** Nutrient names used in banner links, as nutrition filter values. */
+const BANNER_NUTRIENT_TO_FILTER: Record<string, string> = {
+  is_protein: "high_protein",
+  is_dietary_fiber: "high_fiber",
+  is_sugar: "low_sugar",
+  is_total_fat: "low_fat",
+  is_sodium: "low_sodium",
 };
 
 export type BannerLink =
@@ -104,7 +67,7 @@ export function resolveBannerLink(ctaUrl: string): BannerLink {
         ),
         nutrition: params
           .getAll("nutrients[]")
-          .map((name) => BANNER_NUTRIENT_TO_KEY[name])
+          .map((name) => BANNER_NUTRIENT_TO_FILTER[name])
           .filter(Boolean),
       },
     };
@@ -135,20 +98,14 @@ export function mapFiltersToApiParams(
 
   return {
     search: filters.query.trim() || undefined,
-    sort_by: SORT_TO_API[filters.sortBy] ?? DEFAULT_API_SORT,
+    sort_by: filters.sortBy,
     ...categoryParams,
     grade: filters.grades.length > 0 ? filters.grades : undefined,
-    diet: filters.diet ? [DIET_TO_API[filters.diet]] : undefined,
-    nutrition:
-      filters.nutrition && filters.nutrition.length > 0
-        ? filters.nutrition.map((n) => NUTRITION_TO_API[n])
-        : undefined,
-    allergies:
-      filters.allergens && filters.allergens.length > 0
-        ? filters.allergens.map((key) => ALLERGEN_TO_API[key])
-        : undefined,
-    min_score: filters.scoreMin > 0 ? filters.scoreMin : undefined,
-    max_score: filters.scoreMax < 100 ? filters.scoreMax : undefined,
+    diet: filters.diet ? [filters.diet] : undefined,
+    nutrition: filters.nutrition.length > 0 ? filters.nutrition : undefined,
+    allergies: filters.allergens.length > 0 ? filters.allergens : undefined,
+    min_score: filters.scoreMin ?? undefined,
+    max_score: filters.scoreMax ?? undefined,
     page,
   };
 }
@@ -179,7 +136,7 @@ interface ApiProductSummary {
   grade: string | null;
   quality: string | null;
   tags?: string[];
-  categories?: { level_1?: string };
+  categories?: { level_1?: string | null };
   /** Not sent for most-scanned products. */
   diet?: { value: string } | null;
 }
@@ -187,7 +144,7 @@ interface ApiProductSummary {
 /** `vg` and `vgn` (vegan) are both veg. */
 function toDietMark(diet: ApiProductSummary["diet"]): StoreProduct["dietMark"] {
   if (!diet) return null;
-  return diet.value === DIET_TO_API.nonveg ? "nonveg" : "veg";
+  return diet.value === NON_VEG_DIET ? "nonveg" : "veg";
 }
 
 /**
@@ -288,9 +245,11 @@ export function mapApiProductDetailToStoreProduct(
   detail: ExploreStoreProductDetailResponse,
 ): StoreProduct {
   const { product: item, highlights } = detail;
-  const nutrients = Object.fromEntries(
-    (highlights?.nutrition?.items ?? []).map((n) => [n.key, n.weightage]),
-  );
+  // Rows locked for non-premium users have scrambled text as their weightage.
+  const nutrients: Record<string, number> = {};
+  for (const { key, weightage } of highlights?.nutrition?.items ?? []) {
+    if (typeof weightage === "number") nutrients[key] = weightage;
+  }
   // Best available size: large, then medium, then the single list image.
   const images =
     [item.large_images ?? [], item.medium_images ?? [], [item.image]]
@@ -299,6 +258,7 @@ export function mapApiProductDetailToStoreProduct(
 
   return {
     ...toBaseStoreProduct(item),
+    brandId: item.brand_id || undefined,
     images,
     warnings: extractFoplWarnings(detail.fopl_warning),
     positives: highlights?.positives?.items?.map((p) => p.label) ?? [],

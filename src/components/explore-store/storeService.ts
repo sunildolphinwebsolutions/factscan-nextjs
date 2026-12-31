@@ -1,18 +1,11 @@
 import {
-  BRAND_LEADERBOARD,
-  CATEGORY_OVERVIEW_ITEMS,
-  CITY_TRENDING_DATA,
   MOCK_STORE_PRODUCTS,
-  POPULAR_SWAPS,
-  SHOPPER_CHECK_ITEMS,
   STORE_CATEGORIES,
   STORE_COLLECTIONS,
   STORE_STATS,
 } from "./mockData";
 import {
-  AllergenKey,
   HealthGrade,
-  NutritionKey,
   ProductFilterState,
   StoreCategory,
   StoreProduct,
@@ -74,6 +67,14 @@ export function getGradeMeta(grade: HealthGrade): GradeMeta {
   return GRADE_META_MAP[grade];
 }
 
+/** For grades from the API, which may be ones we have no color for. */
+export function getGradeColor(grade: string): string {
+  return (
+    Object.values(GRADE_META_MAP).find((meta) => meta.grade === grade)
+      ?.bgColor ?? "#4A5E52"
+  );
+}
+
 export function canShowBuyLinks(grade: HealthGrade): boolean {
   return grade === "A" || grade === "B";
 }
@@ -94,54 +95,8 @@ export function getStoreStats() {
   return STORE_STATS;
 }
 
-export function getCategoryOverviewItems() {
-  return CATEGORY_OVERVIEW_ITEMS;
-}
-
 export function getStoreCollections() {
   return STORE_COLLECTIONS;
-}
-
-export function getBestAndWorstProducts() {
-  const sortedDesc = [...MOCK_STORE_PRODUCTS].sort((a, b) => b.score - a.score);
-  const sortedAsc = [...MOCK_STORE_PRODUCTS].sort((a, b) => a.score - b.score);
-  return {
-    healthiest: sortedDesc.slice(0, 5),
-    lowScorers: sortedAsc.slice(0, 5),
-  };
-}
-
-export function getBrandLeaderboard() {
-  return [...BRAND_LEADERBOARD].sort((a, b) => b.avgScore - a.avgScore);
-}
-
-export function getPopularSwaps() {
-  return POPULAR_SWAPS.map((swap) => ({
-    ...swap,
-    fromProduct: getProductById(swap.fromProductId),
-    toProduct: getProductById(swap.toProductId),
-  })).filter(
-    (
-      item
-    ): item is {
-      id: string;
-      fromProductId: string;
-      toProductId: string;
-      switchedPercent: number;
-      fromProduct: StoreProduct;
-      toProduct: StoreProduct;
-    } => Boolean(item.fromProduct && item.toProduct)
-  );
-}
-
-export function getShopperCheckItems() {
-  return SHOPPER_CHECK_ITEMS;
-}
-
-export function getScoreBarColor(score: number): string {
-  if (score >= 70) return "#65A30D";
-  if (score >= 45) return "#D9A404";
-  return "#EA580C";
 }
 
 export function getProductById(id?: string): StoreProduct | undefined {
@@ -172,36 +127,6 @@ export function getRelatedProducts(
   return [...sameCategory, ...others].slice(0, limit);
 }
 
-export function getTrendingCities(): string[] {
-  return CITY_TRENDING_DATA.map((c) => c.city);
-}
-
-export function getTrendingInCity(city: string) {
-  const entry =
-    CITY_TRENDING_DATA.find((c) => c.city === city) ?? CITY_TRENDING_DATA[0];
-
-  const rankedItems = entry.items
-    .map((item) => {
-      const product = getProductById(item.productId);
-      if (!product) return null;
-      return {
-        product,
-        trendPercent: item.trendPercent,
-      };
-    })
-    .filter(
-      (entryItem): entryItem is { product: StoreProduct; trendPercent: number } =>
-        Boolean(entryItem)
-    );
-
-  return {
-    city: entry.city,
-    landmarkImage: entry.landmarkImage,
-    metrics: entry.metrics,
-    rankedItems,
-  };
-}
-
 export function getCategoryCounts(): {
   category: StoreCategory;
   label: string;
@@ -217,25 +142,25 @@ export function getCategoryCounts(): {
   }));
 }
 
-function matchesNutrition(product: StoreProduct, key: NutritionKey): boolean {
+function matchesNutrition(product: StoreProduct, key: string): boolean {
   const n = product.nutritionPer100g;
   switch (key) {
-    case "hp":
+    case "high_protein":
       return n.proteinG >= 10 || product.tags.includes("high-protein");
-    case "hf":
+    case "high_fiber":
       return n.fibreG >= 5 || product.tags.includes("high-fibre");
-    case "ls":
+    case "low_sugar":
       return n.sugarG <= 5 || product.tags.includes("low-sugar");
-    case "lf":
+    case "low_fat":
       return n.satFatG <= 3;
-    case "lna":
+    case "low_sodium":
       return n.sodiumMg <= 140 || product.tags.includes("bp-conscious");
     default:
       return true;
   }
 }
 
-function hasAllergen(product: StoreProduct, allergen: AllergenKey): boolean {
+function hasAllergen(product: StoreProduct, allergen: string): boolean {
   const text = [
     product.name,
     product.category,
@@ -246,28 +171,28 @@ function hasAllergen(product: StoreProduct, allergen: AllergenKey): boolean {
     .toLowerCase();
 
   switch (allergen) {
-    case "milk":
+    case "Milk":
       return (
         product.category === "Dairy & Curd" ||
         /\b(milk|curd|paneer|butter|cheese|whey|cream|dairy)\b/.test(text)
       );
-    case "egg":
+    case "Eggs":
       return /\b(egg)\b/.test(text);
-    case "fish":
+    case "Fish":
       return /\b(fish|tuna|salmon)\b/.test(text);
-    case "gluten":
+    case "Gluten":
       return (
         /\b(wheat|maida|oats|barley|noodles|biscuit|wafer|cookie)\b/.test(text) ||
         product.category === "Biscuits & Cookies" ||
         product.category === "Noodles & Meals"
       );
-    case "peanut":
+    case "Peanuts":
       return /\b(peanut)\b/.test(text);
-    case "treenut":
+    case "Tree Nuts":
       return /\b(almond|cashew|walnut|pistachio|hazelnut)\b/.test(text);
-    case "soy":
+    case "Soy":
       return /\b(soy|soya)\b/.test(text);
-    case "sesame":
+    case "Sesame Seeds":
       return /\b(sesame|til)\b/.test(text);
     default:
       return false;
@@ -275,8 +200,7 @@ function hasAllergen(product: StoreProduct, allergen: AllergenKey): boolean {
 }
 
 export function filterStoreProducts(
-  params: ProductFilterState,
-  options?: { skipScoreRange?: boolean }
+  params: ProductFilterState
 ): StoreProduct[] {
   const q = params.query.trim().toLowerCase();
   const sMin = params.scoreMin ?? 0;
@@ -298,11 +222,11 @@ export function filterStoreProducts(
     ) {
       return false;
     }
-    if (diet === "nonveg") {
-      // All current catalog products are vegetarian packaged foods
+    if (diet && diet !== "vg") {
+      // The mock products are all vegetarian; none is known to be vegan.
       return false;
     }
-    if (!options?.skipScoreRange && (product.score < sMin || product.score > sMax)) {
+    if (product.score < sMin || product.score > sMax) {
       return false;
     }
     for (const nk of nutrition) {
@@ -346,17 +270,15 @@ export function filterStoreProducts(
 
   return [...filtered].sort((a, b) => {
     switch (params.sortBy) {
-      case "score-desc":
+      case "asc_grade":
         return b.score - a.score;
-      case "score-asc":
+      case "desc_grade":
         return a.score - b.score;
-      case "most-scanned":
+      case "most_scanned":
         return b.scanCount - a.scanCount;
-      case "price-asc":
-        return a.price - b.price;
-      case "name-asc":
+      case "asc_name":
         return a.name.localeCompare(b.name);
-      case "name-desc":
+      case "desc_name":
         return b.name.localeCompare(a.name);
       default:
         return 0;
