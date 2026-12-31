@@ -6,14 +6,6 @@ import { getCustomerProfile } from "@/services/customer.service";
 import { useAuthSession } from "./useAuthSession";
 import { retryUnlessExpired, useSessionErrors } from "./useSessionErrors";
 
-/** The backend's placeholder file for customers without a photo. */
-const NO_PHOTO_MARKER = "no_profile";
-
-function toPhotoUrl(image: string | null | undefined): string | null {
-  if (!image || image.includes(NO_PHOTO_MARKER)) return null;
-  return toProxiedImageUrl(image);
-}
-
 /**
  * The logged-in customer (GET customer/profile). Every component that uses
  * this hook shares one request and one cached copy; nothing is requested for
@@ -46,8 +38,11 @@ export function useCustomerProfile() {
     profile,
     name: current?.name?.trim() || null,
     mobile: current?.mobile ?? null,
-    /** `null` when the customer has no photo: show their initial. */
-    photoUrl: toPhotoUrl(current?.image),
+    /**
+     * The backend sends its own placeholder (`no_profile.png`) for customers
+     * without a photo. `null` when there is no image at all: show the initial.
+     */
+    photoUrl: current?.image ? toProxiedImageUrl(current.image) : null,
     isLoading: query.isLoading,
     isError: query.isError,
     retry: query.refetch,

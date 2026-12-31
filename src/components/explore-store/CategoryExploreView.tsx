@@ -18,7 +18,6 @@ import {
   ProductFilterState,
   StoreCategory,
   StoreFilterTag,
-  StoreProduct,
   StoreSortOption,
 } from "./types";
 
@@ -29,7 +28,6 @@ interface CategoryExploreViewProps {
   onBackToStore: () => void;
   onChangeQuery: (query: string) => void;
   onChangeSort: (sort: StoreSortOption) => void;
-  onSelectProduct: (product: StoreProduct) => void;
 }
 
 const CATEGORY_THUMB: Record<Exclude<StoreCategory, "All">, string> = {
@@ -52,7 +50,6 @@ export default function CategoryExploreView({
   onBackToStore,
   onChangeQuery,
   onChangeSort,
-  onSelectProduct,
 }: CategoryExploreViewProps) {
   const [selectedSubTag, setSelectedSubTag] = useState<StoreFilterTag>("all");
 
@@ -379,7 +376,6 @@ export default function CategoryExploreView({
                   <ProductCard
                     key={product.id}
                     product={product}
-                    onSelect={onSelectProduct}
                   />
                 ))}
               </div>

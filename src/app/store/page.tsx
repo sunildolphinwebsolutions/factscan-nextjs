@@ -3,7 +3,11 @@ import { Suspense } from "react";
 import ExploreStorePageClient from "@/components/explore-store/ExploreStorePageClient";
 import { getAllStoreProducts } from "@/components/explore-store/storeService";
 import { ROUTES } from "@/lib/routes";
-import { buildAbsoluteUrl, buildStoreCatalogJsonLd } from "@/lib/seo";
+import {
+  buildAbsoluteUrl,
+  buildStoreCatalogJsonLd,
+  serializeJsonLd,
+} from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: "Explore Store",
@@ -42,7 +46,7 @@ export default function ExploreStorePage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(catalogJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(catalogJsonLd) }}
       />
       <Suspense fallback={<div className="min-h-screen bg-white" />}>
         <ExploreStorePageClient />

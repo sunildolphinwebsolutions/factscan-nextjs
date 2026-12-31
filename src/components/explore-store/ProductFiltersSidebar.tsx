@@ -27,6 +27,8 @@ interface ProductFiltersSidebarProps {
   embedded?: boolean;
   onCloseMobile?: () => void;
   apiCategories?: ExploreStoreFilterCategoryNode[];
+  /** Off when the API's counts do not match the list (brand page). */
+  showCategoryCounts?: boolean;
   selectedCategoryId?: number;
   onSelectCategoryId?: (categoryId: number | undefined, level?: number) => void;
 }
@@ -74,6 +76,7 @@ export default function ProductFiltersSidebar({
   embedded = false,
   onCloseMobile,
   apiCategories,
+  showCategoryCounts = true,
   selectedCategoryId,
   onSelectCategoryId,
 }: ProductFiltersSidebarProps) {
@@ -170,14 +173,14 @@ export default function ProductFiltersSidebar({
                   node: ExploreStoreFilterCategoryNode,
                   depth = 0
                 ): React.ReactNode => {
-                  const isSelected = selectedCategoryId === node.value;
+                  const isSelected = selectedCategoryId === node.id;
                   const hasChildren = Boolean(
                     node.children && node.children.length > 0
                   );
-                  const isExpanded = Boolean(expandedCategoryIds[node.value]);
+                  const isExpanded = Boolean(expandedCategoryIds[node.id]);
 
                   return (
-                    <div key={node.value} className="min-w-0">
+                    <div key={node.id} className="min-w-0">
                       <div
                         style={{ paddingLeft: `${depth * 12}px` }}
                         className={`flex min-h-[36px] min-w-0 items-center gap-1 rounded-xl pr-1.5 transition ${
@@ -189,11 +192,11 @@ export default function ProductFiltersSidebar({
                         {hasChildren ? (
                           <button
                             type="button"
-                            onClick={() => toggleCategoryExpand(node.value)}
+                            onClick={() => toggleCategoryExpand(node.id)}
                             aria-label={
                               isExpanded
-                                ? `Collapse ${node.label}`
-                                : `Expand ${node.label}`
+                                ? `Collapse ${node.name}`
+                                : `Expand ${node.name}`
                             }
                             aria-expanded={isExpanded}
                             className="grid h-6 w-6 shrink-0 cursor-pointer place-items-center rounded-md text-[#4A5E52] hover:bg-[#E2ECE6]"
@@ -219,26 +222,28 @@ export default function ProductFiltersSidebar({
                           type="button"
                           onClick={() => {
                             onSelectCategoryId(
-                              isSelected ? undefined : node.value,
+                              isSelected ? undefined : node.id,
                               node.level
                             );
                             if (hasChildren) {
-                              toggleCategoryExpand(node.value);
+                              toggleCategoryExpand(node.id);
                             }
                           }}
                           className={`flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 py-1 text-left text-[0.85rem] ${
                             isSelected ? "font-black" : "font-bold"
                           }`}
                         >
-                          <span className="truncate">{node.label}</span>
-                          <span className="shrink-0 rounded-full bg-[#F1F4F2] px-2 py-0.5 text-[0.7rem] font-extrabold text-[#4A5E52]">
-                            {node.product_count}
-                          </span>
+                          <span className="truncate">{node.name}</span>
+                          {showCategoryCounts ? (
+                            <span className="shrink-0 rounded-full bg-[#F1F4F2] px-2 py-0.5 text-[0.7rem] font-extrabold text-[#4A5E52]">
+                              {node.product_count}
+                            </span>
+                          ) : null}
                         </button>
                       </div>
                       {hasChildren && isExpanded ? (
                         <div className="grid min-w-0 gap-0.5">
-                          {node.children.map((child) =>
+                          {node.children?.map((child) =>
                             renderNode(child, depth + 1)
                           )}
                         </div>

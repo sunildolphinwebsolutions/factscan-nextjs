@@ -3,6 +3,7 @@
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/api";
 import {
+  getExploreStoreBrand,
   getExploreStoreData,
   getExploreStoreProductDetail,
   getFilteredExploreStoreProducts,
@@ -12,12 +13,10 @@ import {
   filterStoreProducts,
   getAllStoreProducts,
   getCategoryOverviewItems,
-  getProductById,
-  getRelatedProducts,
   getStoreCollections,
   getStoreHighlights,
 } from "./storeService";
-import { ProductFilterState, StoreProduct } from "./types";
+import { ProductFilterState } from "./types";
 
 export const storeQueryKeys = {
   all: ["store"] as const,
@@ -27,9 +26,6 @@ export const storeQueryKeys = {
   products: () => [...storeQueryKeys.all, "products"] as const,
   filteredProducts: (filters: ProductFilterState) =>
     [...storeQueryKeys.products(), "filtered", filters] as const,
-  product: (id: string) => [...storeQueryKeys.products(), "detail", id] as const,
-  relatedProducts: (id: string, limit: number) =>
-    [...storeQueryKeys.products(), "related", id, limit] as const,
 };
 
 export function useStoreHighlightsQuery() {
@@ -72,26 +68,6 @@ export function useFilteredProductsQuery(filters: ProductFilterState) {
   });
 }
 
-export function useProductDetailQuery(
-  id: string,
-  initialProduct?: StoreProduct
-) {
-  return useQuery({
-    queryKey: storeQueryKeys.product(id),
-    queryFn: () => getProductById(id) ?? null,
-    initialData: initialProduct ?? (() => getProductById(id) ?? null),
-    enabled: Boolean(id),
-  });
-}
-
-export function useRelatedProductsQuery(product: StoreProduct, limit = 4) {
-  return useQuery({
-    queryKey: storeQueryKeys.relatedProducts(product.id, limit),
-    queryFn: () => getRelatedProducts(product, limit),
-    initialData: () => getRelatedProducts(product, limit),
-  });
-}
-
 export function useExploreStoreQuery() {
   return useQuery({
     queryKey: queryKeys.exploreStore.index(),
@@ -106,6 +82,20 @@ export function useExploreStoreProductFilterQuery(
     queryKey: queryKeys.exploreStore.productFilter(params ?? {}),
     queryFn: ({ signal }) => getFilteredExploreStoreProducts(params, signal),
     placeholderData: keepPreviousData,
+  });
+}
+
+/** A brand's filtered products. Off while the server's list is shown. */
+export function useExploreStoreBrandQuery(
+  brandId: number,
+  params: ExploreStoreFilterParams,
+  enabled: boolean
+) {
+  return useQuery({
+    queryKey: queryKeys.exploreStore.brand(brandId, params),
+    queryFn: ({ signal }) => getExploreStoreBrand(brandId, params, signal),
+    placeholderData: keepPreviousData,
+    enabled,
   });
 }
 

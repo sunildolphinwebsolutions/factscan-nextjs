@@ -3,8 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ROUTES } from "@/lib/routes";
-import { INITIAL_FILTER_STATE, useExploreStore } from "@/store/useExploreStore";
+import { useExploreStore } from "@/store/useExploreStore";
+import { createCatalogFilterHandlers } from "./catalogFilterHandlers";
 import CategoryExploreView from "./CategoryExploreView";
+import { INITIAL_FILTER_STATE } from "./filterDefaults";
 import MostScannedSection from "./MostScannedSection";
 import MyListDrawer from "./MyListDrawer";
 import ProductCatalogSection from "./ProductCatalogSection";
@@ -13,14 +15,7 @@ import StorePromoSlider from "./StorePromoSlider";
 import { getProductById } from "./storeService";
 import StoreTrustStrip from "./StoreTrustStrip";
 import TopCategoriesSection from "./TopCategoriesSection";
-import {
-  AllergenKey,
-  DietFilter,
-  NutritionKey,
-  StoreCategory,
-  StoreProduct,
-  StoreSortOption,
-} from "./types";
+import { StoreCategory, StoreProduct, StoreSortOption } from "./types";
 import {
   mapApiProductToStoreProduct,
   mapFiltersToApiParams,
@@ -41,7 +36,6 @@ export default function ExploreStorePageClient() {
   const setMyListOpen = useExploreStore((state) => state.setMyListOpen);
   const handleToggleSave = useExploreStore((state) => state.toggleSave);
   const recordRecentProduct = useExploreStore((state) => state.recordRecent);
-  const handleToggleGrade = useExploreStore((state) => state.toggleGrade);
   const handleClearAll = useExploreStore((state) => state.resetFilters);
 
   useEffect(() => {
@@ -166,7 +160,6 @@ export default function ExploreStorePageClient() {
           onChangeSort={(sortBy: StoreSortOption) =>
             setFilters((prev) => ({ ...prev, sortBy }))
           }
-          onSelectProduct={handleOpenProduct}
         />
       ) : (
         <>
@@ -191,6 +184,7 @@ export default function ExploreStorePageClient() {
             className="scroll-mt-24"
           >
             <ProductCatalogSection
+              {...createCatalogFilterHandlers(setFilters)}
               products={displayProducts}
               pagination={apiFilterData?.products?.pagination}
               currentPage={currentPage}
@@ -209,55 +203,10 @@ export default function ExploreStorePageClient() {
                 setSelectedCategoryId(id);
                 setSelectedCategoryLevel(level);
               }}
-              onChangeQuery={(query: string) =>
-                setFilters((prev) => ({ ...prev, query }))
-              }
-              onChangeCategory={(category: StoreCategory) =>
-                setFilters((prev) => ({ ...prev, category }))
-              }
-              onToggleGrade={handleToggleGrade}
-              onChangeDiet={(diet: DietFilter) =>
-                setFilters((prev) => ({ ...prev, diet }))
-              }
-              onChangeScoreRange={(scoreMin: number, scoreMax: number) =>
-                setFilters((prev) => ({ ...prev, scoreMin, scoreMax }))
-              }
-              onToggleNutrition={(key: NutritionKey) =>
-                setFilters((prev) => {
-                  const current = prev.nutrition ?? [];
-                  return {
-                    ...prev,
-                    nutrition: current.includes(key)
-                      ? current.filter((item) => item !== key)
-                      : [...current, key],
-                  };
-                })
-              }
-              onToggleAllergen={(key: AllergenKey) =>
-                setFilters((prev) => {
-                  const current = prev.allergens ?? [];
-                  return {
-                    ...prev,
-                    allergens: current.includes(key)
-                      ? current.filter((item) => item !== key)
-                      : [...current, key],
-                  };
-                })
-              }
-              onChangeSort={(sortBy: StoreSortOption) =>
-                setFilters((prev) => ({ ...prev, sortBy }))
-              }
-              onClearSearch={() =>
-                setFilters((prev) => ({ ...prev, query: "" }))
-              }
-              onClearTag={() =>
-                setFilters((prev) => ({ ...prev, tag: "all" }))
-              }
               onClearAll={() => {
                 setSelectedCategoryId(undefined);
                 handleClearAll();
               }}
-              onSelectProduct={handleOpenProduct}
             />
           </div>
 

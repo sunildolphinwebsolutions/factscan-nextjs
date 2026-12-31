@@ -2,8 +2,8 @@
 
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
+import { INITIAL_FILTER_STATE } from "@/components/explore-store/filterDefaults";
 import {
-  HealthGrade,
   ProductFilterState,
   StoreSubTab,
 } from "@/components/explore-store/types";
@@ -18,24 +18,6 @@ export const DEFAULT_RECENT_IDS = [
   "rolled-oats-1kg",
   "greek-curd-plain",
 ];
-
-export const INITIAL_FILTER_STATE: ProductFilterState = {
-  query: "",
-  tag: "all",
-  category: "All",
-  grades: [],
-  diet: "",
-  scoreMin: 0,
-  scoreMax: 100,
-  nutrition: [],
-  allergens: [],
-  swadeshiOnly: false,
-  noWarningsOnly: false,
-  noPalmOilOnly: false,
-  milletOnly: false,
-  priceFilter: "any",
-  sortBy: "score-desc",
-};
 
 export type BooleanFilterKey =
   | "swadeshiOnly"
@@ -60,7 +42,6 @@ interface ExploreStoreState {
       | ProductFilterState
       | ((prev: ProductFilterState) => ProductFilterState)
   ) => void;
-  toggleGrade: (grade: HealthGrade) => void;
   toggleBooleanFilter: (key: BooleanFilterKey) => void;
   resetFilters: () => void;
   setActiveTab: (tab: StoreSubTab) => void;
@@ -102,16 +83,6 @@ export const useExploreStore = create<ExploreStoreState>()(
         set((state) => ({
           filters:
             typeof updater === "function" ? updater(state.filters) : updater,
-        })),
-
-      toggleGrade: (grade) =>
-        set((state) => ({
-          filters: {
-            ...state.filters,
-            grades: state.filters.grades.includes(grade)
-              ? state.filters.grades.filter((g) => g !== grade)
-              : [...state.filters.grades, grade],
-          },
         })),
 
       toggleBooleanFilter: (key) =>

@@ -85,6 +85,8 @@ export interface StoreProduct {
   id: string;
   name: string;
   brand: string;
+  /** Known only from the product detail API; needed to link to the brand. */
+  brandId?: number;
   weight: string;
   category: Exclude<StoreCategory, "All">;
   score: number;

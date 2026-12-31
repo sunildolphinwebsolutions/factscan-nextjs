@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { ROUTES } from "@/lib/routes";
 import { useExploreStore } from "@/store/useExploreStore";
 import VegMark from "./VegMark";
 import ProductPackThumbnail from "./ProductPackThumbnail";
@@ -16,10 +18,15 @@ const GRADE_TINT: Record<HealthGrade, string> = {
 
 interface ProductCardProps {
   product: StoreProduct;
-  onSelect: (product: StoreProduct) => void;
+  /** Load the image right away (cards visible without scrolling). */
+  priority?: boolean;
 }
 
-export default function ProductCard({ product, onSelect }: ProductCardProps) {
+export default function ProductCard({
+  product,
+  priority = false,
+}: ProductCardProps) {
+  const href = ROUTES.store.product(product.id);
   const gradeMeta = getGradeMeta(product.grade);
   const savedIds = useExploreStore((state) => state.savedIds);
   const toggleSave = useExploreStore((state) => state.toggleSave);
@@ -90,13 +97,18 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
         </button>
 
         {/* Clickable Product Image */}
-        <button
-          type="button"
-          onClick={() => onSelect(product)}
-          className="flex h-full w-full cursor-pointer items-center justify-center"
+        <Link
+          href={href}
+          tabIndex={-1}
+          aria-hidden="true"
+          className="flex h-full w-full items-center justify-center"
         >
-          <ProductPackThumbnail product={product} size="card" />
-        </button>
+          <ProductPackThumbnail
+            product={product}
+            size="card"
+            priority={priority}
+          />
+        </Link>
 
         {/* Bottom-Left: Sponsored Badge */}
         {product.isSponsored && (
@@ -126,15 +138,14 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
           </div>
 
           {/* Product Name */}
-          <button
-            type="button"
-            onClick={() => onSelect(product)}
-            className="mt-2 block w-full cursor-pointer text-left min-[375px]:mt-1.5"
+          <Link
+            href={href}
+            className="mt-2 block w-full text-left min-[375px]:mt-1.5"
           >
             <h3 className="line-clamp-2 text-[16px] font-extrabold leading-[1.3] text-[#14261B] transition-colors min-[375px]:text-[14.5px] min-[375px]:leading-snug">
               {product.name}
             </h3>
-          </button>
+          </Link>
 
           {/* Brand + Category (paired on one row below 375px, stacked from 375px+) */}
           <div className="mt-1.5 flex min-w-0 flex-wrap items-center justify-between gap-2 min-[375px]:mt-0.5 min-[375px]:block">
@@ -193,9 +204,8 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => onSelect(product)}
+          <Link
+            href={href}
             aria-label={`View ${product.name}`}
             className="inline-flex h-[36px] shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#00A651] bg-[#F2FBF5] px-4 text-[12px] font-black tracking-[0.03em] text-[#007A37] transition-colors duration-200 group-hover:border-[#007A37] group-hover:bg-[#007A37] group-hover:text-white min-[375px]:h-[30px] min-[375px]:gap-1 min-[375px]:px-[9px] min-[375px]:text-[11.5px] sm:h-[34px] sm:px-3"
           >
@@ -213,7 +223,7 @@ export default function ProductCard({ product, onSelect }: ProductCardProps) {
               <path d="M5 12h14" />
               <path d="m12 5 7 7-7 7" />
             </svg>
-          </button>
+          </Link>
         </div>
       </div>
     </article>

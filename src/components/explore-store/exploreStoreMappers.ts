@@ -179,7 +179,7 @@ interface ApiProductSummary {
   grade: string | null;
   quality: string | null;
   tags?: string[];
-  categories?: { level_1?: string };
+  categories?: { level_1?: string | null };
   /** Not sent for most-scanned products. */
   diet?: { value: string } | null;
 }
@@ -288,9 +288,11 @@ export function mapApiProductDetailToStoreProduct(
   detail: ExploreStoreProductDetailResponse,
 ): StoreProduct {
   const { product: item, highlights } = detail;
-  const nutrients = Object.fromEntries(
-    (highlights?.nutrition?.items ?? []).map((n) => [n.key, n.weightage]),
-  );
+  // Rows locked for non-premium users have scrambled text as their weightage.
+  const nutrients: Record<string, number> = {};
+  for (const { key, weightage } of highlights?.nutrition?.items ?? []) {
+    if (typeof weightage === "number") nutrients[key] = weightage;
+  }
   // Best available size: large, then medium, then the single list image.
   const images =
     [item.large_images ?? [], item.medium_images ?? [], [item.image]]
@@ -299,6 +301,7 @@ export function mapApiProductDetailToStoreProduct(
 
   return {
     ...toBaseStoreProduct(item),
+    brandId: item.brand_id || undefined,
     images,
     warnings: extractFoplWarnings(detail.fopl_warning),
     positives: highlights?.positives?.items?.map((p) => p.label) ?? [],

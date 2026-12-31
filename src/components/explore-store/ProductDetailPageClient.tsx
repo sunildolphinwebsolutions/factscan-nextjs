@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import { ROUTES } from "@/lib/routes";
 import { useExploreStore } from "@/store/useExploreStore";
 import ProductCard from "./ProductCard";
@@ -11,28 +12,29 @@ import ProductPackThumbnail from "./ProductPackThumbnail";
 import ProductWarningOctagons from "./ProductWarningOctagons";
 import { ProductHighlightsTabs } from "./ProductHighlightsTabs";
 import { InfoIcon } from "./StoreIcons";
-import { canShowBuyLinks, getGradeMeta } from "./storeService";
+import {
+  canShowBuyLinks,
+  getGradeMeta,
+  getProductById,
+  getRelatedProducts,
+} from "./storeService";
 import { StoreProduct } from "./types";
 import { mapApiProductDetailToStoreProduct } from "./exploreStoreMappers";
-import {
-  useExploreStoreProductDetailQuery,
-  useProductDetailQuery,
-  useRelatedProductsQuery,
-} from "./useStoreQueries";
+import { useExploreStoreProductDetailQuery } from "./useStoreQueries";
 
 interface ProductDetailPageClientProps {
   productId: string;
-  /** Known only for mock products; API products are loaded here. */
-  initialProduct?: StoreProduct;
+  /** The product as a guest sees it, rendered on the server. */
+  initialProduct: StoreProduct;
 }
 
-/** Loads the product from the API, then shows it (or a loading / error state). */
+/** Shows the server's product, then the customer's own version of it. */
 export default function ProductDetailPageClient({
   productId,
   initialProduct,
 }: ProductDetailPageClientProps) {
-  const { data, isLoading, isFetching, refetch } =
-    useExploreStoreProductDetailQuery(productId);
+  const { isAuthenticated } = useAuthSession();
+  const { data, isLoading } = useExploreStoreProductDetailQuery(productId);
   const product = useMemo(
     () => (data ? mapApiProductDetailToStoreProduct(data) : initialProduct),
     [data, initialProduct],
@@ -42,63 +44,24 @@ export default function ProductDetailPageClient({
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [productId]);
 
-  if (isLoading) return <ProductDetailSkeleton />;
-
-  if (!product) {
-    return (
-      <main className="grid w-full flex-1 place-items-center bg-white px-4 py-20 text-center">
-        <div role="alert">
-          <h1 className="text-[24px] font-black text-[#14261B]">
-            We couldn&apos;t load this product
-          </h1>
-          <p className="mt-2 text-sm font-semibold text-[#4A5E52]">
-            It may no longer be available, or the connection failed.
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              disabled={isFetching}
-              className="cursor-pointer rounded-xl bg-[#00843A] px-5 py-2.5 text-sm font-extrabold text-white transition hover:bg-[#0A5C2B] disabled:cursor-wait disabled:opacity-60"
-            >
-              {isFetching ? "Loading…" : "Try again"}
-            </button>
-            <Link
-              href={ROUTES.store.root}
-              className="rounded-xl border border-[#DCE5DF] px-5 py-2.5 text-sm font-extrabold text-[#14261B] transition hover:bg-[#E8F5EC]"
-            >
-              Back to store
-            </Link>
-          </div>
-        </div>
-      </main>
-    );
-  }
-
-  return <ProductDetailContent product={product} />;
-}
-
-function ProductDetailSkeleton() {
   return (
-    <div className="min-h-screen bg-[#f4f6f5]">
-      <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <div className="aspect-square w-full animate-pulse rounded-3xl bg-white/80" />
-          </div>
-          <div className="space-y-4 lg:col-span-7">
-            <div className="h-6 w-32 animate-pulse rounded-full bg-white/80" />
-            <div className="h-10 w-3/4 animate-pulse rounded-xl bg-white/80" />
-            <div className="h-24 w-full animate-pulse rounded-2xl bg-white/80" />
-            <div className="h-40 w-full animate-pulse rounded-2xl bg-white/80" />
-          </div>
-        </div>
-      </div>
-    </div>
+    <ProductDetailContent
+      product={product}
+      isAccessPending={isAuthenticated && isLoading}
+    />
   );
 }
 
-function ProductDetailContent({ product }: { product: StoreProduct }) {
+interface ProductDetailContentProps {
+  product: StoreProduct;
+  /** Premium access is not known yet, so do not show the locked version. */
+  isAccessPending: boolean;
+}
+
+function ProductDetailContent({
+  product,
+  isAccessPending,
+}: ProductDetailContentProps) {
   const router = useRouter();
   const savedIds = useExploreStore((state) => state.savedIds);
   const toggleSave = useExploreStore((state) => state.toggleSave);
@@ -108,10 +71,13 @@ function ProductDetailContent({ product }: { product: StoreProduct }) {
   const [showScoreInfo, setShowScoreInfo] = useState(false);
   const [showHowWeScore, setShowHowWeScore] = useState(false);
 
-  const { data: betterAlternative } = useProductDetailQuery(
-    product.betterAlternativeId ?? "",
+  // Not queries: `initialData` reads the clock, which would keep this whole
+  // page out of the prerendered HTML.
+  const betterAlternative = getProductById(product.betterAlternativeId);
+  const relatedProducts = useMemo(
+    () => getRelatedProducts(product, 9),
+    [product],
   );
-  const { data: relatedProducts = [] } = useRelatedProductsQuery(product, 9);
   const similarRef = useRef<HTMLDivElement>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
@@ -223,7 +189,11 @@ function ProductDetailContent({ product }: { product: StoreProduct }) {
           {/* Right: Score, Warnings, Barcode & App Bar */}
           <div className="min-w-0 lg:pt-8">
             <Link
-              href={ROUTES.store.root}
+              href={
+                product.brandId
+                  ? ROUTES.brand({ id: product.brandId, name: product.brand })
+                  : ROUTES.store.root
+              }
               className="inline-flex items-center gap-1 text-sm font-extrabold text-[#00843A] hover:underline"
             >
               <span>{product.brand}</span>
@@ -517,7 +487,17 @@ function ProductDetailContent({ product }: { product: StoreProduct }) {
       </section>
 
       {/* Highlights & FAQ Tabs */}
-      <ProductHighlightsTabs product={product} />
+      {isAccessPending ? (
+        <div
+          aria-busy="true"
+          aria-label="Loading product highlights"
+          className="mx-auto mt-10 max-w-[1248px] px-4 sm:px-6"
+        >
+          <div className="h-80 animate-pulse rounded-2xl bg-[#F3F4F6]" />
+        </div>
+      ) : (
+        <ProductHighlightsTabs product={product} />
+      )}
 
       {/* Healthier Swap (C/D/E) */}
       {!showBuyLinks && betterAlternative && (
@@ -634,10 +614,7 @@ function ProductDetailContent({ product }: { product: StoreProduct }) {
                   key={rel.id}
                   className="w-[220px] shrink-0 sm:w-[270px] lg:w-[290px]"
                 >
-                  <ProductCard
-                    product={rel}
-                    onSelect={(p) => router.push(ROUTES.store.product(p.id))}
-                  />
+                  <ProductCard product={rel} />
                 </div>
               ))}
             </div>

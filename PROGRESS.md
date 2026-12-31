@@ -25,9 +25,13 @@ Open temporary shortcuts that must be fixed before production are listed in
   `/api/auth/profile`, which also rewrites the customer cookie.
 - **Customer profile API: done, not tested on the real backend.**
   `useCustomerProfile` (GET customer/profile) gives the account menu its name
-  and the header its photo; without a photo the initial is shown.
+  and the header its photo, or the backend's `no_profile.png`; the initial is
+  shown only when there is no image or it fails to load.
 - **Explore Store API: partly done.** Store page, product filter and product
   detail use the API; some sections still use mock data (see `AGENTS.md`).
+- **Brand page: done.** `/brand/[slug]` (e.g. `/brand/peppy-5`), opened from the
+  brand name on a product page. Waiting on the backend for a brand list, logo
+  and per-brand filter counts (see `AGENTS.md`).
 - **Login page: done.** Full-page `/login` in the same layout as onboarding,
   one "Let's get started" form for login and signup;
   the login modal is gone. An interrupted checkout resumes afterwards.
@@ -39,7 +43,62 @@ Open temporary shortcuts that must be fixed before production are listed in
 
 ---
 
+## 2026-12-30
+
+### Added: brand page
+- `/brand/[slug]` and `/brand/[slug]/page/[page]` with a breadcrumb, brand
+  header and the store's catalog (`ProductCatalogSection`). The brand name on
+  the product page links to it; it is not in the navbar.
+- API: `GET explore-store/brands/{id}` with types, service, query key and hook.
+- SEO: products are in the server's HTML, with own title, description,
+  canonical, social tags and JSON-LD. Pages are cached for an hour. Unknown
+  brands and pages are a real 404; old or wrong slugs redirect (308). This
+  needs `ensureStatic = "navigation"`; do not remove it.
+- Filters are local to the page and do not carry over to the store. Search
+  waits for a pause in typing. Loading and error states included.
+
+### Changed: product page rendered on the server
+- `/store/[id]` loads API products on the server (as a guest) with real
+  metadata, JSON-LD and 404s; the customer's own version loads afterwards.
+  Logged-in customers see a placeholder for the highlights until then.
+- API products stay `noindex` (now with `follow`): their highlights show
+  made-up ingredients and allergens (see `AGENTS.md`).
+- Do not use `useQuery` with `initialData` on these pages: it reads the clock,
+  which drops the page from the prerendered HTML.
+
+### Fixed: category filter in Explore Store
+- The API now sends categories as `id` / `name`; the filter still read `value`
+  / `label`, so names were blank and clicking did nothing.
+
+### Changed: shared store components
+- Product cards are real links; `onSelect` is gone. New
+  `catalogFilterHandlers.ts` and `filterDefaults.ts` are shared by the store and
+  brand pages.
+- The default site address is now `https://factsscan.com` (was `factscan.in`).
+- Verified: `tsc`, eslint (no new problems), production build and, against the
+  configured backend, status codes, HTML and headless Chrome at 320, 375, 768,
+  1024 and 1440px: navigation, search, category, grade, sort, pages, error and
+  retry. Not tested: a logged-in or premium customer, a real phone, or
+  Google's Rich Results Test.
+
+### Changed: product detail types match the updated API
+- `ExploreStoreProductDetailResponse` gained `product.brand_id`, `info_links`,
+  `daily_intake_text` / `daily_intake_percentage` on nutrient rows, and
+  `total_count` / `remaining_count` on allergens. None of them are shown yet.
+- `weightage` is now `number | string`: without premium, the API sends
+  scrambled text in some nutrient rows. The product mapper skips those.
+- Verified: `tsc`, eslint, and a guest response for product 137525 from the
+  configured backend. Not checked: a premium response, or the page in a
+  browser. `daily_intake_*` and `info_links.fopl_warning` were always `null`,
+  so their non-null types are assumed.
+
 ## 2026-12-29
+
+### Changed: header shows the backend's `no_profile.png`
+- Customers without a photo now see that image instead of their initial. The
+  initial stays as the fallback when there is no image or it fails to load.
+- Verified: `tsc`, eslint, and the header in headless Chrome with a mocked
+  profile and the real image file.
 
 ### Changed: skeletons on "Edit Personalisation Details"
 - The spinner is replaced by placeholders shaped like the real content: the
