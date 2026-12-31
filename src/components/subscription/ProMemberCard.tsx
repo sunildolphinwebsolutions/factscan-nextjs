@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ROUTES } from "@/lib/routes";
@@ -13,15 +12,15 @@ import {
 import type { CurrentPlan } from "@/types/subscription";
 import OtherPlatformsNote from "./OtherPlatformsNote";
 
-const CHIP_COLORS: Record<string, string> = {
-  active: "bg-[#FFC800]",
-  cancelled: "bg-[#E5E7EB]",
+const STATUS_DOT_COLORS: Record<string, string> = {
+  active: "bg-[#4ADE80]",
+  cancelled: "bg-[#C3CEC7]",
 };
 /** Payment problems and paused plans. */
-const ATTENTION_CHIP_COLOR = "bg-[#FFD0C2]";
+const ATTENTION_DOT_COLOR = "bg-[#FF9B7A]";
 
 const BUTTON =
-  "inline-flex min-h-12 flex-[1_0_auto] cursor-pointer items-center justify-center rounded-xl px-5 text-[15px] font-bold whitespace-nowrap transition focus-visible:ring-3 focus-visible:ring-fs-app-green/40 focus-visible:outline-none";
+  "relative z-10 inline-flex min-h-[52px] flex-[1_0_auto] cursor-pointer items-center justify-center rounded-[14px] px-[26px] text-[16px] font-bold whitespace-nowrap transition focus-visible:ring-3 focus-visible:ring-fs-app-green/40 focus-visible:outline-none";
 const PRIMARY_BUTTON = `${BUTTON} bg-[#007A37] text-white hover:bg-[#00662E]`;
 const SECONDARY_BUTTON = `${BUTTON} border-[1.5px] border-[#BFD9C9] text-[#007A37] hover:bg-[#F2F9F5]`;
 
@@ -72,41 +71,32 @@ export default function ProMemberCard({
   return (
     <section
       aria-labelledby="member-plan-heading"
-      className="mb-12 flex flex-wrap overflow-hidden rounded-[24px] border border-[#DCE8E0] bg-white shadow-[0_14px_36px_rgba(7,52,29,0.10)] sm:mb-14"
+      className="mb-12 flex flex-col gap-5 rounded-[28px] border border-[#DCE8E0] bg-white p-4 sm:mb-14 sm:p-6 md:flex-row lg:gap-9 lg:p-7"
     >
-      <div className="relative flex min-h-[290px] min-w-0 flex-[1_1_320px] flex-col overflow-hidden bg-[#07341D] p-6 text-white sm:p-7">
-        <span
-          aria-hidden="true"
-          className="absolute -right-[46px] -bottom-[58px] h-[236px] w-[236px] rounded-full bg-[#EAF7EF]"
-        />
-        <Image
-          src="/mascot-lemon.png"
-          alt=""
-          width={158}
-          height={145}
-          className="absolute right-0.5 bottom-1.5"
-        />
-        <p className="relative flex items-center justify-between gap-3">
+      <div className="flex min-h-[264px] min-w-0 flex-col rounded-[20px] bg-[#FFC800] p-6 text-[#14261B] md:flex-[1_1_0%]">
+        <p className="flex items-center justify-between gap-3">
           <span className="text-[16px] font-bold">FactsScan Pro</span>
-          <span
-            className={`rounded-full px-3 py-[5px] text-[13px] leading-4 font-extrabold text-[#111827] ${CHIP_COLORS[state] ?? ATTENTION_CHIP_COLOR}`}
-          >
+          <span className="flex items-center shrink-0 gap-[7px] rounded-full bg-[#07341D] px-[13px] py-1.5 text-[13px] leading-[18px] font-bold whitespace-nowrap text-white">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${STATUS_DOT_COLORS[state] ?? ATTENTION_DOT_COLOR}`}
+            />
             {formatStatus(state)}
           </span>
         </p>
         <h2
           id="member-plan-heading"
-          className="relative mt-3.5 text-[30px] leading-[1.1] font-extrabold tracking-[-0.03em] break-words sm:text-[36px]"
+          className="mt-[22px] text-[clamp(42px,4vw,54px)] leading-none font-extrabold tracking-[-0.045em] break-words"
         >
           {plan?.title ?? "Full access"}
         </h2>
         {plan?.price && (
-          <p className="relative mt-auto max-w-[45%] pt-[72px]">
-            <span className="block text-[22px] leading-7 font-extrabold text-[#FFC800]">
+          <p className="mt-auto flex flex-wrap items-baseline gap-2 pt-7">
+            <span className="text-[30px] leading-none font-extrabold tracking-[-0.02em]">
               {plan.price}
             </span>
             {plan.duration_days && (
-              <span className="mt-0.5 block text-[14px] leading-5 font-medium text-[#CFE3D7]">
+              <span className="text-[15px] font-semibold text-[#4A3B00]">
                 for {plan.duration_days} days
               </span>
             )}
@@ -114,34 +104,45 @@ export default function ProMemberCard({
         )}
       </div>
 
-      <div className="flex min-w-0 flex-[1.6_1_330px] flex-col justify-between gap-6 p-6 sm:p-7">
+      <div className="flex min-w-0 flex-col justify-between gap-[22px] py-1 md:flex-[1.75_1_0%]">
         <div>
-          <h3 className="text-[22px] leading-[1.3] font-extrabold tracking-[-0.02em] text-balance text-[#0D5E33] sm:text-[24px]">
-            {getHeading(current)}
-          </h3>
-          {current.message && (
-            <p className="mt-1.5 text-[15px] leading-[23px] font-medium text-pretty text-[#4B5563]">
-              {current.message}
-            </p>
-          )}
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3.5">
+            <div className="min-w-0 flex-[1_1_240px]">
+              <h3 className="text-[clamp(24px,2.1vw,29px)] leading-[1.2] font-extrabold tracking-[-0.03em] text-balance text-[#0D5E33]">
+                {getHeading(current)}
+              </h3>
+              {current.message && (
+                <p className="mt-1.5 text-[15px] leading-normal font-medium text-pretty text-[#4B5563]">
+                  {current.message}
+                </p>
+              )}
+            </div>
+            {remaining && (
+              <p className="flex items-baseline gap-2">
+                <span className="text-[46px] leading-[0.95] font-extrabold tracking-[-0.045em] text-[#007A37] tabular-nums">
+                  {remaining.days}
+                </span>
+                <span className="text-[16px] font-bold">
+                  {remaining.days === 1 ? "day" : "days"} left
+                </span>
+              </p>
+            )}
+          </div>
           <OtherPlatformsNote platforms={current.other_active_platforms} />
         </div>
 
         {remaining && (
           <div>
-            <p className="mb-2 text-[16px] leading-[22px] font-extrabold">
-              {remaining.days} {remaining.days === 1 ? "day" : "days"} left
-            </p>
             <div
               aria-hidden="true"
-              className="h-2.5 overflow-hidden rounded-full bg-[#D5E2DA]"
+              className="h-3.5 overflow-hidden rounded-full bg-[#DDEBE2]"
             >
               <div
                 className="h-full rounded-full bg-[#00A859]"
                 style={{ width: `${remaining.percent}%` }}
               />
             </div>
-            <p className="mt-2 flex justify-between gap-3 text-[13px] leading-[18px] font-semibold text-[#55695D]">
+            <p className="mt-[9px] flex justify-between gap-3 text-[13.5px] leading-[19px] font-semibold text-[#55695D]">
               <span>
                 {current.purchase_date &&
                   `Started ${splitDateTime(current.purchase_date).date}`}
@@ -154,15 +155,15 @@ export default function ProMemberCard({
           </div>
         )}
 
-        <div className="flex flex-wrap items-end justify-between gap-5">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-[18px] border-t border-[#E3ECE6] pt-5">
           {facts.length > 0 && (
-            <dl className="grid flex-[3_1_230px] grid-cols-2 gap-4">
+            <dl className="flex flex-[1_1_230px] gap-8">
               {facts.map(([label, value]) => (
                 <div key={label} className="min-w-0">
-                  <dt className="text-[13px] leading-[18px] font-medium text-[#55695D]">
+                  <dt className="text-[13.5px] leading-[19px] font-medium text-[#55695D]">
                     {label}
                   </dt>
-                  <dd className="mt-0.5 text-[15px] leading-[21px] font-bold">
+                  <dd className="mt-0.5 text-[16px] leading-[22px] font-bold">
                     {value}
                   </dd>
                 </div>

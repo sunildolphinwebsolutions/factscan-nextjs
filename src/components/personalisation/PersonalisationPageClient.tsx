@@ -13,6 +13,7 @@ import {
 } from "@/lib/onboarding/editFields";
 import { ROUTES } from "@/lib/routes";
 import type { AllergyItem, PersonalisationSummary } from "@/types/onboarding";
+import DetailsNav from "./DetailsNav";
 import EditorSkeleton from "./EditorSkeleton";
 import PersonalisationEditor from "./PersonalisationEditor";
 import { Bone, SkeletonStatus } from "./Skeleton";
@@ -25,6 +26,11 @@ const VALUE_BONE_WIDTHS = ["w-14", "w-16", "w-20", "w-24"];
 /** A new history entry, so the browser's Back button returns to the list. */
 function openField(key: EditFieldKey) {
   window.history.pushState(null, "", `?${EDIT_PARAM}=${key}`);
+}
+
+/** From one detail to another: Back still returns to the list. */
+function switchField(key: EditFieldKey) {
+  window.history.replaceState(null, "", `?${EDIT_PARAM}=${key}`);
 }
 
 function closeField() {
@@ -62,8 +68,22 @@ export default function PersonalisationPageClient() {
     );
   }
 
+  const nav = field && (
+    <DetailsNav
+      activeKey={field.key}
+      summary={summary}
+      allergies={onboarding.allergies}
+      disabled={personalisation.isSaving}
+      onSelect={switchField}
+    />
+  );
   const loading = field ? (
-    <EditorSkeleton field={field} summary={summary} onClose={closeField} />
+    <EditorSkeleton
+      field={field}
+      summary={summary}
+      nav={nav}
+      onClose={closeField}
+    />
   ) : (
     <PersonalisationListSkeleton />
   );
@@ -122,6 +142,7 @@ export default function PersonalisationPageClient() {
         retry: () => void onboarding.retryAllergies(),
       }}
       personalisation={personalisation}
+      nav={nav}
       onClose={closeField}
     />
   );
@@ -138,7 +159,7 @@ function DetailsList({
   isLoadingAllergies: boolean;
 }) {
   return (
-    <div className="mx-auto w-full max-w-[880px] px-5 pt-7 pb-16 sm:pt-9">
+    <div className="mx-auto w-full max-w-[1248px] px-4 pt-6 pb-16 sm:px-6 sm:pt-9">
       <h1 className="text-[24px] leading-tight font-extrabold tracking-tight text-balance sm:text-[30px]">
         Edit Personalisation Details
       </h1>
@@ -179,33 +200,36 @@ function DetailsList({
         </div>
       )}
 
-      <ul className="mt-6 grid gap-3.5 md:grid-cols-2">
+      <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {EDIT_FIELDS.map(({ key, label }, index) => (
-          <li key={key} className="min-w-0">
+          <li key={key} className="flex min-w-0">
             <button
               type="button"
               disabled={!summary}
               onClick={() => openField(key)}
-              className="flex min-h-[68px] w-full items-center justify-between gap-4 rounded-[14px] border-[1.5px] border-[#E3E9E5] bg-white px-5 text-left transition enabled:cursor-pointer enabled:hover:border-fs-app-green enabled:hover:bg-fs-app-mint focus-visible:ring-3 focus-visible:ring-fs-app-green/30 focus-visible:outline-none sm:min-h-[76px]"
+              className="flex min-h-[92px] w-full min-w-0 items-center justify-between gap-3 rounded-2xl border-[1.5px] border-[#E3E9E5] bg-white px-[18px] py-4 text-left transition enabled:cursor-pointer enabled:hover:border-fs-app-green enabled:hover:bg-fs-app-mint focus-visible:ring-3 focus-visible:ring-fs-app-green/30 focus-visible:outline-none"
             >
-              <span className="shrink-0 text-[15px] font-bold">{label}</span>
-              <span className="flex min-w-0 items-center gap-3">
+              <span className="min-w-0">
+                <span className="block text-[14px] leading-5 font-semibold text-[#5F6E65]">
+                  {label}
+                </span>
                 {!summary ||
                 (key === "allergens" && !allergies && isLoadingAllergies) ? (
                   <Bone
-                    className={`h-3.5 rounded-md ${VALUE_BONE_WIDTHS[index % VALUE_BONE_WIDTHS.length]}`}
+                    className={`mt-1 h-[23px] rounded-md ${VALUE_BONE_WIDTHS[index % VALUE_BONE_WIDTHS.length]}`}
                   />
                 ) : (
-                  <span className="truncate text-[14.5px] font-medium text-[#5F6E65]">
+                  <span className="mt-1 block text-[17px] leading-[23px] font-bold break-words">
                     {getFieldValue(key, summary, allergies)}
                   </span>
                 )}
-                <ChevronRight
-                  size={18}
-                  aria-hidden="true"
-                  className={`shrink-0 ${summary ? "" : "text-[#C3CEC7]"}`}
-                />
               </span>
+              <ChevronRight
+                size={18}
+                strokeWidth={2.2}
+                aria-hidden="true"
+                className={`shrink-0 ${summary ? "text-[#007A37]" : "text-[#C3CEC7]"}`}
+              />
             </button>
           </li>
         ))}

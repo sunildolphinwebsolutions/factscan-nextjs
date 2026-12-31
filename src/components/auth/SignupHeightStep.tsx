@@ -40,7 +40,7 @@ const UNITS: readonly { key: HeightUnit; name: string }[] = [
   { key: "cm", name: "Centimeters" },
 ];
 
-function formatCmToFeetInches(cm: number): { feet: number; inches: number } {
+export function formatCmToFeetInches(cm: number): { feet: number; inches: number } {
   const totalInches = Math.round(cm / 2.54);
   return {
     feet: Math.floor(totalInches / 12),

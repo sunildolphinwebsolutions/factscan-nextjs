@@ -11,7 +11,7 @@ import OnboardingProgressBar from "./OnboardingProgressBar";
 
 /**
  * Set around a step on the "Edit Personalisation Details" page: the page has
- * its own heading and back button, so the step shows only its input and "Save".
+ * its own heading and back button, so the shell shows only the input and "Save".
  */
 export const StepEditContext = createContext<{ isSaving: boolean } | null>(null);
 
@@ -57,6 +57,42 @@ export default function OnboardingStepShell({
   const edit = useContext(StepEditContext);
   const isSubmitting = isStepSubmitting || Boolean(edit?.isSaving);
 
+  if (edit) {
+    return (
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        aria-busy={isSubmitting}
+        className="flex flex-1 flex-col"
+      >
+        <div className="flex flex-1 flex-col justify-center py-[22px]">
+          {children}
+        </div>
+        {/* Stays at the bottom of the screen, above the scrolling content. */}
+        <div className="sticky bottom-0 z-10 -mx-1 flex justify-end bg-[#EEF6F1] px-1 pt-2.5 pb-1">
+          <button
+            type="submit"
+            disabled={!canSubmit || isSubmitting}
+            className={`flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-[#007A37] px-4 text-[17px] font-bold text-white transition focus-visible:ring-3 focus-visible:ring-fs-app-green/40 focus-visible:ring-offset-2 focus-visible:outline-none sm:w-60 ${
+              isSubmitting
+                ? "cursor-wait opacity-80"
+                : "enabled:cursor-pointer enabled:hover:bg-[#00662E] disabled:cursor-not-allowed disabled:opacity-50"
+            }`}
+          >
+            {isSubmitting ? (
+              <>
+                <Loader2 size={18} className="animate-spin" aria-hidden="true" />
+                <span>Saving…</span>
+              </>
+            ) : (
+              "Save"
+            )}
+          </button>
+        </div>
+      </form>
+    );
+  }
+
   return (
     <form
       onSubmit={onSubmit}
@@ -64,13 +100,13 @@ export default function OnboardingStepShell({
       aria-busy={isSubmitting}
       className="flex min-h-0 flex-1 flex-col [@media(max-height:520px)]:overflow-y-auto"
     >
-      {progress && !edit && (
+      {progress && (
         <div className="shrink-0 px-5 pt-1">
           <OnboardingProgressBar {...progress} />
         </div>
       )}
 
-      {title && !edit && (
+      {title && (
         <div className="mt-6 shrink-0 px-5 text-center [@media(max-height:720px)]:mt-3 sm:mt-8 sm:[@media(max-height:800px)]:mt-4">
           <h2 className="text-balance text-[20px] leading-[1.25] font-bold tracking-tight text-[#0A0A0A] sm:text-[28px]">
             {title}
@@ -90,7 +126,7 @@ export default function OnboardingStepShell({
       </div>
 
       <div className="flex shrink-0 gap-4 px-5 pt-3 pb-4 sm:pb-0 [@media(max-height:720px)]:pb-2">
-        {onBack && !edit && (
+        {onBack && (
           <button
             type="button"
             onClick={onBack}
@@ -131,7 +167,7 @@ export default function OnboardingStepShell({
               <span>Saving…</span>
             </>
           ) : (
-            edit ? "Save" : submitLabel
+            submitLabel
           )}
         </button>
       </div>

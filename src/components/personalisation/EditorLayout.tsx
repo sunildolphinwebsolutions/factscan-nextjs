@@ -1,9 +1,11 @@
 import type { ReactNode, Ref } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import type { EditField } from "@/lib/onboarding/editFields";
 
 interface EditorLayoutProps {
   field: EditField;
+  /** The other details (`DetailsNav`). */
+  nav: ReactNode;
   /** Shown under the title. */
   disclaimer?: ReactNode;
   headingRef?: Ref<HTMLHeadingElement>;
@@ -13,9 +15,10 @@ interface EditorLayoutProps {
   children: ReactNode;
 }
 
-/** Back button and title of one detail, shared by the editor and its skeleton. */
+/** Back link and title of one detail, shared by the editor and its skeleton. */
 export default function EditorLayout({
   field,
+  nav,
   disclaimer,
   headingRef,
   isBackDisabled = false,
@@ -23,34 +26,34 @@ export default function EditorLayout({
   children,
 }: EditorLayoutProps) {
   return (
-    // The steps need a bounded height: they scroll inside it, above "Save".
-    <div className="mx-auto flex h-[calc(100dvh-90px)] max-h-[820px] min-h-[480px] w-full max-w-[600px] flex-col pt-4 pb-2 sm:pt-6 sm:pb-8">
-      <div className="grid shrink-0 grid-cols-[44px_1fr_44px] items-center gap-2 px-5">
+    <div className="mx-auto flex w-full max-w-[1248px] items-start gap-7 px-4 pt-3.5 pb-5 sm:px-6 lg:pt-8 lg:pb-12">
+      {nav}
+      <div className="flex min-h-[640px] min-w-0 flex-1 flex-col rounded-[28px] bg-[#EEF6F1] p-3.5 sm:p-6 lg:p-[clamp(24px,2.4vw,36px)]">
         <button
           type="button"
           onClick={onClose}
           disabled={isBackDisabled}
-          aria-label="Back to all details"
-          className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-[12px] border-[1.5px] border-fs-app-green bg-white text-[#007A37] transition hover:bg-fs-app-mint focus-visible:ring-3 focus-visible:ring-fs-app-green/35 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          className="-ml-1 flex min-h-11 cursor-pointer items-center gap-1.5 self-start rounded-lg px-1 text-[15px] font-bold text-[#007A37] transition hover:text-[#00662E] hover:underline hover:underline-offset-4 focus-visible:ring-3 focus-visible:ring-fs-app-green/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <ChevronLeft size={22} aria-hidden="true" />
+          <ArrowLeft size={18} strokeWidth={2.4} aria-hidden="true" />
+          All details
         </button>
         <h1
           ref={headingRef}
           tabIndex={-1}
-          className="text-center text-[20px] leading-tight font-extrabold tracking-tight text-balance outline-none sm:text-[24px]"
+          className="mt-0.5 text-[clamp(26px,2.6vw,36px)] leading-[1.15] font-extrabold tracking-[-0.035em] text-balance outline-none"
         >
           {field.title}
         </h1>
+
+        {disclaimer && (
+          <div className="mt-2 max-w-[720px] text-[14px] leading-normal font-medium text-pretty text-[#4B5A51]">
+            {disclaimer}
+          </div>
+        )}
+
+        {children}
       </div>
-
-      {disclaimer && (
-        <div className="mt-3 shrink-0 px-5 text-center text-[13px] leading-snug font-medium text-pretty text-[#5F6E65] sm:text-[14px]">
-          {disclaimer}
-        </div>
-      )}
-
-      {children}
     </div>
   );
 }

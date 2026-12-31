@@ -1,104 +1,93 @@
 import Image from "next/image";
+import { Check } from "lucide-react";
 import type { ProHeroContent } from "@/types/subscription";
-
-/**
- * Background crowns. Scattered by hand, not with `Math.random()`: they stay
- * clear of the text and are the same on the server and in the browser. Phones
- * and tablets have less free space, so some show only from `lg`.
- */
-const CROWNS = [
-  "left-[4%] top-[5%] w-9 -rotate-12 opacity-60 lg:w-[52px]",
-  "right-[3%] top-[8%] w-10 rotate-[24deg] opacity-50 lg:w-14",
-  "left-[3%] bottom-[7%] w-10 rotate-[18deg] opacity-45 lg:w-12",
-  "right-[4%] bottom-[5%] w-9 -rotate-[20deg] opacity-60 lg:w-[52px]",
-  "hidden left-[19%] top-[24%] w-9 rotate-[32deg] opacity-40 lg:block",
-  "hidden left-[9%] top-[47%] w-10 rotate-6 opacity-50 lg:block",
-  "hidden left-[17%] bottom-[16%] w-8 -rotate-[28deg] opacity-55 lg:block",
-  "hidden right-[20%] top-[17%] w-8 -rotate-6 opacity-55 lg:block",
-  "hidden right-[11%] top-[45%] w-9 rotate-[40deg] opacity-40 lg:block",
-  "hidden right-[17%] bottom-[20%] w-10 rotate-12 opacity-45 lg:block",
-];
 
 interface ProHeroProps {
   hero: ProHeroContent;
+  /** Id of the plans section "Choose your plan" goes to; no button without it. */
+  plansId?: string;
 }
 
-export default function ProHero({ hero }: ProHeroProps) {
+export default function ProHero({ hero, plansId }: ProHeroProps) {
   return (
     <section
       aria-labelledby="pro-hero-heading"
-      className="relative overflow-hidden text-center text-white rounded-[24px] px-5 py-9 sm:px-10 sm:py-11 mb-8 sm:mb-10 shadow-[0_14px_36px_rgba(0,132,58,0.18)]"
-      style={{
-        background: "linear-gradient(160deg, #00B249, #00843A)",
-      }}
+      className="relative mb-7 flex flex-col overflow-hidden rounded-[28px] bg-[#07341D] text-white md:flex-row"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-24 -right-20 w-72 h-72 rounded-full bg-white/10 blur-2xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-24 -left-16 w-72 h-72 rounded-full bg-[#22c55e]/20 blur-2xl"
-      />
-
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0">
-        {CROWNS.map((className) => (
+      {/* Above the mascot side, so nothing can cover the text or the button. */}
+      <div className="relative z-10 flex min-w-0 flex-col items-start justify-center px-[22px] py-7 md:flex-[1.25_1_340px] md:p-[clamp(28px,3.6vw,52px)]">
+        <div className="flex flex-wrap items-center gap-2">
           <Image
-            key={className}
-            src="/images/subscription/pro-crown.png"
-            alt=""
-            width={54}
-            height={35}
-            className={`absolute h-auto ${className}`}
+            src="/images/subscription/factsscan-logo-outlined.png"
+            alt="FactsScan"
+            width={401}
+            height={112}
+            loading="eager"
+            className="h-auto w-[172px]"
           />
-        ))}
-      </div>
-
-      <div className="relative z-10 max-w-2xl mx-auto">
-        <Image
-          src="/images/subscription/factsscan-logo-outlined.png"
-          alt="FactsScan"
-          width={401}
-          height={112}
-          loading="eager"
-          className="mx-auto h-auto w-[180px] max-w-full sm:w-[220px] lg:w-[260px]"
-        />
-
-        {/* Pulled up over the empty space at the bottom of the logo image. */}
-        <Image
-          src="/images/subscription/pro-plus-badge.png"
-          alt="Pro+"
-          width={166}
-          height={58}
-          loading="eager"
-          className="mx-auto -mt-1 h-auto w-[84px] sm:w-[96px] lg:w-[108px]"
-        />
+          <Image
+            src="/images/subscription/pro-plus-badge.png"
+            alt="Pro+"
+            width={166}
+            height={58}
+            loading="eager"
+            className="h-auto w-[84px]"
+          />
+        </div>
 
         <h1
           id="pro-hero-heading"
-          className="mt-4 text-3xl sm:text-4xl lg:text-[46px] font-extrabold tracking-tight leading-[1.12] text-white"
+          className="mt-5 text-[clamp(40px,4.4vw,62px)] leading-[1.04] font-extrabold tracking-[-0.035em] text-balance"
         >
           {hero.title}
         </h1>
 
         {hero.subtitle && (
-          <p className="mt-3 text-sm sm:text-base lg:text-[17px] text-white/95 font-medium max-w-xl mx-auto leading-relaxed">
+          <p className="mt-4 max-w-[460px] text-[clamp(16px,1.25vw,18px)] leading-[1.55] font-medium text-[#D6E8DD]">
             {hero.subtitle}
           </p>
         )}
 
         {Array.isArray(hero.chips) && hero.chips.length > 0 && (
-          <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs font-semibold text-white/95">
+          <ul className="mt-[22px] flex flex-wrap gap-x-[22px] gap-y-2.5 text-[15px] font-bold">
             {hero.chips.map((chip) => (
-              <span
-                key={chip}
-                className="px-3 py-1 rounded-full bg-white/15 backdrop-blur-xs"
-              >
+              <li key={chip} className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#FFC800] text-[#07341D]"
+                >
+                  <Check size={13} strokeWidth={3.4} />
+                </span>
                 {chip}
-              </span>
+              </li>
             ))}
-          </div>
+          </ul>
         )}
+
+        {plansId && (
+          <a
+            href={`#${plansId}`}
+            className="mt-7 inline-flex min-h-[54px] items-center justify-center rounded-[14px] bg-[#FFC800] px-7 text-[16px] font-extrabold text-[#111827] transition hover:bg-[#FFD633] focus-visible:ring-3 focus-visible:ring-white focus-visible:outline-none"
+          >
+            Choose your plan
+          </a>
+        )}
+      </div>
+
+      <div className="relative flex min-w-0 items-end justify-center overflow-hidden pt-6 md:flex-[1_1_300px]">
+        <span
+          aria-hidden="true"
+          className="absolute -bottom-[90px] left-1/2 aspect-square w-[min(460px,96%)] -translate-x-1/2 rounded-full bg-[#00A859]"
+        />
+        <Image
+          src="/images/onboarding/mascot-panel.png"
+          alt=""
+          width={1024}
+          height={1024}
+          sizes="(min-width: 768px) 500px, 100vw"
+          loading="eager"
+          className="relative -mt-7 -mb-[30px] h-auto w-full max-w-[500px]"
+        />
       </div>
     </section>
   );

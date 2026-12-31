@@ -20,7 +20,8 @@ Open temporary shortcuts that must be fixed before production are listed in
   screen from the save response. Custom allergies included.
 - **Edit personalisation: done, not tested on the real backend.**
   `/profile/personalisation`, opened from the account menu; each detail is
-  saved on its own with `action: "update"`. Loads with skeletons.
+  saved on its own with `action: "update"`. Loads with skeletons. New design
+  with its own edit screens (`Edit…Step`); onboarding keeps the app's look.
 - **Header name after onboarding: done.** The name step saves through
   `/api/auth/profile`, which also rewrites the customer cookie.
 - **Customer profile API: done, not tested on the real backend.**
@@ -42,8 +43,8 @@ Open temporary shortcuts that must be fixed before production are listed in
   history by year and "Cancel subscription" (moved from the plans page).
 - **Current plan on the Pro page: done, not tested on the real backend.**
   Pro members see their plan instead of the plans and "Why upgrade to Pro?".
-- **Pro page banner artwork: done.** FactsScan logo, with the PRO+ badge
-  below it for everyone. The benefits table's Pro column has the same artwork.
+- **Pro page banner and member card: new design done.** Dark green banner with
+  the mascot, the logo and PRO+ badge, and "Choose your plan" for non-members. The benefits table's Pro column has the same artwork.
 - **PRO+ badge in the site header: done, not tested on the real backend.** Next to
   the logo, for premium customers only.
 - **Staging indexing switch: done, not deployed yet.** Build staging with
@@ -55,6 +56,31 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-31
+
+### Changed: new design of the Pro page banner, member card and personalisation
+
+- `ProHero`: dark green banner with the mascot, a checklist and a "Choose your
+  plan" link to the plans (not for Pro members). The crowns are gone, so
+  `public/images/subscription/pro-crown.png` is no longer used.
+- `ProMemberCard`: yellow plan card, large "days left", thicker progress bar.
+- "Edit Personalisation Details" is 1248px wide with 1 / 2 / 4 columns.
+- The 8 edit screens have a new layout (`EditorLayout`): "All details" link
+  instead of the boxed back button, a menu of all details from `lg`
+  (`DetailsNav`), and a "Save" button that stays at the bottom of the screen.
+- New `EditOptionSteps`, `EditMeasurementStep`, `EditRuler`, `EditStage`. The
+  age step is still `SignupAgeStep`, styled by `StepEditContext`.
+  Onboarding looks the same as before.
+- Activity, health, diet and allergen icons still come from the backend. The
+  backend's activity `bg_color` / `border_color` are used in onboarding only.
+- Skeletons follow the new layouts.
+- Verified: lint, types, and headless Chrome at 360, 390, 768, 1024 and 1440 px
+  with mocked logged-in API answers (plans and Pro content were real): no
+  overflow or covered buttons; saving, ruler, units, Back and the menu work.
+  Not tested with a real account or the backend's real icons; no production
+  build was run.
+- Known: on a very fast current-plan answer, the Pro page's loading skeleton logs a
+  hydration warning for members (its member / guest variants differ). The
+  code that chooses the variant was not changed here.
 
 ### Removed: direct API mode and the unused BackendPanel
 

@@ -12,23 +12,28 @@ export default function SubscriptionSkeleton({
     >
       <main className="w-full max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 pb-16">
         {/* Hero skeleton */}
-        <div className="animate-pulse rounded-[24px] bg-[#dff2e6] px-5 py-9 sm:px-10 sm:py-11 mb-8 sm:mb-10">
-          <div className="max-w-2xl mx-auto flex flex-col items-center">
-            <div className="aspect-[401/112] w-[180px] rounded-xl bg-[#b7e1c6] sm:w-[220px] lg:w-[260px]" />
-            <div className="-mt-1 aspect-[166/58] w-[84px] rounded-full bg-[#b7e1c6] sm:w-[96px] lg:w-[108px]" />
-            <div className="mt-4 h-10 sm:h-12 w-3/4 rounded-xl bg-[#b7e1c6]" />
-            <div className="h-4 w-5/6 rounded-lg bg-[#c9e8d4] mt-4" />
-            <div className="h-4 w-2/3 rounded-lg bg-[#c9e8d4] mt-2" />
-            <div className="mt-5 flex flex-wrap justify-center gap-2">
-              <div className="h-6 w-28 rounded-full bg-[#c9e8d4]" />
-              <div className="h-6 w-28 rounded-full bg-[#c9e8d4]" />
-              <div className="h-6 w-28 rounded-full bg-[#c9e8d4]" />
+        <div className="mb-7 flex animate-pulse flex-col overflow-hidden rounded-[28px] bg-[#dff2e6] md:flex-row">
+          <div className="flex min-w-0 flex-col items-start justify-center px-[22px] py-7 md:flex-[1.25_1_340px] md:p-[clamp(28px,3.6vw,52px)]">
+            <div className="h-12 w-[230px] max-w-full rounded-xl bg-[#b7e1c6]" />
+            <div className="mt-5 h-[clamp(83px,9.2vw,129px)] w-4/5 rounded-2xl bg-[#b7e1c6]" />
+            <div className="mt-5 h-4 w-11/12 max-w-[460px] rounded-lg bg-[#c9e8d4]" />
+            <div className="mt-3 h-4 w-3/5 max-w-[300px] rounded-lg bg-[#c9e8d4]" />
+            <div className="mt-7 flex flex-wrap gap-x-[22px] gap-y-2.5">
+              <div className="h-5 w-40 rounded-full bg-[#c9e8d4]" />
+              <div className="h-5 w-36 rounded-full bg-[#c9e8d4]" />
+              <div className="h-5 w-36 rounded-full bg-[#c9e8d4]" />
             </div>
+            {!isMember && (
+              <div className="mt-7 h-[54px] w-[190px] rounded-[14px] bg-[#b7e1c6]" />
+            )}
+          </div>
+          <div className="flex min-w-0 items-end justify-center px-6 pt-6 md:flex-[1_1_300px]">
+            <div className="aspect-[5/4] w-full max-w-[400px] rounded-t-full bg-[#c9e8d4]" />
           </div>
         </div>
 
         {isMember && (
-          <div className="animate-pulse mb-12 h-[560px] rounded-[24px] bg-[#e5e7eb] sm:mb-14 md:h-[290px]" />
+          <div className="mb-12 h-[610px] animate-pulse rounded-[28px] bg-[#e5e7eb] sm:mb-14 md:h-[322px]" />
         )}
 
         {/* Plans + summary skeleton */}
