@@ -269,7 +269,6 @@ export default function FavoritesPageClient() {
           };
         })
       );
-      toggleProductInList(String(activeList.id), String(productId));
       setOpenMenuId(null);
       setListToDelete(null);
     } catch (err: unknown) {
