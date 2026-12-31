@@ -204,10 +204,12 @@ function ProductDetailContent({
               {product.name}
             </h1>
 
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-[13.5px] font-bold text-[#4A5E52]">
-              <span>{product.weight} pack</span>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[13.5px] font-bold text-[#4A5E52]">
+              <span className="inline-flex items-center rounded-full border border-[#00843A]/25 bg-[#00843A]/8 px-3.5 py-1 text-[13px] font-bold text-[#00843A]">
+                {product.weight} pack
+              </span>
               <span>·</span>
-              <span>{product.category}</span>
+              <span>{product.brand}</span>
               {product.isSwadeshi && (
                 <>
                   <span>·</span>

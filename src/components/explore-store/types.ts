@@ -99,6 +99,15 @@ export interface StoreProduct {
     satFatG: number;
   };
   buyLinks?: BuyPlatformLink[];
+  buyNow?: {
+    isBuyNow: boolean;
+    links: Array<{
+      key: string;
+      link: string;
+      name: string;
+      iconUrl?: string;
+    }>;
+  };
   betterAlternativeId?: string;
   /** Not rated yet: `score`, `grade` and `verdict` are placeholders, do not show them. */
   isUnscored?: boolean;

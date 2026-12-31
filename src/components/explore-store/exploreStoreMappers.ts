@@ -256,6 +256,11 @@ export function mapApiProductDetailToStoreProduct(
       .map(toStoreImages)
       .find((list) => list.length > 0) ?? [];
 
+  const rawBuyNow =
+    detail.buy_now ??
+    (item as { buy_now?: ExploreStoreProductDetailResponse["buy_now"] })
+      ?.buy_now;
+
   return {
     ...toBaseStoreProduct(item),
     brandId: item.brand_id || undefined,
@@ -265,6 +270,19 @@ export function mapApiProductDetailToStoreProduct(
     nutritionPer100g: toNutritionPer100g(nutrients),
     isPremium: Boolean(detail.is_premium),
     highlights,
+    buyNow: rawBuyNow
+      ? {
+          isBuyNow: Boolean(rawBuyNow.is_buy_now),
+          links: Object.entries(rawBuyNow.links ?? {})
+            .filter(([, entry]) => Boolean(entry?.link))
+            .map(([key, entry]) => ({
+              key,
+              link: entry.link,
+              name: entry.name || key,
+              iconUrl: entry.icon_url || undefined,
+            })),
+        }
+      : undefined,
     processingLevel:
       item.processing_level &&
       !["none", "n/a", "na", "null"].includes(

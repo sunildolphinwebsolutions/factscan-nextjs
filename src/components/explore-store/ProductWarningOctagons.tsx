@@ -356,6 +356,53 @@ export default function ProductWarningOctagons({
         </div>
       </div>
 
+      {/* Buy Now Links */}
+      {product.buyNow?.isBuyNow && product.buyNow.links.length > 0 && (
+        <div className="rounded-2xl border border-[#DCE5DF] bg-[#F7FAF8] p-4">
+          <p className="text-xs font-extrabold uppercase tracking-wider text-[#0A5C2B]">
+            Buy Now
+          </p>
+          <div className="mt-2.5 flex flex-wrap gap-2.5">
+            {product.buyNow.links.map((item) => {
+              const isAmazon =
+                item.key?.toLowerCase().includes("amazon") ||
+                item.name?.toLowerCase().includes("amazon");
+              const fallbackIcon = isAmazon ? "/images/amazon-icon.png" : "";
+              const iconSrc = item.iconUrl || fallbackIcon;
+
+              return (
+                <a
+                  key={item.key}
+                  href={item.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 rounded-xl border border-[#CFE5D7] bg-white px-4 py-2.5 text-xs font-extrabold text-[#14261B] shadow-2xs transition hover:border-[#00843A] hover:bg-[#E8F5EC]"
+                >
+                  {iconSrc && (
+                    <img
+                      src={iconSrc}
+                      alt={item.name}
+                      className="h-5 w-5 shrink-0 rounded-sm object-contain"
+                      onError={(e) => {
+                        if (fallbackIcon && e.currentTarget.src !== fallbackIcon) {
+                          e.currentTarget.src = fallbackIcon;
+                        } else {
+                          e.currentTarget.style.display = "none";
+                        }
+                      }}
+                    />
+                  )}
+                  <span>Buy on {item.name}</span>
+                  <span aria-hidden="true" className="text-[#00843A]">
+                    ↗
+                  </span>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Dark-Green App CTA Bar (642.7 x 84.77, padding 18px 20px) */}
       <div
         id="getapp"

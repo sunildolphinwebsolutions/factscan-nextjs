@@ -19,6 +19,8 @@ export const API_ENDPOINTS = {
   customer: {
     /** The logged-in customer (name, photo, health profile basics). */
     profile: `${WEB_API}/customer/profile`,
+    /** The logged-in customer's saved lists with item counts. */
+    lists: `${WEB_API}/customer/lists`,
   },
   onboarding: {
     info: `${WEB_API}/customer/personalisation/onboardinginfo`,
