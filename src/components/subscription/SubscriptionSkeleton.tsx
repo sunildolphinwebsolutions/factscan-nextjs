@@ -14,8 +14,9 @@ export default function SubscriptionSkeleton({
         {/* Hero skeleton */}
         <div className="animate-pulse rounded-[24px] bg-[#dff2e6] px-5 py-9 sm:px-10 sm:py-11 mb-8 sm:mb-10">
           <div className="max-w-2xl mx-auto flex flex-col items-center">
-            <div className="h-6 w-20 rounded-full bg-[#b7e1c6] mb-4" />
-            <div className="h-10 sm:h-12 w-3/4 rounded-xl bg-[#b7e1c6]" />
+            <div className="aspect-[401/112] w-[180px] rounded-xl bg-[#b7e1c6] sm:w-[220px] lg:w-[260px]" />
+            <div className="-mt-1 aspect-[166/58] w-[84px] rounded-full bg-[#b7e1c6] sm:w-[96px] lg:w-[108px]" />
+            <div className="mt-4 h-10 sm:h-12 w-3/4 rounded-xl bg-[#b7e1c6]" />
             <div className="h-4 w-5/6 rounded-lg bg-[#c9e8d4] mt-4" />
             <div className="h-4 w-2/3 rounded-lg bg-[#c9e8d4] mt-2" />
             <div className="mt-5 flex flex-wrap justify-center gap-2">

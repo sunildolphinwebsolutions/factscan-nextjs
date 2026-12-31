@@ -8,6 +8,7 @@ import FactsScanLogo from "./FactsScanLogo";
 import HeaderSearch from "./HeaderSearch";
 import RemoteIcon from "@/components/auth/RemoteIcon";
 import { useAuthSession } from "@/hooks/useAuthSession";
+import { useCurrentPlan } from "@/hooks/useCurrentPlan";
 import { useCustomerProfile } from "@/hooks/useCustomerProfile";
 import { buildLoginPath, buildOnboardingPath } from "@/lib/auth/returnPath";
 import { useLogout } from "@/hooks/useLogout";
@@ -200,6 +201,7 @@ export default function Header() {
 
   const { isAuthenticated, onboardingCompleted } = useAuthSession();
   const { name: customerName, mobile, photoUrl } = useCustomerProfile();
+  const { currentPlan } = useCurrentPlan();
   const { logout, isLoggingOut } = useLogout();
 
   useEffect(() => {
@@ -308,6 +310,7 @@ export default function Header() {
   };
 
   const isLoggedIn = mounted && isAuthenticated;
+  const isPremium = isLoggedIn && (currentPlan?.is_premium ?? false);
 
   // Onboarding is mandatory. `src/proxy.ts` enforces it on every page request;
   // this covers a page shown without a request: by the browser's Back button, or
@@ -388,6 +391,7 @@ export default function Header() {
               tagline={config.brand.tagline}
               href={config.brand.href}
               imgClassName="h-7 w-auto object-contain transition-transform duration-200 group-hover:scale-[1.02] sm:h-8 lg:h-9"
+              isPremium={isPremium}
             />
 
             <span

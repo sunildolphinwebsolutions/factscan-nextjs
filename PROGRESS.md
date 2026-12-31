@@ -42,6 +42,10 @@ Open temporary shortcuts that must be fixed before production are listed in
   history by year and "Cancel subscription" (moved from the plans page).
 - **Current plan on the Pro page: done, not tested on the real backend.**
   Pro members see their plan instead of the plans and "Why upgrade to Pro?".
+- **Pro page banner artwork: done.** FactsScan logo, with the PRO+ badge
+  below it for everyone. The benefits table's Pro column has the same artwork.
+- **PRO+ badge in the site header: done, not tested on the real backend.** Next to
+  the logo, for premium customers only.
 - **Next phase:** "Resend code", referral API.
 - **Razorpay Pro subscription:** built (see `Pro_Subscription_Payment_flow.md`);
   now uses the real login instead of the dev token.
@@ -49,6 +53,52 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-31
+
+### Changed: logo and PRO+ badge in the Pro benefits table
+
+- The last column's header in `BenefitsTable` shows the FactsScan logo and PRO+
+  badge instead of text, for everyone; the API's `pro` header label is no longer
+  used. Sizes follow the screen width.
+- Verified: lint, and headless Chrome on `/plans` at 320, 390, 768 and 1280 px.
+
+### Changed: Pro page banner shows the PRO+ badge to everyone
+
+- Removed the premium-only rule from `ProHero` and the skeleton, and reduced the
+  gap between the logo and the badge. The header badge is still premium only.
+- Verified: lint, and headless Chrome on `/plans` at 390 and 1280 px as guest,
+  free and premium, with mocked session and current-plan answers.
+
+### Added: PRO+ badge next to the header logo
+
+- `FactsScanLogo` has an `isPremium` prop; `Header` sets it from
+  `useCurrentPlan` (`is_premium`). The badge is part of the link to the home page.
+- `GET subscription/current-plan` is therefore now called on every page with the
+  header for logged-in customers, once per full page load; the Pro page shares
+  the cached answer. Guests skip it. No badge while it loads or if it fails.
+- Verified: lint, and headless Chrome on the home page at 320, 390, 768, 1024
+  and 1280 px as guest, free and premium, with mocked session and current-plan
+  answers. Not tested with a real premium account.
+
+### Changed: PRO+ badge only for premium customers
+
+- The Pro page banner shows the PRO+ badge only when the current plan has
+  `is_premium`. Guests, free customers, and anyone whose plan could not be
+  loaded see just the logo. The skeleton matches.
+- The API's `hero.badge` is no longer used in the banner.
+- Verified: lint, and headless Chrome at 390 and 1280 px as guest, free and
+  premium, with mocked session and current-plan answers. Not tested with a real
+  premium account.
+
+### Changed: logo and PRO+ badge in the Pro page banner
+
+- `ProHero` shows the FactsScan logo with the PRO+ badge image below it, instead
+  of the yellow text chip. Both scale with the screen; the skeleton matches.
+- The API's `hero.badge` text is now only the badge's alt text; without it the
+  badge is hidden, as before.
+- Images moved from the project root to `public/images/subscription/`
+  (`factsscan-logo-outlined.png`, `pro-plus-badge.png`).
+- Verified: lint, and headless Chrome on `/plans` at 320, 390, 768 and 1280 px.
+  The type check still fails only on the missing `FavoriteListPopover`.
 
 ### Changed: "days left" uses the ISO expiry date
 
