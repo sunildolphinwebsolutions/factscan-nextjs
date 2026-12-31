@@ -21,6 +21,21 @@ export const API_ENDPOINTS = {
     profile: `${WEB_API}/customer/profile`,
     /** The logged-in customer's saved lists with item counts. */
     lists: `${WEB_API}/customer/lists`,
+    /** Products of one customer list, with paging. */
+    listItems: (listId: number | string) =>
+      `${WEB_API}/customer/lists/items/${listId}`,
+    /** Better options for C/D/E graded products of one customer list. */
+    listRecommendations: (listId: number | string) =>
+      `${WEB_API}/customer/lists/recommendations/${listId}`,
+    /** Create a new customer list (max 10). */
+    createList: `${WEB_API}/customer/create/list`,
+    /** Add one or more products to one or more customer lists. */
+    addListItems: `${WEB_API}/customer/add/list-item`,
+    /** Remove one or more items from customer lists by list item id. */
+    removeListItems: `${WEB_API}/customer/remove/list-item`,
+    /** Delete a customer list and everything in it (cannot delete the default favourite list). */
+    removeList: (listId: number | string) =>
+      `${WEB_API}/customer/remove/list/${listId}`,
   },
   onboarding: {
     info: `${WEB_API}/customer/personalisation/onboardinginfo`,

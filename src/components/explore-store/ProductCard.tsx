@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ROUTES } from "@/lib/routes";
 import { useState } from "react";
 import { useExploreStore } from "@/store/useExploreStore";
+import { useAuthSession } from "@/hooks/useAuthSession";
 import VegMark from "./VegMark";
 import ProductPackThumbnail from "./ProductPackThumbnail";
 import { getGradeMeta } from "./storeService";
@@ -30,8 +31,16 @@ export default function ProductCard({
 }: ProductCardProps) {
   const href = ROUTES.store.product(product.id);
   const gradeMeta = getGradeMeta(product.grade);
+  const { isAuthenticated } = useAuthSession();
   const savedIds = useExploreStore((state) => state.savedIds);
-  const isSaved = savedIds.includes(product.id);
+  const favoriteLists = useExploreStore((state) => state.favoriteLists);
+  const guestFavouriteList =
+    favoriteLists.find(
+      (l) => l.id === "favourite" || l.name.toLowerCase() === "favourite"
+    ) ?? favoriteLists[0];
+  const isSaved = isAuthenticated
+    ? savedIds.includes(product.id)
+    : Boolean(guestFavouriteList?.productIds.includes(product.id));
   const [listPopoverOpen, setListPopoverOpen] = useState(false);
 
   return (

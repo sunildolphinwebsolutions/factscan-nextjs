@@ -107,16 +107,22 @@ export const useExploreStore = create<ExploreStoreState>()(
 
       toggleProductInList: (listId, productId) =>
         set((state) => {
-          const nextLists = state.favoriteLists.map((list) => {
-            if (list.id !== listId) return list;
-            const exists = list.productIds.includes(productId);
-            return {
-              ...list,
-              productIds: exists
-                ? list.productIds.filter((id) => id !== productId)
-                : [productId, ...list.productIds],
-            };
-          });
+          const found = state.favoriteLists.some((list) => list.id === listId);
+          const nextLists = found
+            ? state.favoriteLists.map((list) => {
+                if (list.id !== listId) return list;
+                const exists = list.productIds.includes(productId);
+                return {
+                  ...list,
+                  productIds: exists
+                    ? list.productIds.filter((id) => id !== productId)
+                    : [productId, ...list.productIds],
+                };
+              })
+            : [
+                ...state.favoriteLists,
+                { id: listId, name: "", productIds: [productId] },
+              ];
           return {
             favoriteLists: nextLists,
             savedIds: computeSavedIds(nextLists),
