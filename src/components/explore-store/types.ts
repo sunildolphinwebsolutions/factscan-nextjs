@@ -113,6 +113,9 @@ export interface StoreProduct {
   isUnscored?: boolean;
   /** `null` when the API sends no diet; left out for mock products (all veg). */
   dietMark?: "veg" | "nonveg" | null;
+  barcode?: string;
+  faq?: ExploreStoreProductDetailResponse["faq"];
+  recommendedProducts?: StoreProduct[];
   /** Whether the current user has premium access for full highlights. */
   isPremium?: boolean;
   /** Raw highlights from the product detail API. */

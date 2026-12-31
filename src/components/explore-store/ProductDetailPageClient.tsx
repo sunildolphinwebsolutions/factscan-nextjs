@@ -75,7 +75,10 @@ function ProductDetailContent({
   // page out of the prerendered HTML.
   const betterAlternative = getProductById(product.betterAlternativeId);
   const relatedProducts = useMemo(
-    () => getRelatedProducts(product, 9),
+    () =>
+      product.recommendedProducts && product.recommendedProducts.length > 0
+        ? product.recommendedProducts
+        : getRelatedProducts(product, 9),
     [product],
   );
   const similarRef = useRef<HTMLDivElement>(null);
