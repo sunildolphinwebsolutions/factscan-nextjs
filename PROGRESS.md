@@ -46,6 +46,8 @@ Open temporary shortcuts that must be fixed before production are listed in
   below it for everyone. The benefits table's Pro column has the same artwork.
 - **PRO+ badge in the site header: done, not tested on the real backend.** Next to
   the logo, for premium customers only.
+- **Staging indexing switch: done, not deployed yet.** Build staging with
+  `DISABLE_INDEXING=true`.
 - **Next phase:** "Resend code", referral API.
 - **Razorpay Pro subscription:** built (see `Pro_Subscription_Payment_flow.md`);
   now uses the real login instead of the dev token.
@@ -53,6 +55,17 @@ Open temporary shortcuts that must be fixed before production are listed in
 ---
 
 ## 2026-12-31
+
+### Added: staging switch that blocks search engines and AI crawlers
+
+- `DISABLE_INDEXING=true` (read at build time, `src/lib/indexing.ts`) sends
+  `X-Robots-Tag: noindex, nofollow...` on every response, sets the robots meta
+  tag to noindex, empties the sitemap, and makes `robots.txt` block everyone
+  except Googlebot and Bingbot, which must open pages to see the noindex.
+- Off by default, so production is unchanged. Never set it on production.
+- Verified: lint, types, and a production build of a copy with the switch on and
+  off, checking pages, an image, an API route, `robots.txt` and the sitemap.
+  Not tested on the staging server.
 
 ### Added: crowns in the Pro page banner background
 

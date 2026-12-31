@@ -11,6 +11,7 @@ import Footer from "@/components/common/Footer";
 import HideOnAuthPages from "@/components/common/HideOnAuthPages";
 import QueryProvider from "@/components/providers/QueryProvider";
 import ToastProvider from "@/components/providers/ToastProvider";
+import { IS_INDEXING_DISABLED } from "@/lib/indexing";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
@@ -79,8 +80,8 @@ export const metadata: Metadata = {
       "Inspect packaged foods with independent health scores, ingredient warnings, and verified Grade A & B alternatives.",
   },
   robots: {
-    index: true,
-    follow: true,
+    index: !IS_INDEXING_DISABLED,
+    follow: !IS_INDEXING_DISABLED,
   },
 };
 
