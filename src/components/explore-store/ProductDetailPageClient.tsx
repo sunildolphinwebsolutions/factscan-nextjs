@@ -75,10 +75,7 @@ function ProductDetailContent({
   // page out of the prerendered HTML.
   const betterAlternative = getProductById(product.betterAlternativeId);
   const relatedProducts = useMemo(
-    () =>
-      product.recommendedProducts && product.recommendedProducts.length > 0
-        ? product.recommendedProducts
-        : getRelatedProducts(product, 9),
+    () => product.recommendedProducts ?? [],
     [product],
   );
   const similarRef = useRef<HTMLDivElement>(null);
@@ -551,12 +548,12 @@ function ProductDetailContent({
             <h2 className="text-[18px] font-black text-[#14261B] sm:text-[20px]">
               Recommended Products
             </h2>
-            <Link
+            {/* <Link
               href={ROUTES.store.root}
               className="shrink-0 text-sm font-extrabold text-[#00843A] hover:underline"
             >
               View all
-            </Link>
+            </Link> */}
           </div>
 
           {/* Carousel with prev/next arrows on its edges (shown only when
@@ -568,9 +565,8 @@ function ProductDetailContent({
               aria-label="Scroll similar products left"
               tabIndex={canScrollLeft ? 0 : -1}
               aria-hidden={!canScrollLeft}
-              className={`absolute top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] left-1 sm:-left-5 ${
-                canScrollLeft ? "opacity-100" : "pointer-events-none opacity-0"
-              }`}
+              className={`absolute top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] left-1 sm:-left-5 ${canScrollLeft ? "opacity-100" : "pointer-events-none opacity-0"
+                }`}
             >
               <svg
                 viewBox="0 0 24 24"
@@ -591,9 +587,8 @@ function ProductDetailContent({
               aria-label="Scroll similar products right"
               tabIndex={canScrollRight ? 0 : -1}
               aria-hidden={!canScrollRight}
-              className={`absolute top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] right-1 sm:-right-5 ${
-                canScrollRight ? "opacity-100" : "pointer-events-none opacity-0"
-              }`}
+              className={`absolute top-1/2 z-10 grid h-10 w-10 -translate-y-1/2 cursor-pointer place-items-center rounded-full border border-[#DCE5DF] bg-white/95 text-[#14261B] shadow-[0_6px_18px_rgba(20,38,27,0.16)] backdrop-blur transition hover:bg-[#EAF7EF] right-1 sm:-right-5 ${canScrollRight ? "opacity-100" : "pointer-events-none opacity-0"
+                }`}
             >
               <svg
                 viewBox="0 0 24 24"
