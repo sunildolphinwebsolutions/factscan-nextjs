@@ -264,12 +264,19 @@ export function mapApiProductDetailToStoreProduct(
   return {
     ...toBaseStoreProduct(item),
     brandId: item.brand_id || undefined,
+    barcode: item.barcode?.trim() || undefined,
     images,
     warnings: extractFoplWarnings(detail.fopl_warning),
     positives: highlights?.positives?.items?.map((p) => p.label) ?? [],
     nutritionPer100g: toNutritionPer100g(nutrients),
     isPremium: Boolean(detail.is_premium),
     highlights,
+    faq: detail.faq,
+    recommendedProducts: Array.isArray(detail.recommended_products)
+      ? (detail.recommended_products as Parameters<typeof toBaseStoreProduct>[0][]).map(
+          toBaseStoreProduct,
+        )
+      : undefined,
     buyNow: rawBuyNow
       ? {
           isBuyNow: Boolean(rawBuyNow.is_buy_now),

@@ -141,7 +141,10 @@ export function ProductHighlightsTabs({ product }: ProductHighlightsTabsProps) {
   );
   const sodiumMg = np?.sodiumMg ?? 480;
 
-  const faqs = [
+  const faqs =
+    product.faq?.items && product.faq.items.length > 0
+      ? product.faq.items.map((item) => ({ q: item.question, a: item.answer }))
+      : [
     {
       q: `Is ${product.name} healthy?`,
       a: product.isUnscored

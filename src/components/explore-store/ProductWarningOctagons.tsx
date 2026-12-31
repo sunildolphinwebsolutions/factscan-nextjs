@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import JsBarcode from "jsbarcode";
 import { CircleCheckIcon } from "./StoreIcons";
 import { StoreProduct } from "./types";
 
@@ -111,10 +112,35 @@ export default function ProductWarningOctagons({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [showFoplInfo]);
 
-  const barcode = useMemo(() => generateEan13(product.id), [product.id]);
+  const barcode = useMemo(
+    () => product.barcode || generateEan13(product.id),
+    [product.barcode, product.id],
+  );
+  const barcodeSvgRef = useRef<SVGSVGElement>(null);
 
-  // Real EAN-13 module encoding with taller guard bars
-  const ean = useMemo(() => encodeEan13Modules(barcode), [barcode]);
+  useEffect(() => {
+    const svg = barcodeSvgRef.current;
+    if (!svg || !barcode) return;
+    const options = {
+      width: 1.8,
+      height: 52,
+      displayValue: true,
+      fontSize: 12,
+      fontOptions: "600",
+      font: "monospace",
+      margin: 4,
+      background: "#FFFFFF",
+      lineColor: "#000000",
+    };
+    try {
+      JsBarcode(svg, barcode, {
+        ...options,
+        format: /^\d{13}$/.test(barcode) ? "EAN13" : "CODE128",
+      });
+    } catch {
+      JsBarcode(svg, barcode, { ...options, format: "CODE128" });
+    }
+  }, [barcode]);
 
   const handleCopyBarcode = async () => {
     try {
@@ -259,60 +285,12 @@ export default function ProductWarningOctagons({
         <div className="flex flex-col items-center gap-3 py-1 text-center @[25rem]:flex-row @[25rem]:gap-5 @[25rem]:text-left">
           <div className="w-full max-w-[190px] shrink-0">
             <svg
-              viewBox="0 0 218 76"
-              preserveAspectRatio="xMidYMid meet"
+              key={barcode}
+              ref={barcodeSvgRef}
               className="block h-auto w-full"
               role="img"
               aria-label={`Barcode ${barcode}`}
-            >
-              <rect width="218" height="76" fill="#FFFFFF" />
-              {Array.from(ean.bits).map((bit, idx) =>
-                bit === "1" ? (
-                  <rect
-                    key={idx}
-                    x={18 + idx * 1.95}
-                    y={4}
-                    width={1.95}
-                    height={ean.isGuard[idx] ? 58 : 51}
-                    fill="#000000"
-                  />
-                ) : null,
-              )}
-              <text
-                x="6"
-                y="70"
-                fontSize="12"
-                fontFamily="monospace"
-                fontWeight="600"
-                fill="#000000"
-              >
-                {barcode[0]}
-              </text>
-              <text
-                x="63"
-                y="70"
-                textAnchor="middle"
-                fontSize="12"
-                fontFamily="monospace"
-                fontWeight="600"
-                letterSpacing="1.8"
-                fill="#000000"
-              >
-                {barcode.slice(1, 7)}
-              </text>
-              <text
-                x="156"
-                y="70"
-                textAnchor="middle"
-                fontSize="12"
-                fontFamily="monospace"
-                fontWeight="600"
-                letterSpacing="1.8"
-                fill="#000000"
-              >
-                {barcode.slice(7, 13)}
-              </text>
-            </svg>
+            />
           </div>
 
           <div className="min-w-0 @[25rem]:flex-1">
