@@ -212,3 +212,32 @@ html:root {
   --toastify-color-info: #0d6e3d;
   --toastify-color-warning: #d97706;
 }
+
+/* Number wheel and ruler (onboarding, edit personalisation): they move a
+   little when the step opens, and their arrows keep pulsing outwards. */
+@keyframes fs-slide-nudge-x {
+  0%,
+  60%,
+  100% { translate: 0 0; }
+  20% { translate: -22px 0; }
+  42% { translate: 14px 0; }
+}
+@keyframes fs-slide-nudge-y {
+  0%,
+  60%,
+  100% { translate: 0 0; }
+  20% { translate: 0 22px; }
+  42% { translate: 0 -14px; }
+}
+@keyframes fs-slide-chevron-left {
+  50% { translate: -3px 0; opacity: 0.45; }
+}
+@keyframes fs-slide-chevron-right {
+  50% { translate: 3px 0; opacity: 0.45; }
+}
+@keyframes fs-slide-chevron-up {
+  50% { translate: 0 -3px; opacity: 0.45; }
+}
+@keyframes fs-slide-chevron-down {
+  50% { translate: 0 3px; opacity: 0.45; }
+}

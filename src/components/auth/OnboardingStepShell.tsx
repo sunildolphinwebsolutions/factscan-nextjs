@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import { Loader2 } from "lucide-react";
+import BackButton from "@/components/common/BackButton";
 import OnboardingProgressBar from "./OnboardingProgressBar";
 
 /**
@@ -127,27 +128,13 @@ export default function OnboardingStepShell({
 
       <div className="flex shrink-0 gap-4 px-5 pt-3 pb-4 sm:pb-0 [@media(max-height:720px)]:pb-2">
         {onBack && (
-          <button
-            type="button"
+          <BackButton
+            variant="icon"
+            label={backLabel}
             onClick={onBack}
             disabled={isSubmitting}
-            aria-label={backLabel}
-            className="flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-[12px] border-[1.5px] border-fs-app-green bg-white text-fs-app-green transition hover:bg-fs-app-mint focus-visible:ring-3 focus-visible:ring-fs-app-green/35 focus-visible:outline-none active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-50 sm:h-[54px] sm:w-[54px]"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m15 5-7 7 7 7" />
-            </svg>
-          </button>
+            className="h-12 w-12 sm:h-[54px] sm:w-[54px]"
+          />
         )}
 
         <button

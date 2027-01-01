@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { Loader2 } from "lucide-react";
 import OnboardingMascot from "@/components/onboarding/OnboardingMascot";
+import GradeStrip from "./GradeStrip";
 
 const MOBILE_LENGTH = 10;
 
@@ -46,34 +46,44 @@ export default function LoginPhoneStep({
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="flex flex-col px-4 pt-2 pb-6 min-[400px]:px-6 sm:px-8 sm:pb-8"
+      className="flex flex-col px-4 py-2 min-[360px]:px-5 sm:px-8"
     >
       {/* The left panel shows the mascot on larger screens. */}
-      <div className="-mx-4 mb-6 flex justify-center bg-[#E9F8EE] py-3 min-[400px]:-mx-6 sm:mx-0 sm:rounded-[20px] lg:hidden [@media(max-height:620px)]:hidden">
-        <OnboardingMascot
-          variant="default"
-          sizes="168px"
-          eager
-          className="h-[140px] w-[140px] min-[400px]:h-[168px] min-[400px]:w-[168px]"
-        />
+      <div
+        aria-hidden="true"
+        className="mb-6 flex h-[168px] shrink-0 flex-col overflow-hidden rounded-[24px] bg-[#0A4A25] text-white sm:mb-8 sm:h-[220px] lg:hidden [@media(max-height:740px)]:mb-5 [@media(max-height:740px)]:h-[116px] [@media(max-height:620px)]:hidden"
+      >
+        <div className="relative z-10 min-h-0 flex-1 [container-type:size]">
+          <p className="max-w-[56%] pt-4 pl-5 text-[22px] leading-[1.08] font-black tracking-[-0.02em] min-[360px]:text-[24px] sm:pt-6 sm:pl-7 sm:text-[34px] [@media(max-height:740px)]:text-[20px]">
+            See beyond the label
+          </p>
+          <OnboardingMascot
+            variant="default"
+            sizes="200px"
+            eager
+            className="absolute right-2 bottom-0 h-[106cqh] w-[106cqh] max-w-none translate-y-[7%] sm:right-6"
+          />
+        </div>
+        <GradeStrip className="h-7 text-[14px] sm:h-10 sm:text-[18px] [@media(max-height:740px)]:h-5 [@media(max-height:740px)]:text-[11px]" />
       </div>
 
-      <h2 className="text-balance text-[26px] leading-[1.15] font-extrabold tracking-tight text-[#111827] sm:text-[32px]">
+      <h2 className="text-balance text-[28px] leading-[1.1] font-black tracking-[-0.02em] text-[#0B2315] min-[360px]:text-[30px] sm:text-[40px]">
         Let&apos;s get started
       </h2>
-      <p className="mt-2 text-[15px] leading-[1.45] font-medium text-[#4B5563] sm:text-[16px]">
+      <p className="mt-2.5 text-[15px] leading-[1.45] font-medium text-[#44594D] min-[360px]:text-[16px] sm:text-[17px]">
         Enter your mobile number to continue with FactsScan.
       </p>
 
       <label
         htmlFor="login-mobile-number"
-        className="mt-6 text-[14px] font-bold text-[#111827] sm:mt-8"
+        className="mt-6 text-[15px] font-bold text-[#0B2315] sm:mt-8"
       >
         Mobile number
       </label>
-      <div className="mt-2 flex h-[52px] items-center rounded-[14px] border-[1.5px] border-[#CFDDD4] bg-white px-4 transition focus-within:border-[#00A859] focus-within:shadow-[0_0_0_4px_rgba(0,168,89,0.14)] sm:h-[56px]">
-        <span className="text-[16px] font-bold text-[#111827]">+91</span>
-        <span className="mx-3 h-5 w-px bg-[#D1D9D4]" aria-hidden="true" />
+      <div className="mt-2 flex h-[56px] shrink-0 items-center overflow-hidden rounded-[16px] border-2 border-[#B9D3C3] bg-white transition focus-within:border-[#006B2E] focus-within:shadow-[0_0_0_4px_rgba(0,168,89,0.14)] sm:h-[62px]">
+        <span className="flex h-full items-center bg-[#E9F5ED] px-3.5 text-[17px] font-extrabold text-[#0B2315] sm:px-4 sm:text-[18px]">
+          +91
+        </span>
         <input
           ref={inputRef}
           id="login-mobile-number"
@@ -88,7 +98,7 @@ export default function LoginPhoneStep({
             )
           }
           readOnly={isSubmitting}
-          className="h-full min-w-0 flex-1 bg-transparent text-[16px] font-semibold tracking-wide text-[#111827] placeholder:font-medium placeholder:tracking-normal placeholder:text-[#6B7280] focus:outline-none"
+          className="h-full min-w-0 flex-1 bg-transparent px-3.5 text-[18px] font-bold tracking-[0.04em] text-[#0B2315] placeholder:text-[16px] placeholder:font-medium placeholder:tracking-normal placeholder:text-[#5F7368] focus:outline-none sm:px-4 sm:text-[20px]"
         />
       </div>
 
@@ -96,7 +106,7 @@ export default function LoginPhoneStep({
         type="submit"
         disabled={!canSubmit}
         aria-busy={isSubmitting}
-        className={`mt-4 flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] text-[16px] font-bold transition sm:h-[54px] ${
+        className={`mt-4 flex h-[54px] w-full items-center justify-center gap-2 rounded-[16px] text-[17px] font-bold transition focus-visible:ring-3 focus-visible:ring-[#006B2E]/35 focus-visible:ring-offset-2 focus-visible:outline-none sm:h-[58px] ${
           canSubmit
             ? "cursor-pointer bg-[#006B2E] text-white shadow-[0_4px_12px_rgba(0,107,46,0.18)] hover:bg-[#005825]"
             : isSubmitting
@@ -114,7 +124,7 @@ export default function LoginPhoneStep({
         )}
       </button>
 
-      <p className="mt-5 text-[13px] leading-[1.5] font-medium text-[#4B5563]">
+      <p className="mt-4 text-[13px] leading-[1.5] font-medium text-[#44594D] sm:text-[14px]">
         By continuing, you agree to our{" "}
         <Link href="/terms" className="font-bold text-[#111827] hover:underline">
           Terms of use
@@ -129,27 +139,18 @@ export default function LoginPhoneStep({
         .
       </p>
 
-      <div className="mt-6 flex items-center gap-3 rounded-[14px] bg-[#F2FBF5] p-3 sm:px-4">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] border border-[#DCFCE7] bg-white">
-          <Image
-            src="/images/login/lemon-mascot.png"
-            alt=""
-            width={32}
-            height={32}
-            className="h-8 w-8 object-contain"
-          />
-        </span>
+      <div className="mt-6 flex items-center gap-3 border-t border-[#DCE7E0] pt-4 sm:mt-8 sm:pt-5">
         <div className="min-w-0 flex-1 leading-snug">
-          <p className="text-[14px] font-bold text-[#111827]">
+          <p className="text-[14px] font-bold text-[#0B2315] sm:text-[15px]">
             Scan products on the go
           </p>
-          <p className="text-[12.5px] font-medium text-[#4B5563]">
+          <p className="mt-0.5 text-[13px] font-medium text-[#44594D]">
             Get the FactsScan app on your phone.
           </p>
         </div>
         <Link
           href="/#download"
-          className="flex h-11 shrink-0 items-center rounded-[10px] border border-[#CFDDD4] bg-white px-3 text-[13px] font-bold whitespace-nowrap text-[#006B2E] transition hover:border-[#006B2E]/40 hover:bg-[#F0FDF4] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
+          className="flex h-11 shrink-0 items-center rounded-[12px] border-[1.5px] border-[#B9D3C3] bg-white px-3.5 text-[14px] font-bold whitespace-nowrap text-[#006B2E] transition hover:border-[#006B2E]/50 hover:bg-[#F0FDF4] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none"
         >
           Get the app
         </Link>

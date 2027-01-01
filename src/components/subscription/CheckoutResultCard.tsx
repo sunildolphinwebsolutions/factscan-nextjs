@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import BackButton from "@/components/common/BackButton";
 import Spinner from "@/components/common/Spinner";
 import type { SubscriptionStatus } from "@/types/subscription";
 import { AlertCircleIcon, CheckIcon, SparklesIcon } from "./SubscriptionIcons";
@@ -96,13 +97,7 @@ export default function CheckoutResultCard({
         </p>
 
         {onBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="mt-6 inline-flex cursor-pointer items-center justify-center rounded-xl border border-[#e5e7eb] px-5 py-2.5 text-sm font-bold text-[#374151] transition hover:bg-[#f9fafb]"
-          >
-            Back to plans
-          </button>
+          <BackButton label="Back to plans" onClick={onBack} className="mt-4" />
         )}
       </div>
     </div>

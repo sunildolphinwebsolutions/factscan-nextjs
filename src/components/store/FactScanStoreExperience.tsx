@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
+import StoreBadges from "@/components/common/StoreBadges";
 import SafeCanvas from "@/components/common/SafeCanvas";
 import AisleScene from "./AisleScene";
 import { HandHoldingPhone, ShoppingBasket } from "./HandPhoneAndBasket";
@@ -397,49 +398,12 @@ export default function FactScanStoreExperience() {
                 </p>
 
                 {/* Side-by-side Store Buttons */}
-                <div className="flex flex-wrap items-center justify-center gap-2 pt-0.5 sm:gap-3 sm:pt-1">
-                  <a
-                    href="/get-app"
-                    className="flex items-center gap-2 rounded-xl bg-[#006837] px-3.5 py-2 text-white shadow-sm transition hover:bg-[#00552D] sm:gap-3 sm:px-5 sm:py-2.5"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="currentColor"
-                      className="h-5 w-5 shrink-0 sm:h-6 sm:w-6"
-                      aria-hidden="true"
-                    >
-                      <path d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
-                    </svg>
-                    <span className="flex flex-col text-left leading-tight">
-                      <span className="text-[9px] text-emerald-100 sm:text-[10px]">
-                        Download on the
-                      </span>
-                      <span className="text-xs font-semibold sm:text-sm">App Store</span>
-                    </span>
-                  </a>
-
-                  <a
-                    href="/get-app"
-                    className="flex items-center gap-2 rounded-xl border border-[#00A651]/40 bg-white px-3.5 py-2 text-[#111827] shadow-sm transition hover:border-[#00A651] hover:bg-[#F9FAFB] sm:gap-3 sm:px-5 sm:py-2.5"
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      className="h-4 w-4 shrink-0 sm:h-5 sm:w-5"
-                      aria-hidden="true"
-                    >
-                      <path fill="#00D2FF" d="M3.6 1.8c-.3.3-.5.8-.5 1.4v17.6c0 .6.2 1.1.5 1.4l.1.1 9.9-9.9v-.2L3.7 1.7l-.1.1z" />
-                      <path fill="#00E676" d="M16.9 15.6l-3.3-3.3v-.2l3.3-3.3.1.1 3.9 2.2c1.1.6 1.1 1.7 0 2.3l-3.9 2.2-.1 0z" />
-                      <path fill="#FF3D00" d="M17 15.5l-3.4-3.4-9.9 9.9c.4.4 1 .4 1.7 0l11.6-6.5z" />
-                      <path fill="#FFC400" d="M17 8.5L5.4 2C4.7 1.6 4.1 1.6 3.7 2l9.9 9.9 3.4-3.4z" />
-                    </svg>
-                    <span className="flex flex-col text-left leading-tight">
-                      <span className="text-[9px] text-[#4B5563] sm:text-[10px]">
-                        Get it on
-                      </span>
-                      <span className="text-xs font-semibold sm:text-sm">Google Play</span>
-                    </span>
-                  </a>
-                </div>
+                <StoreBadges
+                  appStoreUrl="/get-app"
+                  googlePlayUrl="/get-app"
+                  className="justify-center pt-0.5 sm:pt-1"
+                  badgeClassName="h-10 sm:h-12"
+                />
 
                 {/* 3-Column Feature Strip */}
                 <div className="mx-auto grid max-w-md grid-cols-3 divide-x divide-[#E5E7EB] pt-1.5 sm:pt-3">

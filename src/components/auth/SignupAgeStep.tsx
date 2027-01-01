@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useContext, useMemo, useRef, useState } from "react";
+import NumberWheel from "@/components/onboarding/NumberWheel";
 import OnboardingMascot from "@/components/onboarding/OnboardingMascot";
 import {
   EditStage,
@@ -18,18 +19,6 @@ import {
   shiftDobToAge,
 } from "@/lib/onboarding/dob";
 import OnboardingStepShell, { StepEditContext } from "./OnboardingStepShell";
-
-/** By distance from the selected age. */
-const AGE_CLASSES = [
-  "rounded-[18px] border-2 border-fs-app-green bg-fs-app-mint text-[32px] font-bold text-fs-app-green sm:text-[36px]",
-  "rounded-[18px] text-[25px] font-semibold text-fs-app-green/50 hover:text-fs-app-green",
-  "rounded-[18px] text-[19px] font-semibold text-fs-app-green/35 hover:text-fs-app-green",
-];
-const EDIT_AGE_CLASSES = [
-  "rounded-[22px] bg-[#007A37] text-[48px] font-extrabold tracking-[-0.03em] text-white",
-  "rounded-[22px] text-[26px] font-extrabold tracking-[-0.03em] text-[#40614E] hover:bg-white/70",
-  "rounded-[22px] text-[19px] font-extrabold tracking-[-0.03em] text-[#40614E] hover:bg-white/70",
-];
 
 interface SignupAgeStepProps {
   info: AgeStepInfo;
@@ -58,49 +47,19 @@ export default function SignupAgeStep({
   const isEdit = useContext(StepEditContext) !== null;
   const MIN_AGE = info.min;
   const MAX_AGE = info.max;
-  const clampAge = (value: number) =>
-    Math.max(MIN_AGE, Math.min(MAX_AGE, value));
   const [dobError, setDobError] = useState<string | null>(null);
   const nativeDateRef = useRef<HTMLInputElement>(null);
-  const pickerRef = useRef<HTMLDivElement>(null);
-  const dragStartXRef = useRef<number | null>(null);
-  const selectAgeRef = useRef<(nextRaw: number) => void>(() => {});
-  const ageRef = useRef(age);
-
-  const visibleAges = useMemo(
-    () => [age - 2, age - 1, age, age + 1, age + 2],
-    [age]
-  );
 
   const maxIsoDate = useMemo(() => isoYearsAgo(MIN_AGE), [MIN_AGE]);
   const minIsoDate = useMemo(() => isoYearsAgo(MAX_AGE), [MAX_AGE]);
 
-  const selectAge = (nextRaw: number) => {
-    const nextAge = clampAge(nextRaw);
+  const selectAge = (nextAge: number) => {
     onChangeAge(nextAge);
     if (dob && parseDob(dob)) {
       onChangeDob(shiftDobToAge(dob, nextAge));
       setDobError(null);
     }
   };
-
-  useEffect(() => {
-    ageRef.current = age;
-    selectAgeRef.current = selectAge;
-  });
-
-  useEffect(() => {
-    const el = pickerRef.current;
-    if (!el) return;
-    const onWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (delta > 0) selectAgeRef.current(ageRef.current + 1);
-      else if (delta < 0) selectAgeRef.current(ageRef.current - 1);
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, []);
 
   const applyDobValue = (formatted: string) => {
     onChangeDob(formatted);
@@ -156,23 +115,6 @@ export default function SignupAgeStep({
     input.click();
   };
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    dragStartXRef.current = e.clientX;
-  };
-
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (dragStartXRef.current === null) return;
-    const diff = dragStartXRef.current - e.clientX;
-    if (Math.abs(diff) >= 28) {
-      selectAge(age + (diff > 0 ? 1 : -1));
-      dragStartXRef.current = e.clientX;
-    }
-  };
-
-  const handlePointerUp = () => {
-    dragStartXRef.current = null;
-  };
-
   const hasIncompleteDob = dob.length > 0 && dob.length < 10;
   const canProceed = !dobError && !hasIncompleteDob;
 
@@ -191,7 +133,7 @@ export default function SignupAgeStep({
       <EditStageMascot variant="default" />
     </EditStage>
   ) : (
-    <div className="relative max-h-[204px] min-h-[96px] w-full flex-1 sm:max-h-[260px]">
+    <div className="relative max-h-[204px] min-h-[88px] w-full flex-1 sm:max-h-[260px]">
       <OnboardingMascot
         variant="default"
         sizes="260px"
@@ -203,49 +145,16 @@ export default function SignupAgeStep({
 
   const fields = (
     <>
-      {/* Horizontal Age Picker (fixed height & slot keys prevent layout shifts) */}
-      <div
-        ref={pickerRef}
-        onPointerDown={handlePointerDown}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerUp}
-        onPointerLeave={handlePointerUp}
-        role="group"
-        aria-label="Select your age"
-        className={
-          isEdit
-            ? "grid h-[104px] w-full shrink-0 touch-pan-y grid-cols-[1fr_1fr_1.7fr_1fr_1fr] items-center gap-1.5 select-none"
-            : "grid h-[86px] w-full shrink-0 touch-pan-y grid-cols-[1fr_1fr_86px_1fr_1fr] items-center gap-1 select-none sm:h-[98px] sm:grid-cols-[1fr_1fr_98px_1fr_1fr] [@media(max-height:720px)]:h-[70px] [@media(max-height:720px)]:grid-cols-[1fr_1fr_70px_1fr_1fr]"
-        }
-      >
-        {visibleAges.map((val, idx) => {
-          const distance = Math.abs(idx - 2);
-          const isDisabled = val < MIN_AGE || val > MAX_AGE;
-
-          if (isDisabled) {
-            return (
-              <span
-                key={`slot-${idx}`}
-                className="h-full w-full"
-                aria-hidden="true"
-              />
-            );
-          }
-
-          return (
-            <button
-              key={`slot-${idx}`}
-              type="button"
-              onClick={() => selectAge(val)}
-              aria-pressed={distance === 0}
-              aria-label={`${val} years old`}
-              className={`flex h-full w-full cursor-pointer items-center justify-center leading-none tabular-nums transition-colors duration-150 focus-visible:ring-3 focus-visible:ring-fs-app-green/30 focus-visible:outline-none ${(isEdit ? EDIT_AGE_CLASSES : AGE_CLASSES)[distance]}`}
-            >
-              {val}
-            </button>
-          );
-        })}
+      <div className="w-full shrink-0">
+        <NumberWheel
+          variant={isEdit ? "edit" : "app"}
+          value={age}
+          min={MIN_AGE}
+          max={MAX_AGE}
+          label="Select your age"
+          valueText={`${age} years old`}
+          onChange={selectAge}
+        />
       </div>
 
       {/* "or" Divider */}
