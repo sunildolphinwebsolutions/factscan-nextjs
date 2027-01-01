@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type {
   ExploreStoreFilterCategoryNode,
   ExploreStoreFilters,
@@ -43,6 +43,10 @@ interface ProductCatalogSectionProps {
   onPageChange?: (page: number) => void;
   /** Makes the page numbers real links (used instead of `onPageChange`). */
   getPageHref?: (page: number) => string;
+  /** Enables infinite scroll instead of pagination buttons. */
+  onLoadMore?: () => void;
+  hasMore?: boolean;
+  isLoadingMore?: boolean;
   /** The shown products are old; new ones are on their way. */
   isUpdating?: boolean;
   /** Set when loading failed: shows an error with this retry action. */
@@ -172,6 +176,9 @@ export default function ProductCatalogSection({
   currentPage,
   onPageChange,
   getPageHref,
+  onLoadMore,
+  hasMore = false,
+  isLoadingMore = false,
   isUpdating = false,
   onRetry,
 }: ProductCatalogSectionProps) {
@@ -185,7 +192,27 @@ export default function ProductCatalogSection({
   const filterKey = `${filters.query}|${filters.tag}|${filters.category}|${filters.grades.join(",")}|${diet}|${scoreMin}|${scoreMax}|${nutrition.join(",")}|${allergens.join(",")}|${filters.sortBy}|${products.length}`;
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
 
-  const isServerPaginated = Boolean(pagination && onPageChange);
+  const isInfiniteScroll = Boolean(onLoadMore);
+  const loadMoreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!onLoadMore || !hasMore || isLoadingMore || isUpdating) return;
+    const node = loadMoreRef.current;
+    if (!node) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          onLoadMore();
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [onLoadMore, hasMore, isLoadingMore, isUpdating]);
+
+  const isServerPaginated = Boolean(pagination && (onPageChange || onLoadMore));
   const totalPages = isServerPaginated
     ? Math.max(1, pagination!.last_page)
     : Math.max(1, Math.ceil(products.length / PAGE_SIZE));
@@ -579,8 +606,34 @@ export default function ProductCatalogSection({
                   ))}
                 </div>
 
-                {/* Centered Pagination */}
-                {totalPages > 1 && (
+                {/* Infinite Scroll Sentinel or Centered Pagination */}
+                {isInfiniteScroll ? (
+                  <div className="mt-4 flex flex-col items-center sm:mt-5">
+                    <div className="text-center text-[13px] font-black text-[#4A5E52] sm:text-[13.76px]">
+                      Showing {products.length} of {totalProductCount}{" "}
+                      {totalProductCount === 1 ? "product" : "products"}
+                    </div>
+
+                    {isLoadingMore && (
+                      <div className="mt-3 flex items-center gap-2 text-[13px] font-bold text-[#00843A]">
+                        <span
+                          className="h-4 w-4 animate-spin rounded-full border-2 border-[#00843A] border-t-transparent"
+                          aria-hidden="true"
+                        />
+                        Loading more products...
+                      </div>
+                    )}
+
+                    {hasMore && (
+                      <div
+                        ref={loadMoreRef}
+                        className="h-4 w-full"
+                        aria-hidden="true"
+                      />
+                    )}
+                  </div>
+                ) : (
+                  totalPages > 1 && (
                   <div className="mt-4 flex flex-col items-center sm:mt-5">
                     <div className="mb-3 text-center text-[13px] font-black text-[#4A5E52] sm:mb-[22px] sm:text-[13.76px]">
                       Page {safePage} of {totalPages} ({totalProductCount}{" "}
@@ -637,6 +690,7 @@ export default function ProductCatalogSection({
                       </PageControl>
                     </nav>
                   </div>
+                  )
                 )}
 
                 {/* Sponsored Placement Disclaimer */}

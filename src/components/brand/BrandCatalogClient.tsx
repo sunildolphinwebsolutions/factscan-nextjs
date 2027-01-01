@@ -11,7 +11,6 @@ import ProductCatalogSection from "@/components/explore-store/ProductCatalogSect
 import type { StoreProduct } from "@/components/explore-store/types";
 import { useExploreStoreBrandQuery } from "@/components/explore-store/useStoreQueries";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import { ROUTES } from "@/lib/routes";
 import { useExploreStore } from "@/store/useExploreStore";
 import type {
   ExploreStoreBrand,
@@ -67,20 +66,76 @@ export default function BrandCatalogClient({
   const isFiltered = filterKey !== UNFILTERED_PARAMS;
 
   // A page belongs to one set of filters; changing them starts at page 1.
-  const [pageState, setPageState] = useState({ filterKey, page: 1 });
-  const filteredPage = pageState.filterKey === filterKey ? pageState.page : 1;
+  const [pageState, setPageState] = useState({
+    filterKey,
+    page: pagination.current_page,
+  });
+  const currentPage =
+    pageState.filterKey === filterKey
+      ? pageState.page
+      : isFiltered
+        ? 1
+        : pagination.current_page;
+
+  const shouldFetch = isFiltered || currentPage > pagination.current_page;
 
   const { data, isError, isFetching, isPlaceholderData, refetch } =
     useExploreStoreBrandQuery(
       brand.id,
-      { ...filterParams, page: filteredPage },
-      isFiltered
+      { ...filterParams, page: currentPage },
+      shouldFetch
     );
 
-  const filteredProducts = useMemo(
-    () => data?.products.items.map(mapApiProductToStoreProduct),
-    [data]
-  );
+  const [accumulatedState, setAccumulatedState] = useState<{
+    filterKey: string;
+    items: StoreProduct[];
+  }>({
+    filterKey,
+    items: products,
+  });
+
+  useEffect(() => {
+    if (!shouldFetch || !data?.products?.items) return;
+    const mapped = data.products.items.map(mapApiProductToStoreProduct);
+    const responsePage = data.products.pagination?.current_page ?? currentPage;
+
+    setAccumulatedState((prev) => {
+      const sameQuery = prev.filterKey === filterKey;
+      const baseItems = !sameQuery
+        ? isFiltered
+          ? []
+          : products
+        : prev.items;
+
+      if (responsePage <= 1 && isFiltered) {
+        return { filterKey, items: mapped };
+      }
+
+      const seen = new Set(baseItems.map((item) => item.id));
+      const nextItems = [...baseItems];
+      for (const item of mapped) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          nextItems.push(item);
+        }
+      }
+      return { filterKey, items: nextItems };
+    });
+  }, [data, currentPage, filterKey, isFiltered, products, shouldFetch]);
+
+  const displayProducts =
+    accumulatedState.filterKey === filterKey
+      ? accumulatedState.items
+      : isFiltered
+        ? products
+        : products;
+
+  const activePagination = shouldFetch
+    ? (data?.products.pagination ?? pagination)
+    : pagination;
+  const hasMore = currentPage < activePagination.last_page;
+  const isLoadingMore =
+    shouldFetch && isFetching && currentPage > (isFiltered ? 1 : pagination.current_page);
 
   // The filtered response has the children of the selected category. Diets and
   // allergens stay complete, as the API leaves out those without matches.
@@ -101,24 +156,22 @@ export default function BrandCatalogClient({
       <h2 className="sr-only">{brand.name} products</h2>
       <ProductCatalogSection
         {...createCatalogFilterHandlers(setFilters)}
-        // Until the first filtered result arrives, keep the server's products.
-        products={isFiltered ? (filteredProducts ?? products) : products}
-        pagination={
-          isFiltered ? (data?.products.pagination ?? pagination) : pagination
-        }
-        currentPage={isFiltered ? filteredPage : pagination.current_page}
-        onPageChange={(page) => {
-          setPageState({ filterKey, page });
-          listingRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
+        products={displayProducts}
+        pagination={activePagination}
+        currentPage={currentPage}
+        hasMore={hasMore}
+        isLoadingMore={isLoadingMore}
+        onLoadMore={() => {
+          if (!hasMore || isFetching) return;
+          setPageState({ filterKey, page: currentPage + 1 });
         }}
-        getPageHref={
-          isFiltered ? undefined : (page) => ROUTES.brand(brand, page)
+        isUpdating={
+          isFiltered &&
+          currentPage === 1 &&
+          isFetching &&
+          (!data || isPlaceholderData)
         }
-        isUpdating={isFiltered && isFetching && (!data || isPlaceholderData)}
-        onRetry={isFiltered && isError ? () => void refetch() : undefined}
+        onRetry={shouldFetch && isError ? () => void refetch() : undefined}
         filters={filters}
         apiFilters={currentApiFilters}
         selectedCategoryId={category?.id}
