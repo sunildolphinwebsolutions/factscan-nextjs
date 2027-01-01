@@ -5,7 +5,6 @@ import { FlameIcon, TrendingDownIcon, TrendingUpIcon } from "./StoreIcons";
 import {
   formatScanCount,
   getGradeMeta,
-  getMostScannedProducts,
   getPreviousMonthLabel,
   getProductImage,
   RankedScannedProduct,
@@ -35,11 +34,15 @@ export default function MostScannedSection({
 }: MostScannedSectionProps) {
   const monthLabel = useMemo(() => getPreviousMonthLabel(), []);
   const topProducts = useMemo(() => {
-    if (mostScannedProducts && mostScannedProducts.length > 0) {
-      return mostScannedProducts.slice(0, 10).map(mapApiMostScannedToRanked);
+    if (!mostScannedProducts || mostScannedProducts.length === 0) {
+      return [];
     }
-    return getMostScannedProducts(10);
+    return mostScannedProducts.slice(0, 10).map(mapApiMostScannedToRanked);
   }, [mostScannedProducts]);
+
+  if (topProducts.length === 0) {
+    return null;
+  }
 
   const leftCol = topProducts.slice(0, 5);
   const rightCol = topProducts.slice(5, 10);
