@@ -89,12 +89,66 @@ export default function ExploreStorePageClient() {
   if (apiFilterData && apiFilterData.filters !== knownFilters) {
     setKnownFilters(apiFilterData.filters);
   }
-  const displayProducts = useMemo(() => {
-    if (apiFilterData?.products?.items) {
-      return apiFilterData.products.items.map(mapApiProductToStoreProduct);
-    }
-    return [];
-  }, [apiFilterData]);
+
+  const [accumulatedState, setAccumulatedState] = useState<{
+    filters: typeof filters;
+    categoryId: number | undefined;
+    categoryLevel: number;
+    items: StoreProduct[];
+  }>({
+    filters,
+    categoryId: selectedCategoryId,
+    categoryLevel: selectedCategoryLevel,
+    items: [],
+  });
+
+  useEffect(() => {
+    if (!apiFilterData?.products?.items) return;
+    const mapped = apiFilterData.products.items.map(mapApiProductToStoreProduct);
+    const responsePage = apiFilterData.products.pagination?.current_page ?? currentPage;
+
+    setAccumulatedState((prev) => {
+      const sameQuery =
+        prev.filters === filters &&
+        prev.categoryId === selectedCategoryId &&
+        prev.categoryLevel === selectedCategoryLevel;
+
+      if (!sameQuery || responsePage <= 1) {
+        return {
+          filters,
+          categoryId: selectedCategoryId,
+          categoryLevel: selectedCategoryLevel,
+          items: mapped,
+        };
+      }
+
+      const seen = new Set(prev.items.map((item) => item.id));
+      const nextItems = [...prev.items];
+      for (const item of mapped) {
+        if (!seen.has(item.id)) {
+          seen.add(item.id);
+          nextItems.push(item);
+        }
+      }
+      return {
+        filters,
+        categoryId: selectedCategoryId,
+        categoryLevel: selectedCategoryLevel,
+        items: nextItems,
+      };
+    });
+  }, [apiFilterData, currentPage, filters, selectedCategoryId, selectedCategoryLevel]);
+
+  const displayProducts =
+    accumulatedState.filters === filters &&
+    accumulatedState.categoryId === selectedCategoryId &&
+    accumulatedState.categoryLevel === selectedCategoryLevel
+      ? accumulatedState.items
+      : [];
+
+  const pagination = apiFilterData?.products?.pagination;
+  const hasMore = Boolean(pagination && currentPage < pagination.last_page);
+  const isLoadingMore = isFilterFetching && currentPage > 1;
 
   const savedProducts = useMemo(
     () =>
@@ -196,18 +250,22 @@ export default function ExploreStorePageClient() {
             <ProductCatalogSection
               {...createCatalogFilterHandlers(setFilters)}
               products={displayProducts}
-              pagination={apiFilterData?.products?.pagination}
+              pagination={pagination}
               currentPage={currentPage}
-              onPageChange={(page) => {
+              hasMore={hasMore}
+              isLoadingMore={isLoadingMore}
+              onLoadMore={() => {
+                if (!hasMore || isFilterFetching) return;
                 setPageState({
                   filters,
                   categoryId: selectedCategoryId,
-                  page,
+                  page: currentPage + 1,
                 });
-                scrollToListing();
               }}
               isUpdating={
-                isFilterFetching && (!apiFilterData || isFilterPlaceholder)
+                isFilterFetching &&
+                currentPage === 1 &&
+                (!apiFilterData || isFilterPlaceholder)
               }
               onRetry={isFilterError ? () => void refetchFilter() : undefined}
               filters={filters}
