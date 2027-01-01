@@ -15,6 +15,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import BackButton from "@/components/common/BackButton";
 import { useExploreStore } from "@/store/useExploreStore";
 import { getGradeMeta } from "@/components/explore-store/storeService";
 import ProductPackThumbnail from "@/components/explore-store/ProductPackThumbnail";
@@ -491,14 +492,12 @@ export default function FavoritesPageClient() {
               {/* List Header */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EEF3F0] pb-4">
                 <div className="flex items-center gap-2.5">
-                  <button
-                    type="button"
+                  <BackButton
+                    variant="icon"
+                    label="Back to My List"
                     onClick={() => setMobileView("lists")}
-                    aria-label="Back to My List"
-                    className="grid h-9 w-9 cursor-pointer place-items-center rounded-xl border border-[#DCE5DF] bg-[#F8FAF9] text-[#14261B] transition hover:bg-[#EAF8EF] lg:hidden"
-                  >
-                    <ArrowRight size={18} className="rotate-180" />
-                  </button>
+                    className="h-11 w-11 lg:hidden"
+                  />
                   <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#EAF8EF] text-[#00A859]">
                     <Star
                       size={18}

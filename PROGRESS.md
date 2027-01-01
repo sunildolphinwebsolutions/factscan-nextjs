@@ -33,7 +33,7 @@ Open temporary shortcuts that must be fixed before production are listed in
 - **Brand page: done.** `/brand/[slug]` (e.g. `/brand/peppy-5`), opened from the
   brand name on a product page. Waiting on the backend for a brand list, logo
   and per-brand grade / nutrition counts (see `AGENTS.md`).
-- **Login page: done.** Full-page `/login` in the same layout as onboarding,
+- **Login page: done, redesigned.** Full-page `/login` in the same layout as onboarding,
   one "Let's get started" form for login and signup;
   the login modal is gone. An interrupted checkout resumes afterwards.
 - **Onboarding layout like the mobile app: done.** Mascot artwork with the scale
@@ -49,11 +49,85 @@ Open temporary shortcuts that must be fixed before production are listed in
   the logo, for premium customers only.
 - **Staging indexing switch: done, not deployed yet.** Build staging with
   `DISABLE_INDEXING=true`.
+- **App Store / Google Play badges: done.** Shared `StoreBadges` component; the
+  real store links are still missing (see `AGENTS.md`).
 - **Next phase:** "Resend code", referral API.
 - **Razorpay Pro subscription:** built (see `Pro_Subscription_Payment_flow.md`);
   now uses the real login instead of the dev token.
 
 ---
+
+## 2027-01-01
+
+### Changed: age, height and weight clearly slide (onboarding and editing)
+
+- New `NumberWheel`: digits to slide through, for age, height and weight. It
+  replaces the age digits, the height / weight readouts in onboarding and the
+  − / + buttons in editing. In ft it steps by whole inches (`HeightWheel`).
+- New `SlideRuler` replaces the three separate height / weight rulers
+  (`EditRuler.tsx` deleted). Onboarding rulers now show numbers too.
+- Both share `src/hooks/useSlideValue.ts`: the digits and ticks follow the
+  finger, glide on after a quick slide and settle on a whole number. Tap,
+  scroll and arrow keys work too. The final value is set when the finger lifts.
+- So users see it can slide: pulsing arrows, and one small move when the step
+  opens (off with "reduce motion"; not repeated when switching cm / ft).
+- Later the same day, on request: removed the "Slide to change" text
+  (`SlideHint.tsx` deleted) and the opening move plays once instead of twice.
+- Verified: types, ESLint, and headless Chrome with mocked APIs for all three
+  steps, onboarding at 320, 390 and 1440 px, editing at 390 and 1440 px: drag,
+  flick, touch, tap, keys, ruler and digits in sync, ft, and the value sent on
+  Save / Next. Not tested on a real phone; no production build was run.
+
+### Changed: one "go back" button for the whole site
+
+- New `src/components/common/BackButton.tsx`: green text with a left arrow, or
+  the arrow in a box (`variant="icon"`) where a label does not fit. It is a link
+  with `href`, otherwise a button. Use it for every new "go back" control.
+- Replaces the five different ones: login ("Back", "Change number"), edit
+  personalisation ("All details"), the onboarding steps, My List on phones and
+  the checkout result ("Back to plans"). Where they go back to is unchanged.
+- Not changed: carousel and paging arrows, and the main "Back to Explore Store"
+  button on the two not-found pages.
+- Verified: types, no new ESLint problems, and headless Chrome with mocked API
+  answers: look and click of all five on phones; login, personalisation and
+  onboarding on desktop too. No production build was run.
+
+### Changed: new login / signup design, centered on every screen size
+
+- Fixed: the mobile number, consent and OTP steps were only centered from
+  640px up and sat at the top of the screen on phones. `AuthSplitLayout` has a
+  new `isCentered` option (used by `/login`), with a spacer that gives way when
+  the step needs the room; onboarding keeps its own alignment.
+- Left panel: dark green card with the title at the top and the mascot standing
+  on the A–E food grades (new `GradeStrip`). It is shared, so onboarding has it
+  too. The mascot is sized by the free space, so it also fits low screens.
+- Mobile number and OTP steps: larger headings, fields and buttons, a separate
+  +91 part, filled OTP boxes in green. Phones and tablets get a small version of
+  the panel on the mobile number step; it is hidden on very low screens.
+- UI only: `useOtpLogin`, the consent step and the API calls were not changed.
+- `public/images/login/lemon-mascot.png` is no longer used.
+- Verified: types, ESLint, and headless Chrome with every API call mocked at nine
+  sizes (320x568 to 1440x900, and 844x390 sideways): OTP centered, no sideways
+  scrolling; no OTP is requested before both consents are ticked; typing, a
+  wrong code and "Change number" work as before. First onboarding step checked at
+  three sizes. Not tested: a real login, a real phone with its keyboard open,
+  the later onboarding steps, a production build.
+
+### Changed: official App Store and Google Play badges
+
+- Moved the new badge files from the project root to
+  `public/images/store-badges/` as `app-store-badge.svg` and
+  `google-play-badge.svg`.
+- Added `src/components/common/StoreBadges.tsx` (both badges with their links).
+  It replaces the hand-drawn buttons in the product page's "Get the full
+  report" bar (`ProductWarningOctagons`), the store and category app banner
+  (`StoreAppBanner`), the home page hero (`FactScanStoreExperience`) and the
+  home page "Your Health Matters" section (`HealthMattersSection`).
+- The links are unchanged and still placeholders (see `AGENTS.md`).
+- Verified: types pass; ESLint reports the same problems as before in these
+  files and none in the new one; headless Chrome at 320, 360, 768 and 1440 px on
+  the home, store and one mock product page: no overflow. The category page
+  uses the same banner but was not opened; no production build was run.
 
 ## 2026-12-31
 

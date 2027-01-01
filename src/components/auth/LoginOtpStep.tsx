@@ -83,19 +83,19 @@ export default function LoginOtpStep({
     <form
       onSubmit={(e) => void handleSubmit(e)}
       noValidate
-      className="flex flex-col px-4 pt-4 pb-6 min-[400px]:px-6 sm:px-8 sm:pb-8"
+      className="flex flex-col px-4 py-2 min-[360px]:px-5 sm:px-8"
     >
-      <h2 className="text-balance text-[26px] leading-[1.15] font-extrabold tracking-tight text-[#111827] sm:text-[32px]">
+      <h2 className="text-balance text-[28px] leading-[1.1] font-black tracking-[-0.02em] text-[#0B2315] min-[360px]:text-[30px] sm:text-[40px]">
         Verify your number
       </h2>
-      <p className="mt-2 text-[15px] leading-[1.45] font-medium text-[#4B5563] sm:text-[16px]">
+      <p className="mt-2.5 text-[15px] leading-[1.45] font-medium text-[#44594D] min-[360px]:text-[16px] sm:text-[17px]">
         Enter the {OTP_LENGTH}-digit code we sent to{" "}
         <strong className="font-bold whitespace-nowrap text-[#111827]">
           {formatMobileForDisplay(mobile)}
         </strong>
       </p>
 
-      <div className="mt-6 grid grid-cols-4 gap-2.5 sm:mt-8 sm:gap-3">
+      <div className="mt-6 grid grid-cols-4 gap-2.5 min-[360px]:gap-3 sm:mt-8 sm:gap-4">
         {otp.map((digit, idx) => (
           <input
             key={idx}
@@ -108,12 +108,14 @@ export default function LoginOtpStep({
             maxLength={idx === 0 ? OTP_LENGTH : 1}
             aria-label={`Digit ${idx + 1}`}
             value={digit}
+            // Only so CSS can tell empty boxes from filled ones.
+            placeholder=" "
             // Not `disabled`: the first box is focused again after a wrong code.
             readOnly={isVerifying}
             onChange={(e) => handleChange(idx, e.target.value)}
             onKeyDown={(e) => handleKeyDown(idx, e)}
             onPaste={handlePaste}
-            className="h-[56px] w-full min-w-0 rounded-[14px] border-[1.5px] border-[#CFDDD4] bg-white text-center text-[22px] font-extrabold text-[#111827] transition read-only:opacity-60 focus:border-[#00A859] focus:shadow-[0_0_0_4px_rgba(0,168,89,0.14)] focus:outline-none sm:h-[64px] sm:text-[24px]"
+            className="h-[60px] w-full min-w-0 rounded-[18px] border-2 border-[#B9D3C3] bg-[#E9F5ED] text-center text-[26px] font-extrabold text-[#0B2315] transition placeholder-shown:bg-white read-only:opacity-60 focus:border-[#006B2E] focus:shadow-[0_0_0_4px_rgba(0,168,89,0.14)] focus:outline-none min-[360px]:h-[68px] sm:h-[78px] sm:text-[30px]"
           />
         ))}
       </div>
@@ -122,7 +124,7 @@ export default function LoginOtpStep({
         type="submit"
         disabled={!canVerify}
         aria-busy={isVerifying}
-        className={`mt-5 flex h-[50px] w-full items-center justify-center gap-2 rounded-[14px] text-[16px] font-bold transition sm:h-[54px] ${
+        className={`mt-5 flex h-[54px] w-full items-center justify-center gap-2 rounded-[16px] text-[17px] font-bold transition focus-visible:ring-3 focus-visible:ring-[#006B2E]/35 focus-visible:ring-offset-2 focus-visible:outline-none sm:h-[58px] ${
           canVerify
             ? "cursor-pointer bg-[#006B2E] text-white shadow-[0_4px_12px_rgba(0,107,46,0.18)] hover:bg-[#005825]"
             : isVerifying
@@ -140,7 +142,7 @@ export default function LoginOtpStep({
         )}
       </button>
 
-      <div className="mt-5 flex min-h-6 flex-wrap items-center gap-x-2 text-[14px] font-medium text-[#4B5563]">
+      <div className="mt-5 flex min-h-6 flex-wrap items-center gap-x-2 text-[15px] font-medium text-[#44594D]">
         <span>Didn&apos;t get the code?</span>
         {resendSeconds > 0 ? (
           <span>

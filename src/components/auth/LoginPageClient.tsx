@@ -1,9 +1,8 @@
 "use client";
 
 import { Suspense, useEffect, useLayoutEffect, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft } from "lucide-react";
+import BackButton from "@/components/common/BackButton";
 import { useAuthSession } from "@/hooks/useAuthSession";
 import { useOtpLogin } from "@/hooks/useOtpLogin";
 import { buildOnboardingPath, getReturnPath } from "@/lib/auth/returnPath";
@@ -19,9 +18,6 @@ const SIDE_MESSAGE: AuthSideMessage = {
   title: "See beyond the label",
   text: "Know what's really in your food and make choices that fit your health.",
 };
-
-const BACK_CLASS =
-  "-ml-2 flex h-11 shrink-0 cursor-pointer items-center gap-1 rounded-full pr-4 pl-2 text-[14px] font-bold text-[#374151] transition hover:bg-[#F3F4F6] hover:text-[#111827] focus-visible:ring-2 focus-visible:ring-[#006B2E]/35 focus-visible:outline-none disabled:cursor-wait disabled:opacity-60";
 
 /**
  * Full-page login and signup: mobile number → consents (if the API asks for
@@ -100,21 +96,18 @@ export default function LoginPageClient() {
       side={SIDE_MESSAGE}
       actionPosition="start"
       isWide={step === "consent"}
+      isCentered
       action={
         step === "phone" ? (
-          <Suspense fallback={<BackLink href={ROUTES.home} />}>
+          <Suspense fallback={<BackButton label="Back" href={ROUTES.home} replace />}>
             <BackToPreviousPage />
           </Suspense>
         ) : (
-          <button
-            type="button"
+          <BackButton
+            label="Change number"
             onClick={() => setStep("phone")}
             disabled={isRequestingOtp || isLeaving}
-            className={BACK_CLASS}
-          >
-            <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
-            Change number
-          </button>
+          />
         )
       }
     >
@@ -156,16 +149,9 @@ export default function LoginPageClient() {
   );
 }
 
-function BackLink({ href }: { href: string }) {
-  return (
-    <Link href={href} replace className={BACK_CLASS}>
-      <ChevronLeft size={20} strokeWidth={2.2} aria-hidden="true" />
-      Back
-    </Link>
-  );
-}
-
 /** Reads the URL, so it needs a Suspense boundary around it. */
 function BackToPreviousPage() {
-  return <BackLink href={getReturnPath(useSearchParams())} />;
+  return (
+    <BackButton label="Back" href={getReturnPath(useSearchParams())} replace />
+  );
 }

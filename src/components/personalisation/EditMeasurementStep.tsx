@@ -8,11 +8,12 @@ import {
   type HeightUnit,
 } from "@/components/auth/SignupHeightStep";
 import { getWeightKgLimits } from "@/components/auth/SignupWeightStep";
+import HeightWheel from "@/components/onboarding/HeightWheel";
+import NumberWheel from "@/components/onboarding/NumberWheel";
+import SlideRuler from "@/components/onboarding/SlideRuler";
 import type { MeasurementStepInfo } from "@/types/onboarding";
-import EditRuler from "./EditRuler";
 import { EditStage, EditStageMascot } from "./EditStage";
 
-const CM_PER_INCH = 2.54;
 const HEIGHT_UNITS: readonly { key: HeightUnit; name: string }[] = [
   { key: "cm", name: "Centimeters" },
   { key: "ft", name: "Feet and inches" },
@@ -47,15 +48,6 @@ export function EditHeightStep({
   const { feet, inches } = formatCmToFeetInches(heightCm);
   const isCm = unit === "cm";
 
-  /** One cm, or a whole inch in ft: one cm often would not change the text. */
-  const step = (direction: 1 | -1) => {
-    const next = isCm
-      ? heightCm + direction
-      : Math.round(
-          (Math.round(heightCm / CM_PER_INCH) + direction) * CM_PER_INCH
-        );
-    onChangeHeightCm(Math.max(min, Math.min(max, next)));
-  };
 
   return (
     <OnboardingStepShell onSubmit={submit(onSave)}>
@@ -67,7 +59,8 @@ export function EditHeightStep({
               scale={0.72 + ((heightCm - min) / (max - min)) * 0.28}
             />
           </div>
-          <EditRuler
+          <SlideRuler
+            variant="edit"
             orientation="vertical"
             value={heightCm}
             min={min}
@@ -106,14 +99,16 @@ export function EditHeightStep({
               </button>
             ))}
           </div>
-          <Readout
-            name="height"
-            value={isCm ? String(heightCm) : `${feet}'${inches}"`}
-            unit={unit}
-            canDecrease={heightCm > min}
-            canIncrease={heightCm < max}
-            onStep={step}
-          />
+          <div className="w-full">
+            <HeightWheel
+              variant="edit"
+              heightCm={heightCm}
+              min={min}
+              max={max}
+              unit={unit}
+              onChangeHeightCm={onChangeHeightCm}
+            />
+          </div>
         </div>
       </div>
     </OnboardingStepShell>
@@ -145,7 +140,8 @@ export function EditWeightStep({
               scale={0.8 + ((weightKg - min) / (max - min)) * 0.2}
             />
           </div>
-          <EditRuler
+          <SlideRuler
+            variant="edit"
             orientation="horizontal"
             value={weightKg}
             min={min}
@@ -156,69 +152,19 @@ export function EditWeightStep({
             className="h-[72px] w-full"
           />
         </div>
-        <Readout
-          name="weight"
-          value={String(weightKg)}
-          unit="kg"
-          canDecrease={weightKg > min}
-          canIncrease={weightKg < max}
-          onStep={(direction) => onChangeWeightKg(weightKg + direction)}
-        />
+        <div>
+          <NumberWheel
+            variant="edit"
+            value={weightKg}
+            min={min}
+            max={max}
+            label="Weight"
+            valueText={`${weightKg} kilograms`}
+            unit="kg"
+            onChange={onChangeWeightKg}
+          />
+        </div>
       </div>
     </OnboardingStepShell>
-  );
-}
-
-const STEP_BUTTON =
-  "flex h-[52px] w-[52px] shrink-0 cursor-pointer items-center justify-center rounded-2xl bg-white text-[26px] leading-none font-bold text-[#007A37] transition hover:bg-[#DDF1E5] focus-visible:ring-3 focus-visible:ring-fs-app-green/40 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-40";
-
-function Readout({
-  name,
-  value,
-  unit,
-  canDecrease,
-  canIncrease,
-  onStep,
-}: {
-  name: string;
-  value: string;
-  unit: string;
-  canDecrease: boolean;
-  canIncrease: boolean;
-  onStep: (direction: 1 | -1) => void;
-}) {
-  return (
-    <div className="flex items-center justify-center gap-2.5 sm:gap-3.5">
-      <button
-        type="button"
-        aria-label={`Decrease ${name}`}
-        disabled={!canDecrease}
-        onClick={() => onStep(-1)}
-        className={STEP_BUTTON}
-      >
-        −
-      </button>
-      {/* Minimum width: the buttons must not move when the value changes. */}
-      <p
-        aria-live="polite"
-        className="min-w-[150px] text-center whitespace-nowrap sm:min-w-[168px]"
-      >
-        <span className="text-[52px] leading-none font-extrabold tracking-[-0.045em] text-[#07341D] tabular-nums sm:text-[60px]">
-          {value}
-        </span>
-        <span className="ml-1.5 text-[20px] font-bold text-[#55695D]">
-          {unit}
-        </span>
-      </p>
-      <button
-        type="button"
-        aria-label={`Increase ${name}`}
-        disabled={!canIncrease}
-        onClick={() => onStep(1)}
-        className={STEP_BUTTON}
-      >
-        +
-      </button>
-    </div>
   );
 }
